@@ -1,8 +1,8 @@
 schema_version: '1.0'
 name: T03_Transforming_a_Flow
-description: "Tutorial T03 — Composition & element hierarchy\r\n\r\nTracks multiple\
-  \ elements through a process. A \"dryer\" separates water from dry matter.\r\n\r\
-  \nWhat it shows\r\n• Elements material, WC (water), DM (dry matter), TC (carbon),\
+description: "\U0001F4D8 Tutorial T03 — Composition & element hierarchy\r\n\r\nTracks\
+  \ multiple elements through a process. A \"dryer\" separates water from dry matter.\r\
+  \n\r\nWhat it shows\r\n• Elements material, WC (water), DM (dry matter), TC (carbon),\
   \ with the hierarchy\r\n  material = WC + DM and DM = TC + (rest).\r\n• The input\
   \ flow's composition is set as % of its parent (30% WC, 70% DM; TC = 50% of DM).\r\
   \n• A Transformer applies a separate TC per element: water (WC) leaves as vapour,\r\
