@@ -82,10 +82,11 @@ def _splitter_cfg(logic=ProcessLogic.splitter, tc_a=0.6, tc_b=0.4):
             TransferCoefficient(process_id=1, flow_id="F_01_03", values={"material": tc_b}),
         ],
     )
-    # R4 fires on the ModelSettings defaults otherwise, which would drown the
-    # rule under test in unrelated warnings.
-    cfg.model.run_dsm_calculation = False
-    cfg.model.run_fomp_calculation = False
+    # Leave the module flags at their schema default (True). R4 only fires when
+    # a module is switched OFF while processes are configured for it, so the
+    # defaults are quiet here whatever `logic` the fixture is built with —
+    # including the DSM variants used by the R2 exemption and R3 tests.
+    assert cfg.model.run_dsm_calculation and cfg.model.run_fomp_calculation
     return cfg
 
 
@@ -293,24 +294,51 @@ def test_r3_does_not_fire_on_a_plain_splitter():
 # R4 — module enabled, nothing configured
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_r4_fires_when_dsm_is_enabled_with_no_dsm_process():
-    cfg = _splitter_cfg()
-    cfg.model.run_dsm_calculation = True
-    assert _matching(_warns(cfg), "DSM calculation is enabled", "do nothing")
+def test_r4_fires_when_dsm_is_off_but_dsm_processes_exist():
+    """The dangerous direction: the engine skips processes the user built."""
+    cfg = _splitter_cfg(logic=ProcessLogic.dsm)
+    cfg.model.run_dsm_calculation = False
+    hits = _matching(_warns(cfg), "DSM calculation is switched OFF", "P1 Sorting")
+    assert hits, f"R4 did not fire: {_warns(cfg)}"
 
 
-def test_r4_silent_when_a_dsm_process_exists():
+def test_r4_silent_when_the_module_is_on():
     cfg = _splitter_cfg(logic=ProcessLogic.dsm)
     cfg.model.run_dsm_calculation = True
-    assert not _matching(_warns(cfg), "DSM calculation is enabled")
+    assert not _matching(_warns(cfg), "DSM calculation is switched OFF")
 
 
-def test_r4_treats_an_absent_lfg_flag_as_not_requested():
-    """run_lfg_calculation has no schema field; absent must mean False, not
-    True, or every study without LFG would be flagged."""
-    cfg = _splitter_cfg()
+def test_r4_silent_when_off_and_nothing_is_configured():
+    """Switching a module off you never used is not a finding."""
+    cfg = _splitter_cfg(logic=ProcessLogic.splitter)
+    cfg.model.run_dsm_calculation = False
+    cfg.model.run_fomp_calculation = False
+    assert not _matching(_warns(cfg), "switched OFF")
+
+
+def test_r4_does_not_fire_on_the_schema_defaults():
+    """Both run_*_calculation flags default to True, so 'enabled with nothing
+    configured' would fire on almost every model — including clean tutorials —
+    and an explicit True is indistinguishable from the default after a save.
+    R4 is deliberately the inverse check; this pins that it stays quiet on a
+    default-configured study."""
+    cfg = CaseStudyConfig(
+        name="defaults",
+        model=ModelSettings(elements=["material"]),
+        processes=[Process(id=0, name="Source", logic=ProcessLogic.input)],
+    )
+    assert cfg.model.run_dsm_calculation is True
+    assert cfg.model.run_fomp_calculation is True
+    assert not _matching(_warns(cfg), "DSM calculation")
+    assert not _matching(_warns(cfg), "FOMP calculation")
+
+
+def test_r4_treats_an_absent_lfg_flag_as_left_on():
+    """run_lfg_calculation has no ModelSettings field; absent means 'engine
+    default', so only an explicit False counts as disabled."""
+    cfg = _splitter_cfg(logic=ProcessLogic.lfg)
     assert not hasattr(cfg.model, "run_lfg_calculation")
-    assert not _matching(_warns(cfg), "LFG calculation is enabled")
+    assert not _matching(_warns(cfg), "LFG calculation is switched OFF")
 
 
 # ══════════════════════════════════════════════════════════════════════════════

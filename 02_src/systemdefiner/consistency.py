@@ -677,21 +677,34 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"that is not what you intend."
             )
 
-    # ── R4: a calculation module enabled with nothing configured ─────────────
+    # ── R4: a module DISABLED while processes are configured for it ──────────
+    # Deliberately the inverse of "enabled with nothing configured". That
+    # direction is unusable as a rule: run_dsm_calculation and
+    # run_fomp_calculation both default to True (config_schema.ModelSettings),
+    # and after a save round-trip an explicit True is indistinguishable from the
+    # default — so "flag on" carries no user intent and the check fires on most
+    # models, including clean tutorials.
+    #
+    # This direction is both quiet and the genuinely dangerous one: the user
+    # built DSM/FOMP/LFG processes and the engine skips them, so stock never
+    # accumulates and flows route differently — a wrong result, not a no-op.
     for flag, logic, label in (
         ("run_dsm_calculation", (ProcessLogic.dsm, ProcessLogic.dsm_component), "DSM"),
         ("run_fomp_calculation", (ProcessLogic.fomp,), "FOMP"),
         ("run_lfg_calculation", (ProcessLogic.lfg,), "LFG"),
     ):
-        # The LFG flag predates its schema field on some configs — absent means
-        # "not requested", so default to False rather than True.
-        if not getattr(cfg.model, flag, False):
+        # LFG has no ModelSettings field yet; absent means "left at the engine
+        # default (on)", so only an explicit False counts as disabled.
+        if getattr(cfg.model, flag, True):
             continue
-        if not any(p.logic in logic for p in cfg.processes):
+        configured = [p for p in cfg.processes if p.logic in logic]
+        if configured:
+            names = ", ".join(f"P{p.id} {p.name}" for p in configured)
             warn(
-                f"{label} calculation is enabled but no process uses "
-                f"{' / '.join(l.value for l in logic)} logic — the module will "
-                f"do nothing."
+                f"{label} calculation is switched OFF, but {len(configured)} "
+                f"process(es) use {' / '.join(l.value for l in logic)} logic "
+                f"({names}). The engine will skip them — stock will not "
+                f"accumulate and flows will route as if the module were absent."
             )
 
     # ── Element hierarchy sanity ─────────────────────────────────────────────
