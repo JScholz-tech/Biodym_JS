@@ -337,3 +337,158 @@ def style_mass_balance_per_element(per_element_df):
             "Rel. Error (%)": "{:.2e}",
         }
     ).hide(axis="index")
+
+
+def compute_paired_scenario_stats(paired_results, metrics=None):
+    """Per-metric distribution of the scenario-minus-baseline DIFFERENCE.
+
+    The point of running Monte Carlo inside scenarios is not to put an error bar
+    on each scenario separately — it is to ask whether the *effect* survives
+    uncertainty. Those are different questions, and the second is the one a
+    reviewer asks. When a large share of the spread comes from inputs the
+    baseline and the scenario share, the level distributions overlap heavily
+    while the difference is sharply determined; differencing per iteration is
+    what exposes that, and it is only valid because the draws are paired (see
+    ``engine.mc_simulation``).
+
+    Parameters
+    ----------
+    paired_results : dict
+        ``{"baseline": DataFrame, "<scenario>": DataFrame, ...}`` from
+        ``engine.scenario_engine.run_paired_mc_analysis``.
+    metrics : list of str, optional
+        Result columns to report. Defaults to every numeric stock column
+        (``S_*``, excluding ``dS_*``, ``*_timeseries`` and sample columns) that
+        is present in the baseline and in every scenario.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per (scenario, metric) with:
+
+        ``Baseline_Mean``/``Scenario_Mean``  the two level means
+        ``Baseline_CV``/``Scenario_CV``      level coefficients of variation
+        ``Diff_Mean``                        mean of the per-iteration difference
+        ``Diff_Std``, ``Diff_CV``            its spread
+        ``Diff_Pct``                         mean difference as % of baseline
+        ``CI95_Lower``/``CI95_Upper``        2.5th/97.5th percentile of the difference
+        ``Share_Same_Sign``                  fraction of iterations in which the
+            effect keeps the sign of its mean — the headline number: 0.98 means
+            the direction held in 98% of draws, and it stays informative even
+            when the level distributions overlap almost completely.
+        ``N_Paired``                         iterations contributing to the pair
+    """
+    import numpy as np
+
+    if not paired_results or "baseline" not in paired_results:
+        return pd.DataFrame()
+
+    base_df = paired_results["baseline"]
+    scenarios = [k for k in paired_results if k != "baseline"]
+    if base_df.empty or not scenarios:
+        return pd.DataFrame()
+
+    def _numeric_stock_cols(df):
+        return [
+            c
+            for c in df.columns
+            if c.startswith("S_")
+            and not c.startswith("dS_")
+            and not c.endswith("_timeseries")
+            and "_sample" not in c
+            and pd.api.types.is_numeric_dtype(df[c])
+        ]
+
+    if metrics is None:
+        metrics = _numeric_stock_cols(base_df)
+        for name in scenarios:
+            metrics = [m for m in metrics if m in paired_results[name].columns]
+
+    rows = []
+    for name in scenarios:
+        scen_df = paired_results[name]
+        if scen_df.empty:
+            continue
+
+        # Align on the iteration id so a dropped iteration cannot silently
+        # shift one series against the other — the failure that would quietly
+        # unpair the comparison.
+        if "_iteration" in base_df.columns and "_iteration" in scen_df.columns:
+            shared = sorted(set(base_df["_iteration"]) & set(scen_df["_iteration"]))
+            b = base_df.set_index("_iteration").loc[shared]
+            s = scen_df.set_index("_iteration").loc[shared]
+        else:
+            n = min(len(base_df), len(scen_df))
+            b, s = base_df.iloc[:n], scen_df.iloc[:n]
+
+        for metric in metrics:
+            if metric not in b.columns or metric not in s.columns:
+                continue
+            bv = pd.to_numeric(b[metric], errors="coerce")
+            sv = pd.to_numeric(s[metric], errors="coerce")
+            diff = (sv - bv).dropna()
+            if diff.empty:
+                continue
+
+            diff_mean = float(diff.mean())
+            diff_std = float(diff.std(ddof=1)) if len(diff) > 1 else 0.0
+            base_mean = float(bv.mean())
+            scen_mean = float(sv.mean())
+            base_std = float(bv.std(ddof=1)) if len(bv) > 1 else 0.0
+            scen_std = float(sv.std(ddof=1)) if len(sv) > 1 else 0.0
+
+            if diff_mean > 0:
+                same_sign = float((diff > 0).mean())
+            elif diff_mean < 0:
+                same_sign = float((diff < 0).mean())
+            else:
+                same_sign = float((diff == 0).mean())
+
+            rows.append(
+                {
+                    "Scenario": name,
+                    "Metric": metric,
+                    "Baseline_Mean": base_mean,
+                    "Scenario_Mean": scen_mean,
+                    "Baseline_CV": (base_std / abs(base_mean)) if base_mean else np.nan,
+                    "Scenario_CV": (scen_std / abs(scen_mean)) if scen_mean else np.nan,
+                    "Diff_Mean": diff_mean,
+                    "Diff_Std": diff_std,
+                    "Diff_CV": (diff_std / abs(diff_mean)) if diff_mean else np.nan,
+                    "Diff_Pct": (100.0 * diff_mean / base_mean) if base_mean else np.nan,
+                    "CI95_Lower": float(diff.quantile(0.025)),
+                    "CI95_Upper": float(diff.quantile(0.975)),
+                    "Share_Same_Sign": same_sign,
+                    "N_Paired": int(len(diff)),
+                }
+            )
+
+    return pd.DataFrame(rows)
+
+
+def style_paired_scenario_stats(paired_stats_df):
+    """Format ``compute_paired_scenario_stats`` output for notebook display."""
+    if paired_stats_df is None or paired_stats_df.empty:
+        return paired_stats_df
+    return (
+        paired_stats_df.style.format(
+            {
+                "Baseline_Mean": "{:,.1f}",
+                "Scenario_Mean": "{:,.1f}",
+                "Baseline_CV": "{:.3f}",
+                "Scenario_CV": "{:.3f}",
+                "Diff_Mean": "{:,.1f}",
+                "Diff_Std": "{:,.1f}",
+                "Diff_CV": "{:.3f}",
+                "Diff_Pct": "{:+.2f}%",
+                "CI95_Lower": "{:,.1f}",
+                "CI95_Upper": "{:,.1f}",
+                "Share_Same_Sign": "{:.1%}",
+            }
+        )
+        .background_gradient(subset=["Share_Same_Sign"], cmap="RdYlGn", vmin=0.5, vmax=1.0)
+        .set_caption(
+            "Paired scenario effects — Share_Same_Sign is the fraction of "
+            "iterations in which the effect kept its direction."
+        )
+    )

@@ -788,6 +788,35 @@ def _enforce_physical_bounds(
     return sampled_params
 
 
+def build_tc_info_map(mfa_system_setup, input_data):
+    """Map each TC parameter name to its process and its sibling TCs.
+
+    Used to propagate a sampled splitter TC to its siblings before
+    normalisation. Extracted from ``run_mc_simulation`` so the paired
+    MC-within-scenarios path builds the map the same way rather than
+    reimplementing it.
+    """
+    tc_info_map = {}
+    static_tc_defs = input_data.get("2_2_static_TCs")
+    if static_tc_defs is None:
+        return tc_info_map
+    for _, row in static_tc_defs.iterrows():
+        process_id = row.get("Process_ID")
+        if pd.isna(process_id):
+            continue
+        all_tcs = [
+            row.get(f"TC_{elem}_ID")
+            for elem in mfa_system_setup.Elements
+            if f"TC_{elem}_ID" in row and pd.notna(row.get(f"TC_{elem}_ID"))
+        ]
+        for tc_name in all_tcs:
+            tc_info_map[tc_name] = {
+                "process_id": int(process_id),
+                "sibling_tcs": all_tcs,
+            }
+    return tc_info_map
+
+
 def _enforce_physical_bounds_one(param_name, defn, value, rng, max_retries=100):
     """Bounds enforcement for a single parameter — the per-parameter core.
 
@@ -1445,22 +1474,7 @@ def run_mc_simulation(
         )
 
     # --- 2. Build maps for efficient lookup ---
-    tc_info_map = {}
-    static_tc_defs = input_data.get("2_2_static_TCs")
-    if static_tc_defs is not None:
-        for _, row in static_tc_defs.iterrows():
-            process_id = row.get("Process_ID")
-            if pd.notna(process_id):
-                all_tcs = [
-                    row.get(f"TC_{elem}_ID")
-                    for elem in mfa_system_setup.Elements
-                    if f"TC_{elem}_ID" in row and pd.notna(row.get(f"TC_{elem}_ID"))
-                ]
-                for tc_name in all_tcs:
-                    tc_info_map[tc_name] = {
-                        "process_id": int(process_id),
-                        "sibling_tcs": all_tcs,
-                    }
+    tc_info_map = build_tc_info_map(mfa_system_setup, input_data)
 
     # --- 3. Main Simulation Loop ---
     results_list = []
