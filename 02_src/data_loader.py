@@ -2021,6 +2021,97 @@ def apply_fomp_uncertainty_updates(fomp_params, uncertainty_updates):
     return updated_fomp_params
 
 
+# ── Scenario-modification record contract ────────────────────────────────────
+# A scenario modification is flattened into plain records in THREE places:
+#   1. load_scenario_definitions()          — the Excel 5_1_Scenario_Manager sheet
+#   2. load_scenario_definitions_from_yaml() — YAML read directly
+#   3. yaml_to_excel_dataframes()            — YAML rendered into Excel frames
+# Each used to hardcode its own field list, so a field added to the schema was
+# silently dropped by whichever site was missed — the scenario still ran, the
+# new behaviour just never activated, and nothing raised. Declaring the columns
+# once here and iterating them at all three sites removes that failure mode.
+# `04_tests/test_scenario_record_parity.py` asserts the three agree.
+SCENARIO_UNCERTAINTY_COLUMNS = (
+    "Unc_Distribution",
+    "Unc_Mean",
+    "Unc_Std",
+    "Unc_Min",
+    "Unc_Max",
+    "Unc_Mode",
+    "Unc_Group",
+)
+# Scenario-level (not modification-level) fields. The record lists carry no
+# scenario object, so these are repeated on every row of a scenario and read
+# back from the first row; `scenario_run_mc_from_records` validates that they
+# agree across rows.
+SCENARIO_LEVEL_COLUMNS = ("Run_MC",)
+SCENARIO_EXTRA_COLUMNS = SCENARIO_LEVEL_COLUMNS + SCENARIO_UNCERTAINTY_COLUMNS
+
+_UNC_FIELD_BY_COLUMN = {
+    "Unc_Distribution": "distribution",
+    "Unc_Mean": "mean",
+    "Unc_Std": "std",
+    "Unc_Min": "min",
+    "Unc_Max": "max",
+    "Unc_Mode": "mode",
+    "Unc_Group": "group",
+}
+
+
+def scenario_uncertainty_from_record(record):
+    """The ``{distribution, mean, std, …}`` dict for one modification, or None.
+
+    Returns None when the row carries no distribution, which is the ordinary
+    deterministic case: the modification uses its fixed ``New_Value``.
+    """
+    dist = record.get("Unc_Distribution")
+    if dist is None or (isinstance(dist, float) and pd.isna(dist)):
+        return None
+    dist = str(dist).strip()
+    if not dist:
+        return None
+
+    out = {"distribution": dist}
+    for column, field in _UNC_FIELD_BY_COLUMN.items():
+        if field == "distribution":
+            continue
+        raw = record.get(column)
+        if raw is None or (isinstance(raw, float) and pd.isna(raw)):
+            out[field] = None
+            continue
+        if field == "group":
+            out[field] = str(raw).strip() or None
+        else:
+            try:
+                out[field] = float(raw)
+            except (TypeError, ValueError):
+                out[field] = None
+    return out
+
+
+def scenario_run_mc_from_records(scenario_name, records):
+    """Whether this scenario should carry its own Monte Carlo run.
+
+    ``Run_MC`` is a scenario-level flag repeated on every modification row (the
+    record format has nowhere else to put it). Disagreement between rows means
+    the source data is inconsistent, so say so rather than silently taking one.
+    """
+    def _truthy(v):
+        if v is None or (isinstance(v, float) and pd.isna(v)):
+            return False
+        if isinstance(v, str):
+            return v.strip().lower() in ("true", "yes", "1", "x")
+        return bool(v)
+
+    flags = {_truthy(r.get("Run_MC")) for r in records}
+    if len(flags) > 1:
+        raise ValueError(
+            f"Scenario '{scenario_name}': Run_MC differs between its modification "
+            f"rows. It is a scenario-level flag and must be identical on every row."
+        )
+    return flags.pop() if flags else False
+
+
 def load_scenario_definitions(excel_data):
     """Reads and parses scenario definitions from the scenario manager sheet.
 
@@ -2083,22 +2174,38 @@ def load_scenario_definitions(excel_data):
 
     scenario_definitions = {}
     for scenario_name, group in df_scenarios.groupby("Scenario_Name"):
-        for record in group.to_dict("records"):
+        # NOTE: this used to normalise `group.to_dict("records")` in the loop
+        # and then assign a SECOND, freshly built `group.to_dict("records")` —
+        # so every normalisation below was discarded. A blank year cell then
+        # reached apply_scenario as NaN rather than None, and because
+        # `year >= nan` is always False, _get_time_indices_for_year_range found
+        # no start index and skipped the modification entirely. Excel-defined
+        # scenarios with empty year columns were silently doing nothing.
+        records = group.to_dict("records")
+        for record in records:
             if "ID" in record and pd.notna(record["ID"]):
                 record["ID"] = int(record["ID"])
 
             # Handle year range columns
-            if "start_year" in record and pd.notna(record["start_year"]):
-                record["start_year"] = int(record["start_year"])
-            else:
-                record["start_year"] = None
+            for year_col in ("start_year", "end_year"):
+                raw = record.get(year_col)
+                record[year_col] = (
+                    int(raw) if raw is not None and pd.notna(raw) else None
+                )
 
-            if "end_year" in record and pd.notna(record["end_year"]):
-                record["end_year"] = int(record["end_year"])
-            else:
-                record["end_year"] = None
+            # Columns absent from an older sheet must still be present as keys,
+            # so downstream readers never have to distinguish "missing" from
+            # "blank". Blanks are normalised NaN → None so this path produces
+            # records identical to the YAML path's, rather than merely
+            # equivalent ones (a DataFrame round-trip turns None into NaN).
+            for col in SCENARIO_EXTRA_COLUMNS:
+                raw = record.get(col)
+                if raw is None or (isinstance(raw, float) and pd.isna(raw)):
+                    record[col] = None
+                elif col == "Run_MC":
+                    record[col] = bool(raw)
 
-        scenario_definitions[scenario_name] = group.to_dict("records")
+        scenario_definitions[scenario_name] = records
 
     print(f"--> Successfully loaded {len(scenario_definitions)} scenario(s).")
     return scenario_definitions
@@ -2230,21 +2337,28 @@ def load_scenario_definitions_from_yaml(yaml_path: str) -> dict:
         sname = str(s.get("name", "")).strip()
         if not sname:
             continue
+        run_mc = bool(s.get("run_mc", False))
         records = []
         for m in s.get("modifications", []):
             pname = str(m.get("parameter_name", "")).strip()
             if not pname:
                 continue
-            records.append(
-                {
-                    "Parameter_Name": pname,
-                    "Operation": str(m.get("operation", "replace") or "replace"),
-                    "New_Value": float(m.get("new_value") or 0.0),
-                    "start_year": m.get("start_year"),
-                    "end_year": m.get("end_year"),
-                    "parameter_type": str(m.get("parameter_type", "") or ""),
-                }
-            )
+            unc = m.get("uncertainty") or {}
+            rec = {
+                "Parameter_Name": pname,
+                "Operation": str(m.get("operation", "replace") or "replace"),
+                "New_Value": float(m.get("new_value") or 0.0),
+                "start_year": m.get("start_year"),
+                "end_year": m.get("end_year"),
+                # apply_scenario reads "Parameter_Type"; the lowercase key is
+                # kept for backward compatibility with anything still reading it.
+                "Parameter_Type": str(m.get("parameter_type", "") or ""),
+                "parameter_type": str(m.get("parameter_type", "") or ""),
+                "Run_MC": run_mc,
+            }
+            for column, field in _UNC_FIELD_BY_COLUMN.items():
+                rec[column] = unc.get(field)
+            records.append(rec)
         scenario_definitions[sname] = records
 
     print(f"   ✓ Loaded {len(scenario_definitions)} scenario definition(s) from YAML.")
@@ -3075,21 +3189,27 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
         sname = (sc.get("name") or "").strip()
         if not sname:
             continue
+        # Scenario-level; repeated on every row because the sheet is one row
+        # per modification and has nowhere else to carry it.
+        run_mc = bool(sc.get("run_mc", False))
         for m in sc.get("modifications", []):
             pname = (m.get("parameter_name") or "").strip()
             if not pname:
                 continue
-            scen_rows.append(
-                {
-                    "Scenario_Name": sname,
-                    "Parameter_Name": pname,
-                    "Parameter_Type": m.get("parameter_type", "") or "",
-                    "Operation": (m.get("operation") or "replace"),
-                    "New_Value": float(m.get("new_value") or 0.0),
-                    "start_year": m.get("start_year"),
-                    "end_year": m.get("end_year"),
-                }
-            )
+            unc = m.get("uncertainty") or {}
+            row = {
+                "Scenario_Name": sname,
+                "Parameter_Name": pname,
+                "Parameter_Type": m.get("parameter_type", "") or "",
+                "Operation": (m.get("operation") or "replace"),
+                "New_Value": float(m.get("new_value") or 0.0),
+                "start_year": m.get("start_year"),
+                "end_year": m.get("end_year"),
+                "Run_MC": run_mc,
+            }
+            for column, field in _UNC_FIELD_BY_COLUMN.items():
+                row[column] = unc.get(field)
+            scen_rows.append(row)
     result["5_1_Scenario_Manager"] = (
         pd.DataFrame(scen_rows)
         if scen_rows
@@ -3102,6 +3222,7 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
                 "New_Value",
                 "start_year",
                 "end_year",
+                *SCENARIO_EXTRA_COLUMNS,
             ]
         )
     )

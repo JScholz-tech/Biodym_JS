@@ -286,20 +286,57 @@ class FlowComposition(_Referenced):
     values: dict[str, float] = {}  # element_name -> fraction (0.0–1.0)
 
 
+class McDistribution(BaseModel):
+    """An uncertainty distribution attached to a scenario modification.
+
+    This is the *lever* half of the two-kinds-of-uncertainty split:
+
+    * **Background** uncertainty lives in ``CaseStudyConfig.mc_parameters`` and
+      applies identically to the baseline and to every scenario, so it pairs
+      exactly and cancels in a scenario-minus-baseline difference.
+    * **Lever** uncertainty is this: uncertainty about *the intervention
+      itself* ("cascading raises recovery to 89% ± 5%"). It has no baseline
+      counterpart by construction, which is why it is declared on the
+      modification rather than patched into the global MC list from outside.
+
+    ``group`` makes two rows share one draw — the generalisation of
+    ``McParameter.flow_group``. Two scenarios whose levers are keyed to the same
+    uncertain quantity should carry the same ``group`` so a scenario-vs-scenario
+    comparison pairs on it too.
+    """
+
+    distribution: str = "normal"  # uniform | normal | triangular | lognormal
+    mean: Optional[float] = None
+    std: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    mode: Optional[float] = None
+    group: Optional[str] = None  # shared draw key
+
+
 class ScenarioModification(_Referenced):
     parameter_name: str = ""
     parameter_type: str = ""  # "Flow","TC","DSM","FOMP","IS", or "" for auto-detect
     operation: str = (
         "replace"  # scenario engine vocabulary: "replace", "multiply", "add"
     )
-    new_value: float = 0.0
+    new_value: float = 0.0  # the fixed value; used when `uncertainty` is None
     start_year: Optional[int] = None
     end_year: Optional[int] = None
+    # None → deterministic, exactly the pre-existing behaviour. Set → this row's
+    # value is drawn per Monte Carlo iteration instead of using `new_value`.
+    uncertainty: Optional[McDistribution] = None
 
 
 class ScenarioDefinition(BaseModel):
     name: str
     modifications: list[ScenarioModification] = []
+    # Per-scenario Monte Carlo switch. Lives on the definition rather than
+    # positionally in ModelSettings.selected_scenarios so it survives
+    # reordering and is visible wherever a scenario is listed. Defaults False,
+    # so every existing study keeps today's behaviour (MC runs on the baseline
+    # only) with no migration.
+    run_mc: bool = False
 
 
 class McParameter(_Referenced):
