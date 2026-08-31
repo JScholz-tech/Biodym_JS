@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from uuid import uuid4
 from typing import Dict, Optional
 
 from pydantic import BaseModel, field_validator, model_validator
@@ -315,6 +316,15 @@ class McDistribution(BaseModel):
 
 
 class ScenarioModification(_Referenced):
+    # Stable row identifier, back-filled on load (see ScenarioDefinition).
+    #
+    # The editor renders a modification and its uncertainty in two SEPARATE
+    # tables, and the second holds rows for only *some* modifications — so
+    # positional indices cannot address them: modification 3 may be uncertainty
+    # row 1. Form fields are named `mod_{uid}_…` / `unc_{uid}_…` instead, which
+    # also means deleting a row needs no renumbering pass at all. That retires
+    # the row-dropping trap that positional reindexing kept re-creating.
+    uid: str = ""
     parameter_name: str = ""
     parameter_type: str = ""  # "Flow","TC","DSM","FOMP","IS", or "" for auto-detect
     operation: str = (
@@ -337,6 +347,23 @@ class ScenarioDefinition(BaseModel):
     # so every existing study keeps today's behaviour (MC runs on the baseline
     # only) with no migration.
     run_mc: bool = False
+
+    @model_validator(mode="after")
+    def _assign_modification_uids(self):
+        """Give every modification a stable uid, unique within the scenario.
+
+        Back-filled rather than required, so configs written before uids
+        existed load unchanged. Duplicates are reassigned too: a uid that
+        addresses two rows would let one silently overwrite the other on save.
+        """
+        seen: set[str] = set()
+        for mod in self.modifications:
+            if not mod.uid or mod.uid in seen:
+                mod.uid = uuid4().hex[:8]
+                while mod.uid in seen:
+                    mod.uid = uuid4().hex[:8]
+            seen.add(mod.uid)
+        return self
 
 
 class McParameter(_Referenced):

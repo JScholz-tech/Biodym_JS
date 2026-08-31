@@ -298,3 +298,20 @@ def _compact_process_ids(cfg) -> dict:
         if p.flowcap and p.flowcap.cap_tc_id:
             p.flowcap.cap_tc_id = _remap_embedded_ids(p.flowcap.cap_tc_id, id_map)
     return id_map
+
+
+def _delete_scenario_cascade(cfg, scenario_name: str) -> None:
+    """Remove a scenario and every reference to it.
+
+    ``model.selected_scenarios`` is positional and padded to a fixed width, so
+    the deleted name is blanked in place rather than removed — dropping the
+    entry would shift every later slot into the wrong position.
+
+    Without this the deleted name stayed selected and the study reported
+    "scenario not found in scenario list" on the overview, which is a
+    consequence of the delete rather than anything the user did next.
+    """
+    cfg.scenarios = [s for s in cfg.scenarios if s.name != scenario_name]
+    cfg.model.selected_scenarios = [
+        "" if s == scenario_name else s for s in cfg.model.selected_scenarios
+    ]

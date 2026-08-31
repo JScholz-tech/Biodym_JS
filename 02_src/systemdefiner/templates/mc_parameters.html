@@ -205,20 +205,25 @@ function refMS(field, selected) {
     `<div class="ref-ms-panel" style="display:none;position:absolute;z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.5rem;min-width:240px;max-height:220px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,0.15)">${html}</div></div>`;
 }
 
-// Which cells are active for each distribution
-const DIST_FIELDS = {
-  normal:      new Set(['mean','std','min','max']),
-  lognormal:   new Set(['mean','std','min','max']),
-  uniform:     new Set(['min','max']),
-  triangular:  new Set(['min','mode','max']),
-};
-// Which fields are required (vs optional) per distribution
-const DIST_REQUIRED = {
-  normal:     new Set(['mean','std']),
-  lognormal:  new Set(['mean','std']),
-  uniform:    new Set(['min','max']),
-  triangular: new Set(['min','mode','max']),
-};
+// Which cells are active for each distribution.
+// Serialised from the Python _DIST_FIELDS that the save route uses, so the two
+// cannot drift: fields outside the set are nulled on save, and a stale JS copy
+// silently discarded whatever the user had typed.
+const _DF = {{ dist_fields_json | safe }};
+const DIST_FIELDS = Object.fromEntries(
+  Object.entries(_DF).map(([d, fields]) => [d, new Set(fields)])
+);
+// Which fields are required (vs merely optional) per distribution. `min`/`max`
+// are bounds for the two location-scale families and required parameters for
+// the others, which is the only place this differs from DIST_FIELDS.
+const DIST_REQUIRED = Object.fromEntries(
+  Object.entries(_DF).map(([d, fields]) => [
+    d,
+    new Set(d === 'normal' || d === 'lognormal'
+      ? fields.filter(f => f === 'mean' || f === 'std')
+      : fields),
+  ])
+);
 const ALL_FIELDS = ['mean','std','min','mode','max'];
 
 // ── Parameter dropdown ─────────────────────────────────────────────────────────
@@ -252,6 +257,39 @@ function onParamSelect(sel) {
     custom.style.display = 'none'; hidden.value = sel.value;
   }
   applyOperationLock(tr);
+  applyParamMeta(tr, PARAMS.find(p => p.name === hidden.value));
+}
+
+// The catalog already carries step/min/max/hint for every parameter, and the
+// scenario editor has always applied them; this page left all five numeric
+// inputs at step="any" with no bounds — the very unit traps its own help text
+// warns about (fractions vs percentages). Same metadata, same treatment.
+function applyParamMeta(tr, param) {
+  ALL_FIELDS.forEach(f => {
+    const cell = tr.querySelector(`.f-${f}`);
+    const inp  = cell ? cell.querySelector('input') : null;
+    if (!inp) return;
+    if (!param) {
+      inp.step = 'any';
+      inp.removeAttribute('min');
+      inp.removeAttribute('max');
+      inp.title = '';
+      return;
+    }
+    inp.step = param.step || 'any';
+    // Bounds apply to the value the parameter takes, so they constrain the
+    // location fields — not `std`, which is a spread and has its own scale.
+    if (f === 'std') {
+      inp.removeAttribute('min');
+      inp.removeAttribute('max');
+    } else {
+      if (param.min !== undefined && param.min !== null && param.min !== '')
+        inp.min = param.min; else inp.removeAttribute('min');
+      if (param.max !== undefined && param.max !== null && param.max !== '')
+        inp.max = param.max; else inp.removeAttribute('max');
+    }
+    inp.title = param.hint || '';
+  });
 }
 
 // TC uncertainty is always absolute ('set'); multiply/add are only valid for
@@ -321,6 +359,7 @@ document.querySelectorAll('#mc-body tr').forEach(tr => {
   if (sel) sel.innerHTML = buildSelectOptions(curName);
   const isCustom = curName && !PARAMS.find(p => p.name === curName);
   if (isCustom) { sel.value = '__custom__'; custom.style.display = 'block'; }
+  applyParamMeta(tr, PARAMS.find(p => p.name === curName));
   // Init distribution field visibility
   applyDist(tr);
   // Lock operation to 'set' for TC parameters
