@@ -33,6 +33,86 @@ from systemdefiner.models.config_schema import ProcessLogic, TCConfig
 # Flow-ID convention: F_<from>_<to> with an optional _N duplicate-edge suffix.
 FLOW_ID_CONVENTION = re.compile(r"F_(\d+)_(\d+)(?:_(\d+))?")
 
+# TC parameter-name convention, mirroring yaml_to_excel_dataframes (see
+# data_loader.py 2_2_static_TCs) and scenario_params._build_scenario_params:
+# TC_E{n}_{from:02d}_{to:02d}, where n is the 1-based index into
+# cfg.model.elements. Note the name keys on the *process pair*, not the flow —
+# two flows sharing a pair collide, which the duplicate-TC-name check reports.
+TC_NAME_CONVENTION = re.compile(r"^TC_E(\d+)_(\d+)_(\d+)$")
+
+# Scenario/MC year windows are INCLUSIVE at both bounds, and ``None`` means
+# open-ended. See system_setup._get_time_indices_for_year_range.
+_OPEN_START = -(10**9)
+_OPEN_END = 10**9
+
+
+def _window(start, end) -> tuple[int, int]:
+    """Normalise an inclusive ``(start_year, end_year)`` pair for comparison."""
+    return (
+        _OPEN_START if start is None else int(start),
+        _OPEN_END if end is None else int(end),
+    )
+
+
+def _windows_overlap(a, b) -> bool:
+    """True when two inclusive year windows share at least one year."""
+    return a[0] <= b[1] and b[0] <= a[1]
+
+
+def _overlap_years(a, b) -> tuple[int, int]:
+    """The shared span of two overlapping inclusive windows."""
+    return (max(a[0], b[0]), min(a[1], b[1]))
+
+
+def _fmt_window(w) -> str:
+    lo, hi = w
+    if lo == _OPEN_START and hi == _OPEN_END:
+        return "all years"
+    if lo == _OPEN_START:
+        return f"…–{hi}"
+    if hi == _OPEN_END:
+        return f"{lo}–…"
+    return f"{lo}" if lo == hi else f"{lo}–{hi}"
+
+
+def evaluate_tc_at_year(tc, element: str, year: int):
+    """The value a transfer coefficient actually takes in ``year``.
+
+    Static TCs are constant. **Dynamic TCs are linearly interpolated between
+    their breakpoints** — they do *not* step-hold — and held flat outside the
+    first and last breakpoint. This mirrors the loader exactly, which reindexes
+    onto the full time vector and calls
+    ``Series.interpolate(method="linear", limit_direction="both")``
+    (``data_loader.py`` ~line 902).
+
+    Reading a breakpoint value straight out of the config and assuming it holds
+    until the next breakpoint is therefore wrong in every intermediate year:
+    breakpoints 2030 → 0.3752 and 2035 → 0.3678 realise **0.37076** at 2033,
+    not 0.37520.
+
+    Returns ``None`` when the TC carries no value for ``element``.
+    """
+    if getattr(tc, "tc_type", "static") != "dynamic" or not tc.time_series:
+        return tc.values.get(element) if tc.values else None
+
+    pts = sorted(
+        (p.year, p.values[element])
+        for p in tc.time_series
+        if p.values and element in p.values
+    )
+    if not pts:
+        return None
+    if year <= pts[0][0]:
+        return pts[0][1]  # flat extrapolation (limit_direction="both")
+    if year >= pts[-1][0]:
+        return pts[-1][1]
+    for (y0, v0), (y1, v1) in zip(pts, pts[1:]):
+        if y0 <= year <= y1:
+            if y1 == y0:
+                return v1
+            return v0 + (v1 - v0) * (year - y0) / (y1 - y0)
+    return pts[-1][1]
+
 
 def iter_flow_pointers(cfg) -> Iterator[tuple[str, object, str, object]]:
     """Yield ``(label, owner_object, attribute_name, blank_value)`` for every
@@ -380,6 +460,238 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"MC parameter '{nm}' does not match any flow/TC/DSM/FOMP/FlowCap "
                 f"parameter of the current model — it is silently ignored "
                 f"(renumbered or deleted process/flow?)."
+            )
+
+    # ── R1: overlapping scenario / MC year windows ───────────────────────────
+    # Both bounds are inclusive (system_setup._get_time_indices_for_year_range),
+    # so adjacent windows written as (2035, 2040) and (2040, 2045) BOTH apply in
+    # 2040. For `replace`/`add` that is merely order-dependent; for `multiply`
+    # the factors compound — 0.8826 × 0.813 = 0.7176, a −28.2% change where
+    # −18.7% was intended.
+    def _check_window_overlaps(rows, label):
+        """rows: [(display_index, name, operation, window)] for ONE parameter."""
+        for i in range(len(rows)):
+            for j in range(i + 1, len(rows)):
+                (i1, nm, op1, w1), (i2, _, op2, w2) = rows[i], rows[j]
+                if not _windows_overlap(w1, w2):
+                    continue
+                shared = _fmt_window(_overlap_years(w1, w2))
+                if "multiply" in (op1, op2):
+                    err(
+                        f"{label} '{nm}': entries {i1} ({op1}, {_fmt_window(w1)}) "
+                        f"and {i2} ({op2}, {_fmt_window(w2)}) overlap in {shared} "
+                        f"— year bounds are inclusive, so a 'multiply' applies "
+                        f"twice there and the factors compound."
+                    )
+                else:
+                    warn(
+                        f"{label} '{nm}': entries {i1} ({op1}, {_fmt_window(w1)}) "
+                        f"and {i2} ({op2}, {_fmt_window(w2)}) overlap in {shared} "
+                        f"— year bounds are inclusive; the result depends on the "
+                        f"order the entries are applied in."
+                    )
+
+    for sc in cfg.scenarios:
+        by_param: dict[str, list] = {}
+        for i, mod in enumerate(sc.modifications, 1):
+            nm = (mod.parameter_name or "").strip()
+            if not nm:
+                continue
+            by_param.setdefault(nm, []).append(
+                (i, nm, mod.operation or "replace", _window(mod.start_year, mod.end_year))
+            )
+        for nm, rows in by_param.items():
+            if len(rows) > 1:
+                _check_window_overlaps(rows, f"Scenario '{sc.name}' parameter")
+
+    _mc_by_param: dict[str, list] = {}
+    for i, mp in enumerate(cfg.mc_parameters, 1):
+        nm = (mp.parameter_id or "").strip()
+        if not nm or not mp.enabled:
+            continue
+        _mc_by_param.setdefault(nm, []).append(
+            (i, nm, mp.operation or "set", _window(mp.start_year, mp.end_year))
+        )
+    for nm, rows in _mc_by_param.items():
+        if len(rows) > 1:
+            _check_window_overlaps(rows, "MC parameter")
+
+    # ── R7: a parameter driven by both a scenario and Monte Carlo ────────────
+    # Composition order is: scenario modifications are baked into the system at
+    # setup, then MC draws are applied on top per iteration. So an MC 'set'
+    # overwrites the scenario's value outright; 'multiply'/'add' compose with it.
+    for sc in cfg.scenarios:
+        for i, mod in enumerate(sc.modifications, 1):
+            nm = (mod.parameter_name or "").strip()
+            if not nm:
+                continue
+            mw = _window(mod.start_year, mod.end_year)
+            for j, mp in enumerate(cfg.mc_parameters, 1):
+                if not mp.enabled or (mp.parameter_id or "").strip() != nm:
+                    continue
+                pw = _window(mp.start_year, mp.end_year)
+                if not _windows_overlap(mw, pw):
+                    continue
+                shared = _fmt_window(_overlap_years(mw, pw))
+                mc_op = mp.operation or "set"
+                if mc_op == "set":
+                    # TCs can ONLY be sampled as absolute values — the engine
+                    # rejects multiply/add for them, and the MC editor locks the
+                    # operation to 'set'. So "use multiply instead" is not
+                    # available advice for a TC row; separating the year ranges
+                    # (or not sampling a TC the scenario also rewrites) is.
+                    remedy = (
+                        "Give the two entries non-overlapping year ranges, or "
+                        "drop one of them — TCs can only be sampled as absolute "
+                        "values, so there is no composing MC operation to switch to."
+                        if nm.startswith("TC_")
+                        else "Use 'multiply' or 'add' on the MC row so it composes "
+                        "with the scenario value, or give the two entries "
+                        "non-overlapping year ranges."
+                    )
+                    err(
+                        f"Scenario '{sc.name}' modification {i} and MC parameter "
+                        f"{j} both drive '{nm}' in {shared}. Scenario changes are "
+                        f"applied first, then MC draws — and MC operation 'set' "
+                        f"overwrites, so the scenario modification is silently "
+                        f"discarded. {remedy}"
+                    )
+                else:
+                    warn(
+                        f"Scenario '{sc.name}' modification {i} and MC parameter "
+                        f"{j} both drive '{nm}' in {shared}. Scenario changes are "
+                        f"applied first, then the MC '{mc_op}' composes on top of "
+                        f"the scenario value (not the baseline value)."
+                    )
+
+    # ── R2: scenario TC sets that no longer sum to 1 ─────────────────────────
+    # The scenario engine does NOT renormalise transfer coefficients — unlike
+    # the baseline path, where data_loader.normalize_dynamic_tcs_by_process does.
+    # Changing one TC of a splitter without changing its siblings therefore
+    # creates or destroys mass, silently.
+    _self_normalising = {ProcessLogic.dsm, ProcessLogic.dsm_component}
+    _proc_by_id = {p.id: p for p in cfg.processes}
+    _tc_by_proc_flow = {(t.process_id, t.flow_id): t for t in cfg.transfer_coefficients}
+    _model_lo, _model_hi = cfg.model.start_year, cfg.model.end_year
+
+    for sc in cfg.scenarios:
+        # Group this scenario's TC modifications by the (process, element) set
+        # they perturb — that set is what has to keep summing to 1.
+        groups: dict[tuple, list] = {}
+        for i, mod in enumerate(sc.modifications, 1):
+            nm = (mod.parameter_name or "").strip()
+            m = TC_NAME_CONVENTION.match(nm)
+            if not m:
+                continue
+            n_elem, from_p = int(m.group(1)), int(m.group(2))
+            groups.setdefault((from_p, n_elem), []).append((i, nm, mod))
+
+        for (from_p, n_elem), mods in groups.items():
+            proc = _proc_by_id.get(from_p)
+            if proc is None:
+                continue
+            if proc.logic in _self_normalising:
+                # DSM normalises its own outflow TCs (engine/dsm_model.py
+                # ~line 548: tc_array / tc_sums), so a set that does not sum to
+                # 1 there is not a mass error.
+                continue
+            if n_elem < 1 or n_elem > len(cfg.model.elements):
+                continue
+            elem = cfg.model.elements[n_elem - 1]
+
+            siblings = []  # (tc_param_name, tc_entry_or_None)
+            for fl in cfg.flows:
+                if fl.from_process != from_p:
+                    continue
+                sib_name = f"TC_E{n_elem}_{fl.from_process:02d}_{fl.to_process:02d}"
+                siblings.append((sib_name, _tc_by_proc_flow.get((from_p, fl.id))))
+            if len(siblings) < 2:
+                continue  # a single outflow carries everything; nothing to split
+
+            # Candidate years: every modification boundary in this group, plus
+            # every dynamic breakpoint of the sibling TCs (Behaviour 1 — the
+            # untouched siblings ramp between breakpoints, so the sum can drift
+            # in between even when it is right at each end).
+            years: set = {_model_lo, _model_hi}
+            for _i, _nm, mod in mods:
+                for y in (mod.start_year, mod.end_year):
+                    if y is not None:
+                        years.add(int(y))
+            for _sib_name, tc in siblings:
+                if tc is not None:
+                    for pt in tc.time_series:
+                        years.add(int(pt.year))
+            years = sorted(y for y in years if _model_lo <= y <= _model_hi)
+
+            for year in years:
+                total, contributing = 0.0, 0
+                for sib_name, tc in siblings:
+                    base = evaluate_tc_at_year(tc, elem, year) if tc is not None else None
+                    val = base
+                    for _i, _nm, mod in mods:
+                        if _nm != sib_name:
+                            continue
+                        lo, hi = _window(mod.start_year, mod.end_year)
+                        if not (lo <= year <= hi):
+                            continue
+                        op = mod.operation or "replace"
+                        if op == "replace":
+                            val = float(mod.new_value)
+                        elif op == "multiply":
+                            val = (0.0 if val is None else val) * float(mod.new_value)
+                        elif op == "add":
+                            val = (0.0 if val is None else val) + float(mod.new_value)
+                    if val is not None:
+                        total += val
+                        contributing += 1
+                if contributing < 2:
+                    continue
+                if abs(total - 1.0) > 1e-6:
+                    err(
+                        f"Scenario '{sc.name}': P{from_p} "
+                        f"{_proc_by_id[from_p].name} outflow TCs for '{elem}' sum "
+                        f"to {total:.6f} in {year} (must be 1.0). The scenario "
+                        f"engine does not renormalise transfer coefficients — "
+                        f"change the sibling TCs too, or mass will be created or "
+                        f"destroyed."
+                    )
+                    break  # one message per group is enough
+
+    # ── R3: DSM outflows with no TCs are split equally ───────────────────────
+    for p in cfg.processes:
+        if p.logic not in (ProcessLogic.dsm, ProcessLogic.dsm_component):
+            continue
+        outflows = [f for f in cfg.flows if f.from_process == p.id]
+        if len(outflows) < 2:
+            continue
+        has_any_tc = any(
+            (tc.values or tc.time_series)
+            for tc in cfg.transfer_coefficients
+            if tc.process_id == p.id
+        )
+        if not has_any_tc:
+            warn(
+                f"P{p.id} {p.name}: {len(outflows)} outflows and no transfer "
+                f"coefficients on any of them — the DSM engine falls back to an "
+                f"EQUAL split ({1.0 / len(outflows):.3f} each). Define TCs if "
+                f"that is not what you intend."
+            )
+
+    # ── R4: a calculation module enabled with nothing configured ─────────────
+    for flag, logic, label in (
+        ("run_dsm_calculation", (ProcessLogic.dsm, ProcessLogic.dsm_component), "DSM"),
+        ("run_fomp_calculation", (ProcessLogic.fomp,), "FOMP"),
+        ("run_lfg_calculation", (ProcessLogic.lfg,), "LFG"),
+    ):
+        # The LFG flag predates its schema field on some configs — absent means
+        # "not requested", so default to False rather than True.
+        if not getattr(cfg.model, flag, False):
+            continue
+        if not any(p.logic in logic for p in cfg.processes):
+            warn(
+                f"{label} calculation is enabled but no process uses "
+                f"{' / '.join(l.value for l in logic)} logic — the module will "
+                f"do nothing."
             )
 
     # ── Element hierarchy sanity ─────────────────────────────────────────────

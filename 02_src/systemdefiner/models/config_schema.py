@@ -188,11 +188,22 @@ class DynamicTCPoint(BaseModel):
 
 
 class TransferCoefficient(_Referenced):
+    """A transfer coefficient on one outflow of one process.
+
+    ``time_series`` values are **linearly interpolated between breakpoints**,
+    not step-held, and held flat outside the first and last breakpoint — see
+    ``data_loader.py`` (~line 902), which reindexes onto the full time vector
+    and calls ``interpolate(method="linear", limit_direction="both")``.
+    A TC given at 2030 (0.3752) and 2035 (0.3678) is 0.37076 in 2033, not
+    0.37520. Use ``systemdefiner.consistency.evaluate_tc_at_year()`` rather than
+    reading a breakpoint value and assuming it holds.
+    """
+
     process_id: int
     flow_id: str
     tc_type: str = "static"  # "static" or "dynamic"
     values: dict[str, float] = {}  # static: element -> fraction
-    time_series: list[DynamicTCPoint] = []  # dynamic: list of (year, values)
+    time_series: list[DynamicTCPoint] = []  # dynamic: linearly interpolated
 
 
 class ModelSettings(BaseModel):

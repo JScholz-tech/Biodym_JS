@@ -899,7 +899,20 @@ def load_tc_parameters(all_excel_data, elements, time_vector, debug_mode=False):
                     tc_points[param_value_col].values, index=tc_points["Year"]
                 )
 
-                # Reindex to full time vector and interpolate
+                # Reindex to full time vector and interpolate.
+                #
+                # SEMANTICS: breakpoints are LINEARLY INTERPOLATED, not
+                # step-held. A TC given at 2030 and 2035 ramps between them; it
+                # does NOT hold the 2030 value until 2035. Concretely,
+                # 2030 -> 0.3752 and 2035 -> 0.3678 realise 0.37076 in 2033,
+                # not 0.37520. `limit_direction="both"` then holds the first and
+                # last breakpoint flat outside that range.
+                #
+                # This matters for any tool that reads breakpoint values back
+                # out of a config to compute a scenario multiplier — the obvious
+                # thing to do, and wrong in every non-breakpoint year. Use
+                # systemdefiner.consistency.evaluate_tc_at_year(), which mirrors
+                # this exactly, instead of reading a breakpoint directly.
                 ts_full = ts.reindex(time_vector)
                 ts_interpolated = ts_full.interpolate(
                     method="linear", limit_direction="both"
