@@ -10,10 +10,93 @@ import pandas as pd
 import numpy as np
 import copy
 import warnings
+import zlib
 
 from . import solver
 import data_loader
 from utils import sample_parameters
+
+
+# ── Paired sampling ──────────────────────────────────────────────────────────
+# Running Monte Carlo on a scenario as well as on the baseline is only
+# meaningful if the two use the SAME draws per iteration: the quantity of
+# interest is the distribution of the *difference*, and independent sampling
+# inflates its variance by roughly the sum of both variances, destroying the
+# cancellation that makes a modest effect visible at all.
+#
+# Sharing one seeded Generator does NOT achieve that, which is the trap this
+# code exists to avoid. Two sites consume a *data-dependent* number of draws
+# from the stream:
+#
+#   * _enforce_physical_bounds rejection-resamples up to 100 times whenever a
+#     draw lands non-positive;
+#   * normalize_tc_updates resamples in a retry loop, and it evaluates against
+#     the *scenario-modified* system.
+#
+# A scenario that changes a TC therefore changes how often those loops fire,
+# and the stream desynchronises from the first rejection onward — silently.
+#
+# The fix is to stop sharing a stream at all: derive an independent substream
+# per (seed, iteration, parameter identity). A parameter's realised value then
+# depends only on its own identity, never on which *other* parameters exist or
+# on how many draws they consumed. That makes pairing structural rather than a
+# property of call counts, and it is also what lets a scenario add or disable
+# its own MC parameters without shifting anyone else's draws.
+
+
+def _draw_key(param_name, defn):
+    """The identity a parameter's draw stream is keyed on.
+
+    Members of a ``flow_group`` share one key so they share one draw — the
+    grouping mechanism, expressed through the stream rather than by overwriting
+    values afterwards. The year window is part of the key because the same
+    parameter may carry several independent windowed entries.
+    """
+    window = (defn.get("start_year"), defn.get("end_year"))
+    group = defn.get("flow_group")
+    if group:
+        return f"group::{group}::{window[0]}::{window[1]}"
+    return f"{param_name}::{window[0]}::{window[1]}"
+
+
+def _param_rng(seed, iteration, key):
+    """An independent draw stream for one parameter in one iteration.
+
+    ``zlib.crc32`` rather than ``hash()``: Python's ``hash()`` is salted per
+    process, which would make runs irreproducible across invocations.
+    """
+    return np.random.default_rng(
+        np.random.SeedSequence([int(seed), int(iteration), zlib.crc32(key.encode())])
+    )
+
+
+def _sample_parameters_paired(uncertainty_params, seed, iteration):
+    """Sample every parameter from its own substream, bounds included.
+
+    Equivalent in intent to ``sample_parameters`` followed by
+    ``_enforce_physical_bounds``, but each parameter's rejection retries draw
+    from that parameter's own stream, so they cannot disturb any other.
+
+    ``flow_group`` members are resolved by drawing once per group — using the
+    lexicographically first member's definition, so the result does not depend
+    on dict ordering — and assigning that value to every member.
+    """
+    # Group members first, so a group is drawn once rather than per member.
+    groups: dict = {}
+    for name, defn in uncertainty_params.items():
+        key = _draw_key(name, defn)
+        groups.setdefault(key, []).append(name)
+
+    sampled: dict = {}
+    for key, members in groups.items():
+        representative = min(members)  # deterministic, unlike dict order
+        defn = uncertainty_params[representative]
+        rng = _param_rng(seed, iteration, key)
+        value = sample_parameters({representative: defn}, rng=rng)[representative]
+        value = _enforce_physical_bounds_one(representative, defn, value, rng)
+        for member in members:
+            sampled[member] = value
+    return sampled
 
 
 def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
@@ -695,40 +778,53 @@ def _enforce_physical_bounds(
     a data-entry error.
     """
     for param_name, value in sampled_params.items():
-        strictly_positive = any(
-            m in param_name for m in _STRICTLY_POSITIVE_MARKERS
+        sampled_params[param_name] = _enforce_physical_bounds_one(
+            param_name,
+            uncertainty_params.get(param_name),
+            value,
+            rng,
+            max_retries=max_retries,
         )
-        non_negative = any(m in param_name for m in _NON_NEGATIVE_MARKERS)
-        if not (strictly_positive or non_negative):
-            continue
-
-        def _valid(v):
-            return v > 0 if strictly_positive else v >= 0
-
-        if _valid(value):
-            continue
-
-        defn = uncertainty_params.get(param_name)
-        resampled = False
-        if defn:
-            for _ in range(max_retries):
-                value = sample_parameters({param_name: defn}, rng=rng)[param_name]
-                if _valid(value):
-                    resampled = True
-                    break
-
-        if not resampled:
-            epsilon = 1e-9
-            print(
-                f"[MC] WARNING: {param_name} produced no physically valid draw "
-                f"after {max_retries} attempts — clamped to {epsilon}. "
-                f"Check its distribution definition."
-            )
-            value = epsilon if strictly_positive else 0.0
-
-        sampled_params[param_name] = value
-
     return sampled_params
+
+
+def _enforce_physical_bounds_one(param_name, defn, value, rng, max_retries=100):
+    """Bounds enforcement for a single parameter — the per-parameter core.
+
+    Factored out so paired sampling can run it on that parameter's own
+    substream: the retry count is data-dependent, so on a shared stream it
+    shifts every subsequent draw (see the paired-sampling note at the top of
+    this module).
+    """
+    strictly_positive = any(m in param_name for m in _STRICTLY_POSITIVE_MARKERS)
+    non_negative = any(m in param_name for m in _NON_NEGATIVE_MARKERS)
+    if not (strictly_positive or non_negative):
+        return value
+
+    def _valid(v):
+        return v > 0 if strictly_positive else v >= 0
+
+    if _valid(value):
+        return value
+
+    resampled = False
+    if defn:
+        for _ in range(max_retries):
+            value = sample_parameters({param_name: defn}, rng=rng)[param_name]
+            if _valid(value):
+                resampled = True
+                break
+
+    if not resampled:
+        epsilon = 1e-9
+        print(
+            f"[MC] WARNING: {param_name} produced no physically valid draw "
+            f"after {max_retries} attempts — clamped to {epsilon}. "
+            f"Check its distribution definition."
+        )
+        value = epsilon if strictly_positive else 0.0
+
+    return value
 
 
 def _run_single_mc_iteration(
@@ -746,6 +842,9 @@ def _run_single_mc_iteration(
     bom_params=None,
     flow_cap_params=None,
     substitution_params=None,
+    paired_seed=None,
+    presampled=None,
+    system_key="baseline",
 ):
     """Runs a single iteration of the Monte Carlo simulation.
 
@@ -775,6 +874,23 @@ def _run_single_mc_iteration(
     lfg_params, bom_params, flow_cap_params, substitution_params : dict, optional
         Module configuration dicts passed through to the solver unmodified
         (not sampled), so these process logic types stay active during MC.
+    paired_seed : int, optional
+        Enables paired sampling. When given, parameters are drawn from
+        per-(seed, iteration, identity) substreams instead of from ``rng``, so
+        this iteration realises identical values across every system solved
+        from it. Required for a scenario-minus-baseline difference to mean
+        anything; see the paired-sampling note at the top of this module.
+        ``None`` keeps the legacy single-generator behaviour exactly.
+    presampled : dict, optional
+        Parameter values already drawn for this iteration by the caller —
+        scenario lever draws, shared across the systems of one iteration.
+        Applied on top of the sampled parameters.
+    system_key : str
+        Identifies which system is being solved ("baseline" or a scenario
+        name). Only used to key the TC-normalisation substream, which must be
+        independent per system: normalisation resamples against the system's
+        own TC values, so its retry count differs between baseline and
+        scenario and must not be able to disturb any shared draw.
 
     Returns
     -------
@@ -782,25 +898,38 @@ def _run_single_mc_iteration(
         A dictionary containing all the results for this single iteration.
     """
     # --- 3a. Sample parameters ---
-    sampled_params = sample_parameters(uncertainty_params, rng=rng)
-    _enforce_physical_bounds(sampled_params, uncertainty_params, rng=rng)
+    if paired_seed is not None:
+        # Paired mode: every parameter draws from its own (seed, iteration,
+        # identity) substream, so this iteration's values are identical across
+        # the baseline and every scenario solved against it. Group members and
+        # bounds retries are handled inside; no consolidation pass is needed.
+        sampled_params = _sample_parameters_paired(
+            uncertainty_params, paired_seed, iteration_num
+        )
+        if presampled is not None:
+            # Scenario levers: drawn once by the caller for this iteration and
+            # shared across the systems solved from it.
+            sampled_params.update(presampled)
+    else:
+        sampled_params = sample_parameters(uncertainty_params, rng=rng)
+        _enforce_physical_bounds(sampled_params, uncertainty_params, rng=rng)
 
-    # --- 3a2. Flow group consolidation: all members share the first member's draw ---
-    # Group by (flow_group, start_year, end_year) so different time windows are sampled independently
-    _flow_groups: dict = {}
-    for _pname, _defn in uncertainty_params.items():
-        _grp = _defn.get("flow_group")
-        if _grp and _pname.startswith("F_"):
-            _window = (_defn.get("start_year"), _defn.get("end_year"))
-            _flow_groups.setdefault((_grp, _window), []).append(_pname)
-    for (_grp, _window), _members in _flow_groups.items():
-        if len(_members) < 2:
-            continue
-        _shared = sampled_params.get(_members[0])
-        if _shared is not None:
-            for _m in _members[1:]:
-                if _m in sampled_params:
-                    sampled_params[_m] = _shared
+        # --- 3a2. Flow group consolidation: all members share the first member's draw ---
+        # Group by (flow_group, start_year, end_year) so different time windows are sampled independently
+        _flow_groups: dict = {}
+        for _pname, _defn in uncertainty_params.items():
+            _grp = _defn.get("flow_group")
+            if _grp and _pname.startswith("F_"):
+                _window = (_defn.get("start_year"), _defn.get("end_year"))
+                _flow_groups.setdefault((_grp, _window), []).append(_pname)
+        for (_grp, _window), _members in _flow_groups.items():
+            if len(_members) < 2:
+                continue
+            _shared = sampled_params.get(_members[0])
+            if _shared is not None:
+                for _m in _members[1:]:
+                    if _m in sampled_params:
+                        sampled_params[_m] = _shared
 
     # TC/DSM/FOMP entries only — F_... flows are handled separately
     tc_updates = {k: v for k, v in sampled_params.items() if not k.startswith("F_")}
@@ -847,9 +976,21 @@ def _run_single_mc_iteration(
                     tc_updates[sibling_tc] = sample_value
 
     # --- 3d. Normalize TCs per process to maintain mass balance ---
-    # Pass uncertainty_params to enable rejection sampling with bounds checking
+    # Pass uncertainty_params to enable rejection sampling with bounds checking.
+    # In paired mode this gets its OWN stream, keyed per (system, iteration):
+    # it resamples against this system's TC values, so its retry count differs
+    # between the baseline and a scenario that moved a TC. On a shared stream
+    # that difference would desynchronise every later draw.
+    norm_rng = (
+        _param_rng(paired_seed, iteration_num, f"normalise::{system_key}")
+        if paired_seed is not None
+        else rng
+    )
     normalize_tc_updates(
-        tc_updates, mfa_system_setup, uncertainty_params=uncertainty_params, rng=rng
+        tc_updates,
+        mfa_system_setup,
+        uncertainty_params=uncertainty_params,
+        rng=norm_rng,
     )
 
     # --- 3d2. Upgrade year-windowed TC entries to dict format (after normalization) ---
