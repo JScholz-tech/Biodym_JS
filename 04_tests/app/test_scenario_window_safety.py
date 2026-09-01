@@ -458,3 +458,72 @@ def test_a_correct_scenario_produces_no_new_findings():
                     std=0.1, operation="multiply")
     ]
     assert _errors(cfg) == []
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# R2b — a stochastic lever on a TC that must sum to 1
+# ══════════════════════════════════════════════════════════════════════════════
+
+def test_r2b_fires_on_a_lever_attached_to_a_splitter_tc():
+    """The fixed values summing to 1 is not enough.
+
+    Measured on a two-way splitter with a 0.7 ± 0.05 lever: mass balance error
+    reaches 10.5% of throughput while the solver still prints "balance
+    validation passed", because each iteration draws a new value for one side
+    while the sibling stays fixed.
+    """
+    from systemdefiner.models.config_schema import McDistribution
+
+    cfg = _splitter_cfg(tc_a=0.3, tc_b=0.7)
+    mod_a = _mod("TC_E1_01_02", "replace", 0.7)
+    mod_a.uncertainty = McDistribution(distribution="normal", mean=0.7, std=0.05)
+    _scenario(cfg, "High recycling", mod_a, _mod("TC_E1_01_03", "replace", 0.3))
+
+    hits = _matching(_errors(cfg), "TC_E1_01_02", "sum to 1", "renormalised")
+    assert hits, f"R2b did not fire: {_errors(cfg)}"
+
+
+def test_r2b_silent_without_a_lever():
+    """The same scenario, deterministic, is mass-safe and must stay quiet."""
+    cfg = _splitter_cfg(tc_a=0.3, tc_b=0.7)
+    _scenario(cfg, "High recycling",
+              _mod("TC_E1_01_02", "replace", 0.7),
+              _mod("TC_E1_01_03", "replace", 0.3))
+    assert not _matching(_errors(cfg), "carries an uncertainty")
+
+
+def test_r2b_silent_on_a_lever_over_a_single_outflow():
+    """One outflow carries everything; there is no split to conserve."""
+    from systemdefiner.models.config_schema import McDistribution
+
+    cfg = _splitter_cfg()
+    cfg.flows = [f for f in cfg.flows if f.id != "F_01_03"]
+    cfg.transfer_coefficients = [
+        TransferCoefficient(process_id=1, flow_id="F_01_02", values={"material": 1.0})
+    ]
+    mod = _mod("TC_E1_01_02", "multiply", 0.9)
+    mod.uncertainty = McDistribution(distribution="normal", mean=0.9, std=0.05)
+    _scenario(cfg, "Scale", mod)
+    assert not _matching(_errors(cfg), "carries an uncertainty")
+
+
+def test_r2b_exempts_dsm_which_renormalises_its_own_outflows():
+    from systemdefiner.models.config_schema import McDistribution
+
+    cfg = _splitter_cfg(logic=ProcessLogic.dsm, tc_a=0.3, tc_b=0.7)
+    mod = _mod("TC_E1_01_02", "replace", 0.7)
+    mod.uncertainty = McDistribution(distribution="normal", mean=0.7, std=0.05)
+    _scenario(cfg, "S", mod)
+    assert not _matching(_errors(cfg), "carries an uncertainty")
+
+
+def test_r2b_silent_on_a_lever_over_a_flow():
+    """Flows are not part of a normalised split — a lever there is mass-safe."""
+    from systemdefiner.models.config_schema import McDistribution
+
+    cfg = _splitter_cfg()
+    mod = _mod("F_00_01", "multiply", 1.1)
+    mod.parameter_type = "Flow"
+    mod.uncertainty = McDistribution(distribution="normal", mean=1.1, std=0.05)
+    _scenario(cfg, "MoreInput", mod)
+    assert not _matching(_errors(cfg), "carries an uncertainty")

@@ -306,6 +306,26 @@ def run_paired_mc_analysis(
         f"\n[MC×Scenario] {n_paired}/{n_iterations} iterations completed for all "
         f"{len(systems)} systems."
     )
+
+    # Mass balance per iteration, reported here rather than left in a results
+    # column. The solver validates each solve and prints "balance validation
+    # passed", but a scenario lever on one TC of a splitter breaks the split
+    # stochastically — the fixed values sum to 1 while the drawn ones do not —
+    # and that shows up only as a nonzero per-iteration residual. Silence on a
+    # run that is quietly inventing mass is the worst outcome here.
+    for key in systems:
+        df = out[key]
+        if df.empty or "mass_balance_error_rel" not in df.columns:
+            continue
+        worst = float(pd.to_numeric(df["mass_balance_error_rel"], errors="coerce").max())
+        if worst > 1e-6:
+            print(
+                f"[MC×Scenario] WARNING: '{key}' mass balance error reaches "
+                f"{worst:.2%} of throughput across iterations. A scenario lever "
+                f"on one transfer coefficient of a splitter does this — the "
+                f"siblings no longer sum to 1 once the value is drawn. Sample "
+                f"the split with an MC parameter instead; those are renormalised."
+            )
     dropped = n_iterations - n_paired
     if dropped:
         print(

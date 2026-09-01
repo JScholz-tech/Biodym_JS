@@ -657,6 +657,48 @@ def check_config_consistency(cfg) -> list[dict]:
                     )
                     break  # one message per group is enough
 
+    # ── R2b: a stochastic lever on a TC that has to sum to 1 ─────────────────
+    # R2 above checks the modification's fixed `new_value`, so a scenario that
+    # sets 0.7 and 0.3 on a splitter passes — but if either row carries an
+    # `uncertainty`, the value actually applied is a fresh draw each iteration
+    # and the pair sums to 1 only when the draw happens to land on its mean.
+    # Measured on a two-way splitter with a 0.7 +- 0.05 lever: mass balance error
+    # reaches 10.5% of throughput, and the solver's own "balance validation
+    # passed" line still prints.
+    #
+    # There is no mass-safe way to express this with lever rows: giving both
+    # siblings the same `group` makes them draw the SAME value, which sums to
+    # twice it, not to 1. Sampling a split is what background MC parameters are
+    # for — `normalize_tc_updates` renormalises those across siblings and
+    # propagates a splitter draw to them. Scenario levers get no such treatment,
+    # by design (the engine must not silently renormalise author intent).
+    for sc in cfg.scenarios:
+        for i, mod in enumerate(sc.modifications, 1):
+            if getattr(mod, "uncertainty", None) is None:
+                continue
+            nm = (mod.parameter_name or "").strip()
+            m = TC_NAME_CONVENTION.match(nm)
+            if not m:
+                continue
+            from_p = int(m.group(2))
+            proc = _proc_by_id.get(from_p)
+            if proc is None or proc.logic in _self_normalising:
+                continue
+            if sum(1 for f in cfg.flows if f.from_process == from_p) < 2:
+                continue  # single outflow: nothing to keep summing to 1
+            err(
+                f"Scenario '{sc.name}' modification {i}: '{nm}' carries an "
+                f"uncertainty distribution, but it is one of P{from_p} "
+                f"{proc.name}'s outflow TCs, which must sum to 1. Each Monte "
+                f"Carlo iteration draws a different value while the sibling TCs "
+                f"stay fixed, so the split stops summing to 1 and mass is "
+                f"created or destroyed — the fixed values summing to 1 is not "
+                f"enough. Put the uncertainty on an MC parameter for this TC "
+                f"instead: those are renormalised across siblings. Giving the "
+                f"siblings a shared group does not help — they would draw the "
+                f"same value, not complementary ones."
+            )
+
     # ── R3: DSM outflows with no TCs are split equally ───────────────────────
     for p in cfg.processes:
         if p.logic not in (ProcessLogic.dsm, ProcessLogic.dsm_component):
