@@ -1096,6 +1096,14 @@ def _run_single_mc_iteration(
         iteration_results[f"{param}_sample"] = (
             value["value"] if isinstance(value, dict) else value
         )
+    # Flow draws were NOT recorded, so only TC/DSM/FOMP samples were auditable.
+    # That is the wrong half to omit: shared flow uncertainty (a `flow_group`
+    # over input flows) is usually the family that makes a paired comparison
+    # work, and without these columns nobody can check that the baseline and a
+    # scenario really did draw the same values.
+    for param, value in sampled_params.items():
+        if param.startswith("F_"):
+            iteration_results[f"{param}_sample"] = value
 
     for stock in mfa_system_run.StockDict.values():
         for i_elem, element_name in enumerate(mfa_system_run.Elements):

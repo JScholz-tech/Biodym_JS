@@ -370,8 +370,17 @@ def compute_paired_scenario_stats(paired_results, metrics=None):
         ``Baseline_CV``/``Scenario_CV``      level coefficients of variation
         ``Diff_Mean``                        mean of the per-iteration difference
         ``Diff_Std``, ``Diff_CV``            its spread
-        ``Diff_Pct``                         mean difference as % of baseline
         ``CI95_Lower``/``CI95_Upper``        2.5th/97.5th percentile of the difference
+        ``Rel_Mean_Pct``                     mean of the PER-ITERATION relative
+            effect ``(scenario − baseline)/baseline``, in percent
+        ``Rel_Std_Pct``, ``Rel_CI95_*_Pct``  its spread and 95% interval — a
+            different random variable from the absolute difference, not a
+            rescaling of it. Under multiplicative shared uncertainty the
+            absolute difference scales with the shared input (so ``Diff_CV``
+            equals ``Baseline_CV`` and nothing looks like it cancels) while the
+            relative effect can have almost no spread at all, because the common
+            factor divides out iteration by iteration. For a ratio claim —
+            "policy X raises retention by 8.8%" — this is the row to read.
         ``Share_Same_Sign``                  fraction of iterations in which the
             effect keeps the sign of its mean — the headline number: 0.98 means
             the direction held in 98% of draws, and it stays informative even
@@ -444,6 +453,30 @@ def compute_paired_scenario_stats(paired_results, metrics=None):
             else:
                 same_sign = float((diff == 0).mean())
 
+            # Per-iteration RELATIVE effect. This is usually the claim being
+            # made ("policy X raises retention by 8.8%"), and it is a different
+            # random variable from the absolute difference — not a rescaling of
+            # it.
+            #
+            # With multiplicative shared uncertainty the absolute difference
+            # scales with the shared input, so Diff_CV equals Baseline_CV and
+            # nothing appears to cancel. The relative effect of the same run can
+            # still have almost no spread, because the common factor divides
+            # out iteration by iteration. Reporting only the absolute difference
+            # therefore understates how well determined a ratio claim is.
+            #
+            # Computed per iteration and then summarised — NOT mean(diff) /
+            # mean(baseline), which throws the distribution away.
+            with np.errstate(divide="ignore", invalid="ignore"):
+                rel = (diff / bv).replace([np.inf, -np.inf], np.nan).dropna()
+            if len(rel):
+                rel_mean = float(rel.mean())
+                rel_std = float(rel.std(ddof=1)) if len(rel) > 1 else 0.0
+                rel_lo = float(rel.quantile(0.025))
+                rel_hi = float(rel.quantile(0.975))
+            else:
+                rel_mean = rel_std = rel_lo = rel_hi = np.nan
+
             rows.append(
                 {
                     "Scenario": name,
@@ -455,9 +488,13 @@ def compute_paired_scenario_stats(paired_results, metrics=None):
                     "Diff_Mean": diff_mean,
                     "Diff_Std": diff_std,
                     "Diff_CV": (diff_std / abs(diff_mean)) if diff_mean else np.nan,
-                    "Diff_Pct": (100.0 * diff_mean / base_mean) if base_mean else np.nan,
                     "CI95_Lower": float(diff.quantile(0.025)),
                     "CI95_Upper": float(diff.quantile(0.975)),
+                    # Relative effect, summarised from the per-iteration values.
+                    "Rel_Mean_Pct": 100.0 * rel_mean,
+                    "Rel_Std_Pct": 100.0 * rel_std,
+                    "Rel_CI95_Lower_Pct": 100.0 * rel_lo,
+                    "Rel_CI95_Upper_Pct": 100.0 * rel_hi,
                     "Share_Same_Sign": same_sign,
                     "N_Paired": int(len(diff)),
                 }
@@ -480,9 +517,12 @@ def style_paired_scenario_stats(paired_stats_df):
                 "Diff_Mean": "{:,.1f}",
                 "Diff_Std": "{:,.1f}",
                 "Diff_CV": "{:.3f}",
-                "Diff_Pct": "{:+.2f}%",
                 "CI95_Lower": "{:,.1f}",
                 "CI95_Upper": "{:,.1f}",
+                "Rel_Mean_Pct": "{:+.2f}%",
+                "Rel_Std_Pct": "{:.2f}%",
+                "Rel_CI95_Lower_Pct": "{:+.2f}%",
+                "Rel_CI95_Upper_Pct": "{:+.2f}%",
                 "Share_Same_Sign": "{:.1%}",
             }
         )

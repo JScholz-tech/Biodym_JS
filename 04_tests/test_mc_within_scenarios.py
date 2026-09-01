@@ -188,9 +188,18 @@ def test_a_real_scenario_produces_a_nonzero_paired_effect(tmp_path):
     assert row["Share_Same_Sign"] == pytest.approx(1.0)
 
 
-def test_shared_background_uncertainty_cancels_in_the_difference(tmp_path):
-    """The claim paired sampling exists to support: the effect is far better
-    determined than either level."""
+def test_absolute_difference_does_not_shrink_under_proportional_uncertainty(tmp_path):
+    """The honest statement, and a correction to an earlier version of this test.
+
+    With a MULTIPLICATIVE shared input the effect scales with the input, so the
+    absolute difference has exactly the same coefficient of variation as the
+    baseline — nothing cancels in relative terms. An earlier version asserted
+    ``Diff_CV < Baseline_CV`` and passed only on floating-point noise: the two
+    values differed by 3e-16, and on the sibling metric the same comparison came
+    out False.
+
+    What DOES cancel is the relative effect; see the next test.
+    """
     study = _study(
         [{
             "name": "MoreKeep",
@@ -205,7 +214,35 @@ def test_shared_background_uncertainty_cancels_in_the_difference(tmp_path):
     stats = compute_paired_scenario_stats(_run(tmp_path, study))
     row = stats[stats["Metric"].str.contains("S_2")].iloc[0]
     assert row["Baseline_CV"] > 0.05
-    assert abs(row["Diff_CV"]) < row["Baseline_CV"]
+    assert row["Diff_CV"] == pytest.approx(row["Baseline_CV"], rel=1e-9)
+
+
+def test_relative_effect_is_sharply_determined(tmp_path):
+    """The cancellation that is real, and the claim the engine exists to support.
+
+    Per iteration the shared input factor divides out of
+    (scenario − baseline)/baseline, so a pure TC scenario has a relative effect
+    with essentially zero spread even though both levels have CV ≈ 0.15.
+    Here 0.6 → 0.8 on the keep branch is exactly +1/3.
+    """
+    study = _study(
+        [{
+            "name": "MoreKeep",
+            "run_mc": True,
+            "modifications": [
+                _mod("TC_E1_01_02", value=0.8),
+                _mod("TC_E1_01_03", value=0.2),
+            ],
+        }],
+        mc_params=_background_mc(),
+    )
+    stats = compute_paired_scenario_stats(_run(tmp_path, study))
+    row = stats[stats["Metric"].str.contains("S_2")].iloc[0]
+
+    assert row["Rel_Mean_Pct"] == pytest.approx(100.0 * (0.8 - 0.6) / 0.6, rel=1e-6)
+    assert row["Rel_Std_Pct"] == pytest.approx(0.0, abs=1e-9)
+    # …while the levels themselves are anything but sharp.
+    assert row["Baseline_CV"] > 0.05
 
 
 # ── seed handling ────────────────────────────────────────────────────────────
