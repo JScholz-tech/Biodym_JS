@@ -1,0 +1,191 @@
+schema_version: '1.0'
+name: T19_MC_Scenarios
+description: "\U0001F4D8 Tutorial T19 — Monte Carlo inside scenarios (paired)\n\nA scenario\
+  \ comparison usually has to answer \"does the effect survive\nuncertainty?\". Reporting\
+  \ an uncertainty band on the baseline and another on the\nscenario does NOT answer it: most\
+  \ of the spread is shared input uncertainty that\nmoves both systems together, so the two\
+  \ bands overlap even when the effect is\nperfectly well determined. What answers it is the\
+  \ distribution of the\nDIFFERENCE, taken per iteration — which only means anything if the\
+  \ baseline and\nthe scenario draw the SAME values each iteration.\n\nTick \"Run Monte Carlo\
+  \ on this scenario\" in the Scenario Manager and the engine\nsolves the baseline and that\
+  \ scenario against one shared set of draws per\niteration.\n\nTwo kinds of uncertainty,\
+  \ and the distinction is the whole tutorial:\n\n  BACKGROUND  — MC parameters. Applies to\
+  \ the baseline and every scenario\n                alike. Here: collected volume, ±20%.\
+  \ It cancels.\n  LEVER       — an `uncertainty` on a scenario modification (the ± toggle\
+  \ in\n                the editor). Uncertainty about the INTERVENTION itself, with no\n\
+  \                baseline counterpart. Here: how fast landfilled material decays\n     \
+  \           under S2. It does NOT cancel — correctly, because it is genuine\n          \
+  \      uncertainty about how large the effect is.\n\nThe model: collected residue is split\
+  \ between long-lived material use (P2) and\nlandfill (P3), where a two-pool first-order\
+  \ decay releases carbon to the\natmosphere (P4). The baseline sends 30% to material use;\
+  \ both scenarios raise\nthat to 60%.\n\n  S1_Cascading                  the split change\
+  \ alone\n  S2_Cascading_uncertain_decay  the same split, plus a lever on the landfill\n\
+  \                                decay constant\n\nWhat to look for in workflow section\
+  \ 4.1b:\n\n  • Baseline_CV ≈ 0.20 — the levels are diffuse, because collected volume is.\n\
+  \  • On P2 (material use) the relative effect is EXACTLY +100% with zero spread\n    in\
+  \ both scenarios: 0.6/0.3, and the shared volume factor divides out\n    iteration by iteration.\
+  \ Share_Same_Sign = 100%.\n  • On P3 (landfill) S1 is likewise exact, while S2 carries real\
+  \ spread — the\n    decay lever, showing up only where it acts.\n\nA trap worth knowing:\
+  \ a lever may NOT go on one transfer coefficient of a\nsplitter. The fixed values sum to\
+  \ 1, but each iteration draws a new value while\nthe sibling stays fixed, so the split stops\
+  \ summing to 1 and mass is created or\ndestroyed — up to ~10% of throughput, with every\
+  \ individual solve still\nreporting a passing mass balance. Sample a split with an MC parameter\
+  \ instead;\nthose are renormalised across siblings. The consistency checker refuses the\n\
+  combination."
+group: Tutorials
+model:
+  start_year: 2025
+  end_year: 2075
+  elements:
+  - material
+  - WC
+  - DM
+  - TC
+  unit_of_measurement: Mg
+  sankey_title: Paired Monte Carlo across scenarios
+  run_scenario_analysis: true
+  run_monte_carlo: true
+  run_dsm_calculation: false
+  run_fomp_calculation: true
+  mc_iterations: 200
+  mc_seed: '42'
+  selected_scenarios:
+  - S1_Cascading
+  - S2_Cascading_uncertain_decay
+  - ''
+  - ''
+processes:
+- id: 0
+  name: Boundary (environment)
+  logic: Input
+  stock: No_Stock
+  tc_config: No TC
+- id: 1
+  name: Collection & sorting
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+- id: 2
+  name: Material use (long-lived)
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 3
+  name: Landfill
+  logic: FOMP
+  stock: Stock
+  tc_config: No TC
+  fomp:
+    f_labile: 0.5
+    k_labile: 0.05
+    k_recalcitrant: 0.005
+    outflow_id: F_03_04
+- id: 4
+  name: Atmosphere
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+flows:
+- id: F_00_01
+  name: Residue (to collection)
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: Material (to material use)
+  from_process: 1
+  to_process: 2
+- id: F_01_03
+  name: Material (to landfill)
+  from_process: 1
+  to_process: 3
+- id: F_03_04
+  name: Mineralised carbon (to atmosphere)
+  from_process: 3
+  to_process: 4
+transfer_coefficients:
+- process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 0.3
+- process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.7
+element_hierarchy:
+- parent: material
+  children:
+  - DM
+  - WC
+- parent: DM
+  children:
+  - TC
+flow_compositions:
+- flow_id: F_00_01
+  values:
+    material: 1.0
+    WC: 0.3
+    DM: 0.7
+    TC: 0.35
+flow_data:
+- flow_id: F_00_01
+  element: material
+  values:
+    2025: 100.0
+    2075: 100.0
+scenarios:
+- name: S1_Cascading
+  run_mc: true
+  modifications:
+  - parameter_name: TC_E1_01_02
+    parameter_type: TC
+    operation: replace
+    new_value: 0.6
+    start_year: null
+    end_year: null
+  - parameter_name: TC_E1_01_03
+    parameter_type: TC
+    operation: replace
+    new_value: 0.4
+    start_year: null
+    end_year: null
+- name: S2_Cascading_uncertain_decay
+  run_mc: true
+  modifications:
+  - parameter_name: TC_E1_01_02
+    parameter_type: TC
+    operation: replace
+    new_value: 0.6
+    start_year: null
+    end_year: null
+  - parameter_name: TC_E1_01_03
+    parameter_type: TC
+    operation: replace
+    new_value: 0.4
+    start_year: null
+    end_year: null
+  - parameter_name: P03_decay_k1 (Labile pool)
+    parameter_type: FOMP
+    operation: replace
+    new_value: 0.05
+    start_year: null
+    end_year: null
+    uncertainty:
+      distribution: normal
+      mean: 0.05
+      std: 0.015
+      group: null
+mc_parameters:
+- parameter_id: F_00_01
+  enabled: true
+  distribution: normal
+  mean: 1.0
+  std: 0.2
+  operation: multiply
+  start_year: null
+  end_year: null
+  flow_group: null
+initial_stocks: []
+bom_assembly: []
+references: []
