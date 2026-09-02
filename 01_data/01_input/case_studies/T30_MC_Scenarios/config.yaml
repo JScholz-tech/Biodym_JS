@@ -1,6 +1,6 @@
 schema_version: '1.0'
-name: T19_MC_Scenarios
-description: "\U0001F4D8 Tutorial T19 — Monte Carlo inside scenarios (paired)\n\nA scenario\
+name: T30_MC_Scenarios
+description: "\U0001F4D8 Tutorial T30 — Monte Carlo inside scenarios (paired)\n\nA scenario\
   \ comparison usually has to answer \"does the effect survive\nuncertainty?\". Reporting\
   \ an uncertainty band on the baseline and another on the\nscenario does NOT answer it: most\
   \ of the spread is shared input uncertainty that\nmoves both systems together, so the two\

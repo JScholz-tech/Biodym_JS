@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""T19_MC_Scenarios — the tutorial's own claims, asserted.
+"""T30_MC_Scenarios — the tutorial's own claims, asserted.
 
 The tutorial text tells a reader what to look for in workflow section 4.1b.
 This file checks the model actually does that, so the teaching material cannot
@@ -33,7 +33,7 @@ from engine import scenario_engine  # noqa: E402
 from reporting.mc_dashboard import compute_paired_scenario_stats  # noqa: E402
 
 YAML = os.path.join(
-    _ROOT, "01_data", "01_input", "case_studies", "T19_MC_Scenarios", "config.yaml"
+    _ROOT, "01_data", "01_input", "case_studies", "T30_MC_Scenarios", "config.yaml"
 )
 
 A0, A1 = 0.30, 0.60          # split to material use: baseline → scenario
@@ -75,7 +75,7 @@ def test_the_study_is_clean():
     from systemdefiner import storage
     from systemdefiner.health import _model_health
 
-    cfg = storage.load_case_study("T19_MC_Scenarios")
+    cfg = storage.load_case_study("T30_MC_Scenarios")
     assert _model_health(cfg) == [], _model_health(cfg)
     assert [s.name for s in cfg.scenarios] == [S1, S2]
     assert all(s.run_mc for s in cfg.scenarios)
@@ -174,7 +174,7 @@ def test_golden_reference_pins_the_paired_arrays():
     import numpy as np
 
     ref = np.load(
-        os.path.join(_ROOT, "04_tests", "golden", "T19_MC_Scenarios.npz"),
+        os.path.join(_ROOT, "04_tests", "golden", "T30_MC_Scenarios.npz"),
         allow_pickle=True,
     )
     paired_keys = [k for k in ref.files if k.startswith("paired/")]
