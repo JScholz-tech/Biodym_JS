@@ -88,22 +88,39 @@ def _gapped_study(name="renumber_test") -> CaseStudyConfig:
         flow_compositions=[
             FlowComposition(flow_id="F_00_01", values={"material": 1.0})
         ],
+        # The scenario and the MC rows deliberately target the same parameters
+        # (that is what makes this a renumber test) but over DISJOINT year
+        # windows. Overlapping them would be a real misconfiguration: MC draws
+        # are applied on top of scenario changes, and the default MC operation
+        # 'set' would silently discard the scenario modification — which the
+        # consistency checker reports as an error, unrelated to renumbering.
         scenarios=[
             ScenarioDefinition(
                 name="S1",
                 modifications=[
-                    ScenarioModification(parameter_name="F_01_03", operation="multiply", new_value=1.1),
-                    ScenarioModification(parameter_name="TC_E1_01_03", operation="replace", new_value=0.5),
                     ScenarioModification(
-                        parameter_name="P03_decay_k1 (Labile pool)", operation="replace", new_value=2.0
+                        parameter_name="F_01_03", operation="multiply", new_value=1.1,
+                        start_year=2025, end_year=2030,
+                    ),
+                    ScenarioModification(
+                        parameter_name="TC_E1_01_03", operation="replace", new_value=0.5,
+                        start_year=2025, end_year=2030,
+                    ),
+                    ScenarioModification(
+                        parameter_name="P03_decay_k1 (Labile pool)", operation="replace",
+                        new_value=2.0, start_year=2025, end_year=2030,
                     ),
                 ],
             )
         ],
         mc_parameters=[
-            McParameter(parameter_id="TC_E1_01_03", distribution="normal", mean=1.0, std=0.1),
             McParameter(
-                parameter_id="P03_decay_k1 (Labile pool)", distribution="normal", mean=1.0, std=0.1
+                parameter_id="TC_E1_01_03", distribution="normal", mean=1.0, std=0.1,
+                start_year=2031,
+            ),
+            McParameter(
+                parameter_id="P03_decay_k1 (Labile pool)", distribution="normal",
+                mean=1.0, std=0.1, start_year=2031,
             ),
         ],
     )

@@ -1696,10 +1696,21 @@ def _get_time_indices_for_year_range(mfa_system, start_year, end_year):
     """
     Get time indices for a specific year range.
 
+    **Both bounds are INCLUSIVE.** ``(2035, 2040)`` covers 2040, and so does
+    ``(2040, 2045)`` — two adjacent scenario modifications written that way
+    BOTH apply in the shared boundary year. For ``operation: replace`` that is
+    merely order-dependent; for ``operation: multiply`` the factors **compound**
+    there: 0.8826 x 0.813 = 0.7176, a -28.2% change where -18.7% was intended.
+
+    To make two windows meet without overlapping, end the first one the year
+    before the second begins: ``(2035, 2039)`` then ``(2040, 2045)``. The
+    SystemDefiner consistency checker reports overlaps (error for ``multiply``,
+    warning otherwise).
+
     Args:
         mfa_system: MFA system object
         start_year: Start year (None means from beginning)
-        end_year: End year (None means to end)
+        end_year: End year (None means to end, inclusive)
 
     Returns:
         numpy array of time indices

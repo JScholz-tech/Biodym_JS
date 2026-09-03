@@ -236,19 +236,38 @@ scenarios:
     new_value: 0.7
     start_year: null
     end_year: null
+  # The sibling TC must be changed too. The scenario engine does NOT
+  # renormalise transfer coefficients (unlike the baseline path), so raising
+  # the soil split to 0.7 without lowering the stock split to 0.3 would leave
+  # P1's outflows summing to 1.2 and invent 20% mass out of nothing.
+  - ref: Mustermann2025
+    refs:
+    - Mustermann2025
+    parameter_name: TC_E1_01_02
+    parameter_type: TC
+    operation: replace
+    new_value: 0.3
+    start_year: null
+    end_year: null
 mc_parameters:
+# Sampled on the input quantity, not on P1's split: the 'More to soil' scenario
+# rewrites both of P1's transfer coefficients, and MC draws are applied on top
+# of scenario changes with operation 'set' — so an MC row on TC_E1_01_02 would
+# silently overwrite the scenario's value. Keeping the two on separate
+# parameters lets the tutorial show a cited uncertainty and a cited scenario
+# without them fighting over the same number.
 - ref: Mustermann2025
   refs:
   - Mustermann2025
-  parameter_id: TC_E1_01_02
+  parameter_id: F_00_01
   enabled: true
   distribution: normal
-  mean: 0.5
+  mean: 1.0
   std: 0.05
   min: null
   max: null
   mode: null
-  operation: set
+  operation: multiply
   start_year: null
   end_year: null
   flow_group: null

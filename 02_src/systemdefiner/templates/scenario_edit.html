@@ -24,8 +24,42 @@
   </p>
 </div>
 
+{% if issues %}
+{# Rendered here as well as on the study overview: a compounding window or a
+   dangling parameter name is created on THIS page, and was previously only
+   visible somewhere else. #}
+<details class="card" open
+         style="margin-bottom:1rem;border-left:4px solid {{ 'var(--danger)' if issues | selectattr('level','equalto','error') | list else '#e07b20' }}">
+  <summary style="cursor:pointer;font-weight:600">
+    Consistency —
+    {{ issues | selectattr('level','equalto','error') | list | length }} error(s),
+    {{ issues | selectattr('level','equalto','warn') | list | length }} warning(s)
+  </summary>
+  <div style="margin-top:0.5rem">
+    {% for issue in issues %}
+    <div class="alert {{ 'alert-err' if issue.level == 'error' else 'alert-warn' }}">
+      {{ '⛔' if issue.level == 'error' else '⚠' }} {{ issue.message }}
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+
 <div class="card">
   <form method="post" action="/{{ cfg.name }}/scenarios/{{ scenario.name | urlencode }}" id="scen-form">
+
+    <label style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.9rem">
+      <input type="checkbox" name="scenario_run_mc"
+             {% if scenario.run_mc %}checked{% endif %}>
+      <span><strong>Run Monte Carlo on this scenario</strong>
+        <span class="muted" style="font-size:0.85rem">— solved against the same
+        draws as the baseline each iteration, so the effect can be reported as a
+        paired difference. Costs a full MC run per scenario.</span></span>
+    </label>
+
+    {# Application order, carried explicitly: overlapping `replace` windows are
+       order-dependent, so it must be a stored fact and not a DOM artifact. #}
+    <input type="hidden" name="mod_order" id="mod-order" value="">
 
     <div style="overflow-x:auto">
       <table id="mod-table" style="min-width:900px">
@@ -38,16 +72,17 @@
             <th style="min-width:90px">Start Year</th>
             <th style="min-width:90px">End Year</th>
             {% if cfg.references %}<th style="min-width:70px;color:var(--muted)">Ref</th>{% endif %}
+            <th style="width:40px" title="Give this modification's value a distribution">±</th>
             <th style="width:36px"></th>
           </tr>
         </thead>
         <tbody id="mod-body">
           {% for mod in scenario.modifications %}
-          {% set i = loop.index0 %}
+          {% set uid = mod.uid %}
           <tr>
             {# ── Parameter cell ── #}
             <td>
-              <input type="hidden" name="mod_{{ i }}_parameter_name"
+              <input type="hidden" name="mod_{{ uid }}_parameter_name"
                      class="param-hidden" value="{{ mod.parameter_name }}">
               <select class="param-sel" style="width:100%;margin-bottom:3px"
                       onchange="onParamSelect(this)">
@@ -61,7 +96,7 @@
             </td>
             {# ── Type ── #}
             <td>
-              <select name="mod_{{ i }}_parameter_type" class="param-type" style="width:100%">
+              <select name="mod_{{ uid }}_parameter_type" class="param-type" style="width:100%">
                 {% for pt in param_types %}
                 <option value="{{ pt }}" {% if pt == mod.parameter_type %}selected{% endif %}>{{ pt if pt else 'auto' }}</option>
                 {% endfor %}
@@ -69,7 +104,7 @@
             </td>
             {# ── Operation ── #}
             <td>
-              <select name="mod_{{ i }}_operation" style="width:100%">
+              <select name="mod_{{ uid }}_operation" style="width:100%">
                 {% for op in operations %}
                 <option value="{{ op }}" {% if op == mod.operation %}selected{% endif %}>{{ op }}</option>
                 {% endfor %}
@@ -77,25 +112,30 @@
             </td>
             {# ── Value + hint ── #}
             <td>
-              <input type="number" name="mod_{{ i }}_new_value"
+              <input type="number" name="mod_{{ uid }}_new_value"
                      class="val-input" value="{{ mod.new_value }}"
                      step="any" min="0" style="width:100px">
               <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px">—</span>
             </td>
             {# ── Year range ── #}
             <td>
-              <input type="number" name="mod_{{ i }}_start_year"
+              <input type="number" name="mod_{{ uid }}_start_year"
                      value="{{ mod.start_year if mod.start_year is not none else '' }}"
                      step="1" min="1900" max="2300" placeholder="—" style="width:84px">
             </td>
             <td>
-              <input type="number" name="mod_{{ i }}_end_year"
+              <input type="number" name="mod_{{ uid }}_end_year"
                      value="{{ mod.end_year if mod.end_year is not none else '' }}"
                      step="1" min="1900" max="2300" placeholder="—" style="width:84px">
             </td>
             {% if cfg.references %}
-            <td>{{ ref_multiselect("mod_" ~ i ~ "_refs", mod.refs, cfg.references) }}</td>
+            <td>{{ ref_multiselect("mod_" ~ uid ~ "_refs", mod.refs, cfg.references) }}</td>
             {% endif %}
+            <td>
+              <button type="button" class="btn btn-secondary btn-sm unc-toggle"
+                      title="Give this modification's value a distribution"
+                      onclick="toggleUncertainty('{{ uid }}')">±</button>
+            </td>
             <td>
               <button type="button" class="btn btn-danger btn-sm"
                       onclick="removeRow(this)">✕</button>
@@ -108,6 +148,99 @@
 
     <button type="button" class="btn btn-secondary" style="margin-top:0.75rem"
             onclick="addRow()">+ Add Modification</button>
+
+    {# ── Uncertain levers ──────────────────────────────────────────────────
+       A separate table, not extra columns: the modification table is already
+       eight columns at 900px, and folding in a distribution plus five numeric
+       fields and a group would make fourteen.
+
+       Rows exist only for modifications that carry an uncertainty, which is why
+       they cannot share the modification table's positional index — hence the
+       stable uid. What is declared here is uncertainty about the INTERVENTION
+       ("recovery rises to 89% ± 5%"); it has no baseline counterpart, so unlike
+       background MC parameters it does not cancel in a paired difference. #}
+    <details class="card" id="unc-card" style="margin-top:1.25rem"
+             {% if scenario.modifications | selectattr('uncertainty') | list %}open{% endif %}>
+      <summary style="cursor:pointer;font-weight:600">
+        Uncertain levers
+        <span class="muted" style="font-weight:400;font-size:0.85rem">
+          — distributions on this scenario's own values (Monte Carlo only)
+        </span>
+      </summary>
+
+      <p class="muted" style="margin:0.5rem 0 0.75rem">
+        Use <strong>±</strong> on a modification above to give its value a
+        distribution. Background uncertainty that applies to the baseline as well
+        belongs in the <a href="/{{ cfg.name }}/mc_parameters">MC parameters</a>
+        editor instead — that is the part which cancels when the scenario effect
+        is reported as a difference.
+        <em>Group</em> is optional: two rows sharing a group name draw the same
+        value, so two scenarios keyed to the same uncertain quantity stay paired.
+      </p>
+
+      <div style="overflow-x:auto">
+        <table id="unc-table" style="min-width:820px">
+          <thead>
+            <tr>
+              <th style="min-width:240px">Lever</th>
+              <th style="min-width:120px">Distribution</th>
+              <th style="min-width:90px">Mean</th>
+              <th style="min-width:90px">Std Dev (σ)</th>
+              <th style="min-width:90px">Min</th>
+              <th style="min-width:90px">Mode</th>
+              <th style="min-width:90px">Max</th>
+              <th style="min-width:110px">Group</th>
+              <th style="width:36px"></th>
+            </tr>
+          </thead>
+          <tbody id="unc-body">
+            {% for mod in scenario.modifications if mod.uncertainty %}
+            {% set uid = mod.uid %}
+            {% set u = mod.uncertainty %}
+            <tr data-uid="{{ uid }}">
+              <td class="unc-lever">
+                <code style="font-size:0.85rem">{{ mod.parameter_name }}</code>
+                <div class="muted" style="font-size:0.78rem">
+                  {{ mod.operation }}
+                  {%- if mod.start_year is not none or mod.end_year is not none %}
+                  · {{ mod.start_year if mod.start_year is not none else '…' }}–{{ mod.end_year if mod.end_year is not none else '…' }}
+                  {%- else %} · all years{% endif %}
+                </div>
+              </td>
+              <td>
+                <select name="unc_{{ uid }}_distribution" class="dist-sel"
+                        style="width:100%" onchange="applyDist(this.closest('tr'))">
+                  {% for d in distributions %}
+                  <option value="{{ d }}" {% if d == u.distribution %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              {% for f in ['mean', 'std', 'min', 'mode', 'max'] %}
+              <td class="f-{{ f }}">
+                <input type="number" step="any" style="width:82px"
+                       name="unc_{{ uid }}_{{ f }}"
+                       value="{{ u[f] if u[f] is not none else '' }}">
+              </td>
+              {% endfor %}
+              <td>
+                <input type="text" name="unc_{{ uid }}_group" style="width:100px"
+                       placeholder="—" value="{{ u.group or '' }}"
+                       title="Rows sharing a group name draw the same value.">
+              </td>
+              <td>
+                <button type="button" class="btn btn-danger btn-sm"
+                        onclick="removeUncertainty(this.closest('tr').dataset.uid)">✕</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p id="unc-empty" class="muted" style="display:none;margin-top:0.5rem">
+        No uncertain levers. Use <strong>±</strong> on a modification to give its
+        value a distribution.
+      </p>
+    </details>
 
     <div class="btn-row" style="margin-top:1.25rem">
       <button type="submit" class="btn btn-primary">Save Scenario</button>
@@ -245,8 +378,62 @@ function clearParamMeta(tr) {
   if (hint) hint.textContent = '';
 }
 
-// ── Add / remove rows ─────────────────────────────────────────────────────────
-let rowCount = document.querySelectorAll('#mod-body tr').length;
+// ── Distribution field masking (shared contract with mc_parameters.html) ─────
+// DIST_FIELDS is serialised from the Python _DIST_FIELDS that the save route
+// uses, so the two cannot drift. They used to be separate literals, and a
+// mismatch silently nulled saved values.
+const DIST_FIELDS = {{ dist_fields_json | safe }};
+
+function applyDist(tr) {
+  if (!tr) return;
+  const dist = tr.querySelector('.dist-sel').value;
+  const active = DIST_FIELDS[dist] || [];
+  ['mean', 'std', 'min', 'mode', 'max'].forEach(f => {
+    const cell = tr.querySelector('.f-' + f);
+    if (!cell) return;
+    const inp = cell.querySelector('input');
+    const on  = active.includes(f);
+    cell.style.opacity = on ? '1' : '0.3';
+    if (inp) {
+      inp.disabled = !on;
+      // A disabled input submits nothing and the route nulls anything outside
+      // the distribution's field set, so clearing here keeps the two agreeing.
+      if (!on) inp.value = '';
+    }
+  });
+}
+document.querySelectorAll('#unc-body tr').forEach(applyDist);
+
+// ── Row identity ──────────────────────────────────────────────────────────────
+// Rows are addressed by a stable 8-hex uid, never by position. Deleting a row
+// therefore needs no renumbering pass — which is what removes the row-dropping
+// trap that positional reindexing kept re-creating, and is the only way the
+// two tables can address the same row while holding different subsets of them.
+function newUid() {
+  let uid;
+  do {
+    uid = Array.from({length: 8},
+      () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  } while (document.querySelector(`[name^="mod_${uid}_"]`));
+  return uid;
+}
+
+function rowUid(tr) {
+  const el = tr.querySelector('[name^="mod_"]');
+  if (!el) return null;
+  const m = el.name.match(/^mod_([0-9a-f]{8})_/);
+  return m ? m[1] : null;
+}
+
+function syncOrder() {
+  const uids = Array.from(document.querySelectorAll('#mod-body tr'))
+    .map(rowUid).filter(Boolean);
+  document.getElementById('mod-order').value = uids.join(',');
+
+  const body = document.getElementById('unc-body');
+  const empty = document.getElementById('unc-empty');
+  if (empty) empty.style.display = body.querySelector('tr') ? 'none' : 'block';
+}
 
 function opOptions(sel) {
   return OPERATIONS.map(op => `<option value="${op}"${op === sel ? ' selected' : ''}>${op}</option>`).join('');
@@ -254,14 +441,17 @@ function opOptions(sel) {
 function typeOptions(sel) {
   return PARAM_TYPES.map(pt => `<option value="${pt}"${pt === sel ? ' selected' : ''}>${pt || 'auto'}</option>`).join('');
 }
+function distOptions(sel) {
+  return Object.keys(DIST_FIELDS).map(d => `<option value="${d}"${d === sel ? ' selected' : ''}>${d}</option>`).join('');
+}
 
 function addRow() {
   const tbody = document.getElementById('mod-body');
-  const i = rowCount++;
+  const uid = newUid();
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td>
-      <input type="hidden" name="mod_${i}_parameter_name" class="param-hidden" value="">
+      <input type="hidden" name="mod_${uid}_parameter_name" class="param-hidden" value="">
       <select class="param-sel" style="width:100%;margin-bottom:3px" onchange="onParamSelect(this)">
         ${buildSelectOptions('')}
       </select>
@@ -269,31 +459,78 @@ function addRow() {
              placeholder="e.g. TC_05_06"
              oninput="this.closest('td').querySelector('.param-hidden').value=this.value">
     </td>
-    <td><select name="mod_${i}_parameter_type" class="param-type" style="width:100%">${typeOptions('')}</select></td>
-    <td><select name="mod_${i}_operation" style="width:100%">${opOptions('replace')}</select></td>
+    <td><select name="mod_${uid}_parameter_type" class="param-type" style="width:100%">${typeOptions('')}</select></td>
+    <td><select name="mod_${uid}_operation" style="width:100%">${opOptions('replace')}</select></td>
     <td>
-      <input type="number" name="mod_${i}_new_value" class="val-input" value="0" step="any" min="0" style="width:100px">
+      <input type="number" name="mod_${uid}_new_value" class="val-input" value="0" step="any" min="0" style="width:100px">
       <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px"></span>
     </td>
-    <td><input type="number" name="mod_${i}_start_year" step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>
-    <td><input type="number" name="mod_${i}_end_year"   step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>
-    ${REFS.length ? `<td>${refMS('mod_' + i + '_refs', [])}</td>` : ''}
+    <td><input type="number" name="mod_${uid}_start_year" step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>
+    <td><input type="number" name="mod_${uid}_end_year"   step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>
+    ${REFS.length ? `<td>${refMS('mod_' + uid + '_refs', [])}</td>` : ''}
+    <td><button type="button" class="btn btn-secondary btn-sm unc-toggle"
+                title="Give this modification's value a distribution"
+                onclick="toggleUncertainty('${uid}')">±</button></td>
     <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>`;
   tbody.appendChild(tr);
+  syncOrder();
 }
 
 function removeRow(btn) {
-  btn.closest('tr').remove();
-  reindexRows();
+  const tr = btn.closest('tr');
+  const uid = rowUid(tr);
+  tr.remove();
+  // The paired uncertainty row goes with it — by uid, so nothing is renumbered
+  // and no other row can be hit by mistake.
+  if (uid) removeUncertainty(uid);
+  syncOrder();
 }
 
-function reindexRows() {
-  document.querySelectorAll('#mod-body tr').forEach((tr, i) => {
-    tr.querySelectorAll('input[name], select[name]').forEach(el => {
-      el.name = el.name.replace(/^mod_\d+_/, `mod_${i}_`);
-    });
-  });
-  rowCount = document.querySelectorAll('#mod-body tr').length;
+// ── Uncertain levers ──────────────────────────────────────────────────────────
+function uncRow(uid) {
+  return document.querySelector(`#unc-body tr[data-uid="${uid}"]`);
 }
+
+function removeUncertainty(uid) {
+  const tr = uncRow(uid);
+  if (tr) tr.remove();
+  syncOrder();
+}
+
+function toggleUncertainty(uid) {
+  if (uncRow(uid)) { removeUncertainty(uid); return; }
+
+  const modRow = document.querySelector(`[name="mod_${uid}_parameter_name"]`).closest('tr');
+  const pname  = modRow.querySelector('.param-hidden').value || '(unnamed)';
+  const op     = modRow.querySelector(`[name="mod_${uid}_operation"]`).value;
+  const sy     = modRow.querySelector(`[name="mod_${uid}_start_year"]`).value;
+  const ey     = modRow.querySelector(`[name="mod_${uid}_end_year"]`).value;
+  const window = (sy || ey) ? `${sy || '…'}–${ey || '…'}` : 'all years';
+
+  const tr = document.createElement('tr');
+  tr.dataset.uid = uid;
+  tr.innerHTML = `
+    <td class="unc-lever">
+      <code style="font-size:0.85rem">${pname}</code>
+      <div class="muted" style="font-size:0.78rem">${op} · ${window}</div>
+    </td>
+    <td><select name="unc_${uid}_distribution" class="dist-sel" style="width:100%"
+                onchange="applyDist(this.closest('tr'))">${distOptions('normal')}</select></td>
+    ${['mean','std','min','mode','max'].map(f =>
+      `<td class="f-${f}"><input type="number" step="any" style="width:82px" name="unc_${uid}_${f}"></td>`).join('')}
+    <td><input type="text" name="unc_${uid}_group" style="width:100px" placeholder="—"
+               title="Rows sharing a group name draw the same value."></td>
+    <td><button type="button" class="btn btn-danger btn-sm"
+                onclick="removeUncertainty('${uid}')">✕</button></td>`;
+
+  document.getElementById('unc-body').appendChild(tr);
+  applyDist(tr);
+  const card = document.getElementById('unc-card');
+  if (card) card.open = true;
+  syncOrder();
+}
+
+// Seed mod_order from the rows rendered server-side.
+syncOrder();
 </script>
 {% endblock %}

@@ -160,10 +160,12 @@ class TestFullPageRoundTrip:
         client.post(
             f"/{name}/scenarios/S1",
             data={
-                "mod_0_parameter_name": "F_00_01",
-                "mod_0_parameter_type": "Flow",
-                "mod_0_operation": "multiply",
-                "mod_0_new_value": "1.1",
+                # uid-addressed rows + explicit application order
+                "mod_order": "a1b2c3d4",
+                "mod_a1b2c3d4_parameter_name": "F_00_01",
+                "mod_a1b2c3d4_parameter_type": "Flow",
+                "mod_a1b2c3d4_operation": "multiply",
+                "mod_a1b2c3d4_new_value": "1.1",
             },
         )
         client.post(

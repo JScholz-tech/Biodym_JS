@@ -1190,3 +1190,173 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None):
 
     controls = HBox([stock_multiselect, element_dropdown, export_btn])
     display(VBox([controls, fig_widget]))
+
+
+def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
+    """Interactive two-panel view of a paired MC scenario comparison.
+
+    The feature this visualises exists because of a contrast that no single
+    chart carries:
+
+    * **Left — Levels.** The baseline and scenario distributions of the chosen
+      metric. They overlap heavily whenever a large share of the spread is
+      *shared* input uncertainty, which is the normal case. Reported this way a
+      real effect looks untestable.
+    * **Right — Paired effect.** The same run, differenced per iteration and
+      expressed as a percentage of the baseline. The shared factor divides out,
+      so the effect can be sharp — often a spike — even though neither level is.
+
+    Showing only the right panel would leave a reader no reason to believe the
+    left one was ever a problem; showing only the left one is the mistake the
+    feature exists to correct. Hence both, on the same metric, side by side.
+
+    Parameters
+    ----------
+    paired_results : dict
+        ``{"baseline": DataFrame, "<scenario>": DataFrame, ...}`` from
+        ``engine.scenario_engine.run_paired_mc_analysis``.
+    mfa_system_results : odym.MFAsystem, optional
+        Used only to label stocks with their process names.
+    """
+    if not paired_results or "baseline" not in paired_results:
+        print("No paired scenario results to plot.")
+        return
+
+    base_df = paired_results["baseline"]
+    scenarios = [k for k in paired_results if k != "baseline"]
+    if base_df is None or base_df.empty or not scenarios:
+        print("No paired scenario results to plot.")
+        return
+
+    metrics = [
+        c
+        for c in base_df.columns
+        if c.startswith("S_")
+        and not c.startswith("dS_")
+        and not c.endswith("_timeseries")
+        and "_sample" not in c
+        and all(c in paired_results[s].columns for s in scenarios)
+    ]
+    if not metrics:
+        print("No stock metric is present in the baseline and every scenario.")
+        return
+
+    name_map = {}
+    if mfa_system_results is not None and hasattr(mfa_system_results, "ProcessList"):
+        name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
+
+    def _label(metric):
+        parts = metric.split("_")
+        try:
+            pid = int(parts[1])
+        except (ValueError, IndexError):
+            return metric
+        element = "_".join(parts[2:]) or "?"
+        return f"{name_map.get(pid, f'Process {pid}')} ({element})"
+
+    metric_dd = Dropdown(
+        options=[(_label(m), m) for m in metrics],
+        value=metrics[0],
+        description="Metric:",
+        layout=Layout(width="420px"),
+    )
+    out = Output()
+
+    def _aligned(metric, scenario):
+        """Baseline and scenario values for the SAME iterations.
+
+        Aligned on the iteration id rather than by position: a dropped
+        iteration would otherwise shift one series against the other and
+        silently unpair the comparison.
+        """
+        s_df = paired_results[scenario]
+        if "_iteration" in base_df.columns and "_iteration" in s_df.columns:
+            shared = sorted(set(base_df["_iteration"]) & set(s_df["_iteration"]))
+            b = base_df.set_index("_iteration").loc[shared, metric]
+            s = s_df.set_index("_iteration").loc[shared, metric]
+        else:
+            n = min(len(base_df), len(s_df))
+            b, s = base_df[metric].iloc[:n], s_df[metric].iloc[:n]
+        return b.astype(float), s.astype(float)
+
+    def _draw(*_):
+        metric = metric_dd.value
+        with out:
+            clear_output(wait=True)
+
+            levels = go.Figure()
+            levels.add_trace(
+                go.Histogram(
+                    x=base_df[metric].astype(float),
+                    name="Baseline",
+                    opacity=0.6,
+                    marker_color=BIOYM_COLORS.get("neutral", "#888888"),
+                )
+            )
+            effects = go.Figure()
+
+            for idx, scenario in enumerate(scenarios):
+                colour = px.colors.qualitative.Set2[idx % len(px.colors.qualitative.Set2)]
+                b, s = _aligned(metric, scenario)
+                levels.add_trace(
+                    go.Histogram(x=s, name=scenario, opacity=0.6, marker_color=colour)
+                )
+                rel = ((s - b) / b).replace([np.inf, -np.inf], np.nan).dropna() * 100.0
+                if rel.empty:
+                    continue
+                share = (
+                    float((rel > 0).mean()) if rel.mean() > 0 else float((rel < 0).mean())
+                )
+                effects.add_trace(
+                    go.Histogram(
+                        x=rel,
+                        name=f"{scenario} — {rel.mean():+.2f}% (sign held {share:.0%})",
+                        opacity=0.7,
+                        marker_color=colour,
+                    )
+                )
+
+            element = ("_".join(metric.split("_")[2:]) or "material").upper()
+
+            lvl_layout = get_publication_layout(
+                size="large",
+                show_grid=True,
+                custom_title=f"Levels — baseline vs scenario · {_label(metric)}",
+                x_title=y_label(element),
+                y_title="Iterations",
+            )
+            apply_theme(lvl_layout)
+            levels.update_layout(**lvl_layout)
+            levels.update_layout(barmode="overlay", height=430,
+                                 legend=dict(orientation="h", y=-0.25))
+
+            eff_layout = get_publication_layout(
+                size="large",
+                show_grid=True,
+                custom_title=f"Paired effect — per-iteration difference · {_label(metric)}",
+                x_title="Effect relative to baseline [%]",
+                y_title="Iterations",
+            )
+            apply_theme(eff_layout)
+            effects.update_layout(**eff_layout)
+            effects.update_layout(barmode="overlay", height=430,
+                                  legend=dict(orientation="h", y=-0.25))
+            # "No effect" reference. A distribution sitting clear of this line is
+            # the claim; one straddling it is not.
+            effects.add_vline(x=0, line_width=2, line_dash="dash", line_color="#c0392b")
+
+            display(levels)
+            display(effects)
+            print(
+                "Left: the two level distributions, which overlap whenever much "
+                "of the spread is shared input uncertainty.\n"
+                "Right: the same run differenced per iteration — the shared "
+                "factor divides out, so the effect can be sharp even when "
+                "neither level is.\n"
+                "'Sign held' is the share of iterations in which the effect kept "
+                "its direction."
+            )
+
+    metric_dd.observe(_draw, names="value")
+    display(VBox([metric_dd, out]))
+    _draw()

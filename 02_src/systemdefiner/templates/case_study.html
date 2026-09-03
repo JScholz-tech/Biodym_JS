@@ -437,8 +437,35 @@
           <span class="muted">Iterations: </span>
           <strong>{{ cfg.model.mc_iterations }}</strong>
         </div>
+        {# The seed decides whether a scenario-vs-baseline comparison is even
+           valid: unseeded draws cannot pair, so the difference distribution is
+           meaningless. It was not shown here at all. #}
+        {% set _seeded = cfg.model.mc_seed not in ('', 'random', 'none', None) %}
+        <div>
+          <span class="muted">Seed: </span>
+          <strong>{{ cfg.model.mc_seed or '—' }}</strong>
+          {% if not _seeded %}
+          <span style="color:var(--danger);font-size:0.85rem"
+                title="Paired scenario comparisons require a fixed seed">
+            — scenarios cannot run paired Monte Carlo
+          </span>
+          {% endif %}
+        </div>
+        {% set _mc_scenarios = cfg.scenarios | selectattr('run_mc') | list %}
+        <div>
+          <span class="muted">Scenarios with own MC: </span>
+          {% if _mc_scenarios %}
+          <strong>{{ _mc_scenarios | map(attribute='name') | join(', ') }}</strong>
+          <span class="muted" style="font-size:0.85rem">
+            (paired with the baseline; one full MC run each)
+          </span>
+          {% else %}
+          <span class="muted">none</span>
+          {% endif %}
+        </div>
         <div class="muted" style="font-size:0.88rem">
-          Enable and set iteration count in <a href="/{{ cfg.name }}">Model Configuration (section 1)</a>.
+          Enable and set iteration count in <a href="/{{ cfg.name }}">Model Configuration (section 1)</a>;
+          turn MC on per scenario in the <a href="/{{ cfg.name }}/scenarios">Scenario Manager</a>.
         </div>
         <a href="/{{ cfg.name }}/mc_parameters" class="btn btn-secondary btn-sm">Manage MC Parameters</a>
       </div>

@@ -115,6 +115,330 @@ def run_scenario_analysis(
     return all_scenario_results, scenario_definitions
 
 
+def run_paired_mc_analysis(
+    config_obj,
+    mfa_system_configured,
+    all_excel_data,
+    dsm_params,
+    fomp_params,
+    flow_tc_map,
+    process_logic_map,
+    initial_stock_configs=None,
+    lfg_params=None,
+    bom_params=None,
+    flow_cap_params=None,
+    substitution_params=None,
+    scenario_definitions=None,
+) -> Dict[str, pd.DataFrame]:
+    """Monte Carlo on the baseline and on every ``run_mc`` scenario, paired.
+
+    One iteration loop over N+1 systems: each iteration draws its parameters
+    once and solves the baseline and every participating scenario against those
+    same values. Pairing is therefore structural — see the note at the top of
+    ``mc_simulation`` for why sharing a seeded generator is not enough.
+
+    This is a **separate entry point** from :func:`run_scenario_analysis`, which
+    is left exactly as it was. Deterministic scenario results keep their shape
+    and every existing consumer (``generate_scenario_comparison_visualizations``,
+    ``golden_utils.collect_full_results``) is untouched.
+
+    Returns
+    -------
+    dict
+        ``{"baseline": DataFrame, "<scenario>": DataFrame, ...}``, one row per
+        successful iteration. Empty when no scenario has ``run_mc`` set — which
+        is the default, so this is a no-op for every existing study. Pass the
+        result to ``reporting.mc_dashboard.compute_paired_scenario_stats``.
+
+    Raises
+    ------
+    ValueError
+        If a scenario requests MC while the configured seed is unresolvable
+        ("random" / blank). Unseeded draws cannot pair, and an unpaired
+        difference distribution is not the quantity anyone wants — failing is
+        better than silently reporting a meaningless spread.
+    """
+    from .mc_simulation import _resolve_mc_seed, _run_single_mc_iteration
+    from . import mc_simulation as _mc
+
+    if not getattr(config_obj, "Run_Scenario_Analysis", False):
+        return {}
+
+    scenario_names = _extract_scenario_names(config_obj)
+    if scenario_definitions is None:
+        scenario_definitions = data_loader.load_scenario_definitions(all_excel_data)
+
+    participating = scenarios_with_mc(scenario_names, scenario_definitions)
+    if not participating:
+        return {}
+
+    seed = _resolve_mc_seed(config_obj)
+    if seed is None:
+        raise ValueError(
+            "Monte Carlo inside scenarios requires a fixed seed: baseline and "
+            "scenario must draw identical values for the paired difference to "
+            "mean anything, and an unseeded generator cannot do that. Set "
+            "'MC_Seed' to an integer (it is 42 by default; 'random' or a blank "
+            f"disables it). Scenarios requesting MC: {', '.join(participating)}."
+        )
+
+    uncertainty_params = data_loader.load_uncertainty_definitions(all_excel_data)
+    if not uncertainty_params:
+        print(
+            "[MC×Scenario] No background uncertainty parameters defined; only "
+            "scenario lever uncertainty (if any) will vary."
+        )
+        uncertainty_params = {}
+
+    n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)
+    tc_info_map = _mc.build_tc_info_map(mfa_system_configured, flow_tc_map)
+
+    print("\n" + "=" * 60)
+    print("🎲 MONTE CARLO × SCENARIOS (paired)")
+    print("=" * 60)
+    print(f"  seed        : {seed}")
+    print(f"  iterations  : {n_iterations}")
+    print(f"  systems     : baseline + {len(participating)} scenario(s)")
+    print(f"  scenarios   : {', '.join(participating)}")
+
+    # Background parameters a scenario overrides must not be re-applied on top
+    # of it; resolved once, not per iteration.
+    suppressed = {
+        name: _suppressed_background_params(
+            uncertainty_params, scenario_definitions[name]
+        )
+        for name in participating
+    }
+    for name, names in suppressed.items():
+        if names:
+            print(
+                f"  '{name}': {len(names)} background MC parameter(s) superseded "
+                f"by its own modifications ({', '.join(sorted(names))})"
+            )
+
+    systems = ["baseline"] + participating
+    rows: Dict[str, list] = {key: [] for key in systems}
+    failures: Dict[str, list] = {key: [] for key in systems}
+
+    progress_interval = max(1, n_iterations // 20)
+
+    for i in range(1, n_iterations + 1):
+        if i % progress_interval == 0 or i == n_iterations:
+            print(f"  ... iteration {i}/{n_iterations}")
+
+        for key in systems:
+            try:
+                if key == "baseline":
+                    system = mfa_system_configured
+                    params = uncertainty_params
+                    dsm_i, fomp_i = dsm_params, fomp_params
+                else:
+                    draws = _scenario_lever_draws(
+                        key, scenario_definitions[key], seed, i
+                    )
+                    defs = _definitions_with_lever_draws(
+                        scenario_definitions, key, draws
+                    )
+                    system = copy.deepcopy(mfa_system_configured)
+                    if flow_cap_params:
+                        from engine import flow_cap as _fc
+
+                        _fc.register_cap_parameters(system, flow_cap_params)
+                    system, dsm_i, fomp_i, _is_i = system_setup.apply_scenario(
+                        system,
+                        defs,
+                        key,
+                        dsm_params=dsm_params,
+                        fomp_params=fomp_params,
+                        initial_stock_configs=initial_stock_configs,
+                    )
+                    params = {
+                        n: d
+                        for n, d in uncertainty_params.items()
+                        if n not in suppressed[key]
+                    }
+
+                result = _run_single_mc_iteration(
+                    i,
+                    system,
+                    params,
+                    dsm_i,
+                    fomp_i,
+                    config_obj,
+                    flow_tc_map,
+                    process_logic_map,
+                    tc_info_map,
+                    lfg_params=lfg_params,
+                    bom_params=bom_params,
+                    flow_cap_params=flow_cap_params,
+                    substitution_params=substitution_params,
+                    paired_seed=seed,
+                    system_key=key,
+                )
+            except Exception as exc:
+                # A failure in ONE system breaks the pairing for that iteration,
+                # so drop the whole iteration rather than leaving a row that
+                # would be differenced against a missing counterpart.
+                failures[key].append({"iteration": i, "error": repr(exc)})
+                for other in systems:
+                    if rows[other] and rows[other][-1].get("_iteration") == i:
+                        rows[other].pop()
+                break
+            result["_iteration"] = i
+            rows[key].append(result)
+
+    out: Dict[str, pd.DataFrame] = {}
+    for key in systems:
+        df = pd.DataFrame(rows[key])
+        df.attrs["mc_summary"] = {
+            "n_iterations": n_iterations,
+            "n_success": len(rows[key]),
+            "n_failed": len(failures[key]),
+            "failed_runs": failures[key],
+            "seed": seed,
+            "paired": True,
+            "system": key,
+        }
+        out[key] = df
+
+    n_paired = len(out["baseline"])
+    print(
+        f"\n[MC×Scenario] {n_paired}/{n_iterations} iterations completed for all "
+        f"{len(systems)} systems."
+    )
+
+    # Mass balance per iteration, reported here rather than left in a results
+    # column. The solver validates each solve and prints "balance validation
+    # passed", but a scenario lever on one TC of a splitter breaks the split
+    # stochastically — the fixed values sum to 1 while the drawn ones do not —
+    # and that shows up only as a nonzero per-iteration residual. Silence on a
+    # run that is quietly inventing mass is the worst outcome here.
+    for key in systems:
+        df = out[key]
+        if df.empty or "mass_balance_error_rel" not in df.columns:
+            continue
+        worst = float(pd.to_numeric(df["mass_balance_error_rel"], errors="coerce").max())
+        if worst > 1e-6:
+            print(
+                f"[MC×Scenario] WARNING: '{key}' mass balance error reaches "
+                f"{worst:.2%} of throughput across iterations. A scenario lever "
+                f"on one transfer coefficient of a splitter does this — the "
+                f"siblings no longer sum to 1 once the value is drawn. Sample "
+                f"the split with an MC parameter instead; those are renormalised."
+            )
+    dropped = n_iterations - n_paired
+    if dropped:
+        print(
+            f"[MC×Scenario] {dropped} iteration(s) dropped: a failure in any one "
+            f"system invalidates that iteration's pairing."
+        )
+    return out
+
+
+def scenarios_with_mc(scenario_names, scenario_definitions) -> List[str]:
+    """The selected scenarios whose ``run_mc`` flag is set, in selection order."""
+    out = []
+    for name in scenario_names:
+        records = scenario_definitions.get(name)
+        if not records:
+            continue
+        if data_loader.scenario_run_mc_from_records(name, records):
+            out.append(name)
+    return out
+
+
+def _scenario_lever_draws(scenario_name, records, seed, iteration) -> Dict[int, float]:
+    """Draw this scenario's own uncertain lever values for one iteration.
+
+    Returns ``{record_index: value}``. Keys are scoped to the scenario
+    (``scen::<name>::<param>::<window>``) so two scenarios' independent
+    assumptions do not accidentally share a draw — unless the author gives them
+    the same ``Unc_Group``, which is exactly how you say "these two scenarios
+    are keyed to the same uncertain quantity" and get them paired.
+
+    Lever draws are *not* expected to cancel in a scenario-minus-baseline
+    difference: they have no baseline counterpart, and their spread is genuine
+    uncertainty about how large the intervention's effect is.
+    """
+    from .mc_simulation import _param_rng, _enforce_physical_bounds_one
+    from utils import sample_parameters
+
+    draws: Dict[int, float] = {}
+    for idx, record in enumerate(records):
+        unc = data_loader.scenario_uncertainty_from_record(record)
+        if unc is None:
+            continue
+        group = unc.get("group")
+        if group:
+            key = f"group::{group}"
+        else:
+            key = (
+                f"scen::{scenario_name}::{record.get('Parameter_Name')}"
+                f"::{record.get('start_year')}::{record.get('end_year')}"
+            )
+        name = str(record.get("Parameter_Name", f"lever_{idx}"))
+        rng = _param_rng(seed, iteration, key)
+        value = sample_parameters({name: unc}, rng=rng)[name]
+        draws[idx] = _enforce_physical_bounds_one(name, unc, value, rng)
+    return draws
+
+
+def _definitions_with_lever_draws(scenario_definitions, scenario_name, draws) -> Dict:
+    """A copy of the definitions with this iteration's lever values substituted.
+
+    Only the named scenario's records are rebuilt; every other scenario is
+    passed through unchanged.
+    """
+    if not draws:
+        return scenario_definitions
+    patched = dict(scenario_definitions)
+    records = []
+    for idx, record in enumerate(scenario_definitions[scenario_name]):
+        if idx in draws:
+            record = dict(record)
+            record["New_Value"] = draws[idx]
+        records.append(record)
+    patched[scenario_name] = records
+    return patched
+
+
+def _suppressed_background_params(uncertainty_params, records):
+    """Background MC parameters this scenario overrides, and so must not apply.
+
+    When a scenario modification and a background MC parameter drive the same
+    parameter over overlapping years, the scenario's declaration wins: MC draws
+    are applied on top of scenario changes, so a background ``set`` would
+    otherwise overwrite the scenario value outright (the SystemDefiner
+    consistency checker reports that combination). Suppressing it here is what
+    makes "hold this parameter at the scenario's value" and "re-specify its
+    spread for this scenario" expressible with the modification rows alone,
+    without a separate override list.
+    """
+    def _window(start, end):
+        return (
+            -(10**9) if start is None else int(start),
+            10**9 if end is None else int(end),
+        )
+
+    targeted = [
+        (str(r.get("Parameter_Name", "")).strip(),
+         _window(r.get("start_year"), r.get("end_year")))
+        for r in records
+        if str(r.get("Parameter_Name", "")).strip()
+    ]
+
+    suppressed = set()
+    for name, defn in uncertainty_params.items():
+        base = defn.get("tc_id") or defn.get("flow_id") or name
+        base = str(base).split("::")[0]
+        pw = _window(defn.get("start_year"), defn.get("end_year"))
+        for mod_name, mw in targeted:
+            if mod_name == base and mw[0] <= pw[1] and pw[0] <= mw[1]:
+                suppressed.add(name)
+                break
+    return suppressed
+
+
 def _extract_scenario_names(config_obj) -> List[str]:
     """Extracts the list of scenarios to run from the configuration object.
 

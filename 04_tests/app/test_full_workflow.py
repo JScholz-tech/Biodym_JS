@@ -173,14 +173,21 @@ def _create_scenario(client) -> None:
     # Create the scenario entry
     _post(client, f"/{STUDY}/scenarios/new", scenario_name="Baseline_DI")
 
-    # Save one modification: TC for F_01_02 material fraction
+    # Save one modification: TC for F_01_02 material fraction.
+    # Rows are addressed by a stable 8-hex uid and ordered by mod_order, not by
+    # position — the two editor tables hold different subsets of the same rows,
+    # so a positional index cannot address both.
+    uid = "a1b2c3d4"
     _post(
         client,
         f"/{STUDY}/scenarios/Baseline_DI",
-        mod_0_parameter_name="TC_E1_01_02",
-        mod_0_parameter_type="TC",
-        mod_0_operation="replace",
-        mod_0_new_value=0.35,
+        mod_order=uid,
+        **{
+            f"mod_{uid}_parameter_name": "TC_E1_01_02",
+            f"mod_{uid}_parameter_type": "TC",
+            f"mod_{uid}_operation": "replace",
+            f"mod_{uid}_new_value": 0.35,
+        },
     )
 
 

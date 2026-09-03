@@ -12,8 +12,10 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from systemdefiner import storage
+from systemdefiner.cascades import _delete_scenario_cascade
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
+    McDistribution,
     McParameter,
     ScenarioDefinition,
     ScenarioModification,
@@ -26,6 +28,45 @@ from systemdefiner.scenario_params import (
     _SCENARIO_PARAM_TYPES,
     _build_scenario_params,
 )
+
+
+def _dist_fields_json() -> str:
+    """``_DIST_FIELDS`` serialised for the templates.
+
+    It used to exist twice — authoritative in Python (mismatched fields are
+    nulled on save) and again as a JS literal in ``mc_parameters.html``, which
+    additionally carried a ``DIST_REQUIRED`` map with no Python counterpart.
+    Drift between them silently nulled saved values, so both editors now render
+    from this one source.
+    """
+    import json as _json
+
+    return _json.dumps({d: sorted(f) for d, f in _DIST_FIELDS.items()})
+
+
+def _scenario_issues(cfg, scenario_name=None):
+    """Consistency findings relevant to the scenario / MC editors.
+
+    These are rendered only on the study overview today, so a bad parameter
+    name or a compounding window is invisible on the page that created it.
+    Filtering by mention keeps each editor to the findings its own rows caused.
+    """
+    from systemdefiner.consistency import check_config_consistency
+
+    wanted = ("Scenario ", "MC parameter", "outflow TCs", "both drive")
+    issues = [
+        i
+        for i in check_config_consistency(cfg)
+        if any(w in i["message"] for w in wanted)
+    ]
+    if scenario_name:
+        issues = [
+            i
+            for i in issues
+            if f"'{scenario_name}'" in i["message"] or "MC parameter" in i["message"]
+        ]
+    return issues
+
 
 router = APIRouter()
 
@@ -78,6 +119,9 @@ async def scenario_edit_form(request: Request, name: str, sname: str):
             operations=_SCENARIO_OPERATIONS,
             param_types=_SCENARIO_PARAM_TYPES,
             params_json=params_json,
+            distributions=_MC_DISTRIBUTIONS,
+            dist_fields_json=_dist_fields_json(),
+            issues=_scenario_issues(cfg, sname),
         ),
     )
 
@@ -90,44 +134,114 @@ async def scenario_save(request: Request, name: str, sname: str):
     if not scenario:
         raise HTTPException(404)
 
-    # Collect all mod indices present in form
+    # Rows are addressed by a stable uid, not by position. The editor renders
+    # modifications and their uncertainty in two separate tables, and the
+    # second holds rows for only some modifications — so a shared positional
+    # index cannot address both (modification 3 may be uncertainty row 1).
+    # `mod_order` carries the application order explicitly, which matters:
+    # overlapping `replace` windows are order-dependent, so the order must be a
+    # stored fact rather than an artifact of DOM position.
     import re as _re
 
-    indices = sorted(
+    present = {
+        m.group(1)
+        for k in form.keys()
+        for m in [_re.match(r"^(?:mod|unc)_([0-9a-f]{8})_", k)]
+        if m
+    }
+    # Rows named the old positional way (mod_0_…) match nothing above, so
+    # without this they would be dropped in silence and the save would wipe
+    # every modification. Fail instead.
+    legacy = sorted(
         {
-            int(m.group(1))
+            k
             for k in form.keys()
-            for m in [_re.match(r"^mod_(\d+)_", k)]
-            if m
+            if _re.match(r"^(?:mod|unc)_", k)
+            and not _re.match(r"^(?:mod|unc)_[0-9a-f]{8}_", k)
+            and k != "mod_order"
         }
     )
+    if legacy:
+        raise HTTPException(
+            400,
+            "Scenario rows are addressed by an 8-hex-character row id, not by "
+            f"position. Unrecognised field(s): {', '.join(legacy[:5])}"
+            f"{' …' if len(legacy) > 5 else ''}. Reload the editor and save again.",
+        )
+
+    order = [u for u in (form.get("mod_order") or "").split(",") if u.strip()]
+    if present and not order:
+        raise HTTPException(
+            400,
+            "mod_order is missing but modification rows were submitted — the "
+            "application order of the rows would be lost.",
+        )
+
+    if len(order) != len(set(order)):
+        raise HTTPException(400, "mod_order contains duplicate row ids")
+    unknown = [u for u in order if u not in present]
+    if unknown:
+        raise HTTPException(
+            400, f"mod_order references unknown row id(s): {', '.join(unknown)}"
+        )
+    unordered = present - set(order)
+    if unordered:
+        raise HTTPException(
+            400,
+            f"row(s) submitted but missing from mod_order: {', '.join(sorted(unordered))}",
+        )
+
+    def _opt_int(key):
+        v = (form.get(key) or "").strip()
+        try:
+            return int(v) if v else None
+        except ValueError:
+            return None
+
+    def _opt_float(key):
+        v = (form.get(key) or "").strip()
+        try:
+            return float(v) if v else None
+        except ValueError:
+            return None
 
     mods = []
-    for i in indices:
-        pname = (form.get(f"mod_{i}_parameter_name") or "").strip()
+    for uid in order:
+        pname = (form.get(f"mod_{uid}_parameter_name") or "").strip()
         if not pname:
             continue
 
-        def _opt_int(key):
-            v = form.get(key, "").strip()
-            try:
-                return int(v) if v else None
-            except ValueError:
-                return None
+        # An uncertainty block exists only when a distribution was chosen;
+        # blank means this modification stays deterministic.
+        dist = (form.get(f"unc_{uid}_distribution") or "").strip()
+        uncertainty = None
+        if dist:
+            allowed = _DIST_FIELDS.get(dist, set())
+            uncertainty = McDistribution(
+                distribution=dist,
+                **{
+                    f: (_opt_float(f"unc_{uid}_{f}") if f in allowed else None)
+                    for f in ("mean", "std", "min", "max", "mode")
+                },
+                group=(form.get(f"unc_{uid}_group") or "").strip() or None,
+            )
 
         mods.append(
             ScenarioModification(
+                uid=uid,
                 parameter_name=pname,
-                parameter_type=(form.get(f"mod_{i}_parameter_type") or "").strip(),
-                operation=form.get(f"mod_{i}_operation", "replace"),
-                new_value=float(form.get(f"mod_{i}_new_value", 0) or 0),
-                start_year=_opt_int(f"mod_{i}_start_year"),
-                end_year=_opt_int(f"mod_{i}_end_year"),
-                refs=[c.strip() for c in form.getlist(f"mod_{i}_refs") if c.strip()],
+                parameter_type=(form.get(f"mod_{uid}_parameter_type") or "").strip(),
+                operation=form.get(f"mod_{uid}_operation", "replace"),
+                new_value=float(form.get(f"mod_{uid}_new_value", 0) or 0),
+                start_year=_opt_int(f"mod_{uid}_start_year"),
+                end_year=_opt_int(f"mod_{uid}_end_year"),
+                uncertainty=uncertainty,
+                refs=[c.strip() for c in form.getlist(f"mod_{uid}_refs") if c.strip()],
             )
         )
 
     scenario.modifications = mods
+    scenario.run_mc = "scenario_run_mc" in form
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/scenarios", status_code=303)
 
@@ -135,7 +249,7 @@ async def scenario_save(request: Request, name: str, sname: str):
 @router.post("/{name}/scenarios/{sname}/delete")
 async def scenario_delete(request: Request, name: str, sname: str):
     cfg = storage.load_case_study(name)
-    cfg.scenarios = [s for s in cfg.scenarios if s.name != sname]
+    _delete_scenario_cascade(cfg, sname)
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/scenarios", status_code=303)
 
@@ -161,6 +275,8 @@ async def mc_params_form(request: Request, name: str):
             params_json=params_json,
             distributions=_MC_DISTRIBUTIONS,
             operations=_MC_OPERATIONS,
+            dist_fields_json=_dist_fields_json(),
+            issues=_scenario_issues(cfg),
         ),
     )
 

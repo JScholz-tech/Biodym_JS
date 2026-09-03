@@ -28,6 +28,7 @@
         <th>Scenario Name</th>
         <th>Modifications</th>
         <th>In Selected Scenarios</th>
+        <th title="Solve this scenario under Monte Carlo, paired with the baseline">Monte Carlo</th>
         <th>Actions</th>
       </tr>
     </thead>
@@ -41,6 +42,13 @@
           <span class="muted">{{ s.modifications | length }} modification{{ 's' if s.modifications | length != 1 else '' }}</span>
           {% else %}
           <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if s.run_mc %}
+          <span style="color:var(--primary)" title="Paired with the baseline; costs a full MC run">🎲 on</span>
+          {% else %}
+          <span class="muted">off</span>
           {% endif %}
         </td>
         <td>

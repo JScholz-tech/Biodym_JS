@@ -636,6 +636,49 @@ if all_scenario_results:
 else:
     print(f"{Icons.INFO} No scenarios were processed.")
 
+# ## 4.1b Paired Monte Carlo across scenarios
+#
+# Runs when a scenario has `run_mc` set (SystemDefiner: Scenario Manager).
+# Baseline and every participating scenario are solved against the SAME draws
+# each iteration, so the scenario-minus-baseline difference can be taken per
+# iteration. That is the quantity a comparison claim needs: shared input
+# uncertainty moves both systems together and cancels, leaving the effect far
+# better determined than either level. Costs roughly one full MC run per
+# participating system, so it is opt-in per scenario.
+paired_mc_results = scenario_engine.run_paired_mc_analysis(
+    config_obj=config_obj,
+    mfa_system_configured=mfa_system_configured,
+    all_excel_data=all_excel_data,
+    dsm_params=dsm_params,
+    fomp_params=fomp_params,
+    flow_tc_map=flow_tc_map,
+    process_logic_map=process_logic_map,
+    lfg_params=lfg_params,
+    bom_params=bom_params,
+    flow_cap_params=flow_cap_params,
+    scenario_definitions=_scenario_defs_preloaded,
+)
+
+if paired_mc_results:
+    from reporting import mc_dashboard  # also imported in 4.2; re-import is a no-op
+
+    print(format_header("PAIRED SCENARIO EFFECTS", level=2))
+    paired_scenario_stats = mc_dashboard.compute_paired_scenario_stats(
+        paired_mc_results
+    )
+    if paired_scenario_stats.empty:
+        print(f"{Icons.INFO} No comparable metrics across baseline and scenarios.")
+    else:
+        # Share_Same_Sign is the headline: the fraction of iterations in which
+        # the effect kept its direction.
+        display(mc_dashboard.style_paired_scenario_stats(paired_scenario_stats))
+else:
+    paired_scenario_stats = None
+    print(
+        f"{Icons.INFO} No scenario requested Monte Carlo "
+        f"(set 'Run MC' on a scenario in the Scenario Manager)."
+    )
+
 # ## 4.2 Monte Carlo Analysis
 #
 # Propagate input uncertainty through the model. This whole section runs only when

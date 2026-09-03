@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from uuid import uuid4
 from typing import Dict, Optional
 
 from pydantic import BaseModel, field_validator, model_validator
@@ -188,11 +189,22 @@ class DynamicTCPoint(BaseModel):
 
 
 class TransferCoefficient(_Referenced):
+    """A transfer coefficient on one outflow of one process.
+
+    ``time_series`` values are **linearly interpolated between breakpoints**,
+    not step-held, and held flat outside the first and last breakpoint — see
+    ``data_loader.py`` (~line 902), which reindexes onto the full time vector
+    and calls ``interpolate(method="linear", limit_direction="both")``.
+    A TC given at 2030 (0.3752) and 2035 (0.3678) is 0.37076 in 2033, not
+    0.37520. Use ``systemdefiner.consistency.evaluate_tc_at_year()`` rather than
+    reading a breakpoint value and assuming it holds.
+    """
+
     process_id: int
     flow_id: str
     tc_type: str = "static"  # "static" or "dynamic"
     values: dict[str, float] = {}  # static: element -> fraction
-    time_series: list[DynamicTCPoint] = []  # dynamic: list of (year, values)
+    time_series: list[DynamicTCPoint] = []  # dynamic: linearly interpolated
 
 
 class ModelSettings(BaseModel):
@@ -275,20 +287,83 @@ class FlowComposition(_Referenced):
     values: dict[str, float] = {}  # element_name -> fraction (0.0–1.0)
 
 
+class McDistribution(BaseModel):
+    """An uncertainty distribution attached to a scenario modification.
+
+    This is the *lever* half of the two-kinds-of-uncertainty split:
+
+    * **Background** uncertainty lives in ``CaseStudyConfig.mc_parameters`` and
+      applies identically to the baseline and to every scenario, so it pairs
+      exactly and cancels in a scenario-minus-baseline difference.
+    * **Lever** uncertainty is this: uncertainty about *the intervention
+      itself* ("cascading raises recovery to 89% ± 5%"). It has no baseline
+      counterpart by construction, which is why it is declared on the
+      modification rather than patched into the global MC list from outside.
+
+    ``group`` makes two rows share one draw — the generalisation of
+    ``McParameter.flow_group``. Two scenarios whose levers are keyed to the same
+    uncertain quantity should carry the same ``group`` so a scenario-vs-scenario
+    comparison pairs on it too.
+    """
+
+    distribution: str = "normal"  # uniform | normal | triangular | lognormal
+    mean: Optional[float] = None
+    std: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    mode: Optional[float] = None
+    group: Optional[str] = None  # shared draw key
+
+
 class ScenarioModification(_Referenced):
+    # Stable row identifier, back-filled on load (see ScenarioDefinition).
+    #
+    # The editor renders a modification and its uncertainty in two SEPARATE
+    # tables, and the second holds rows for only *some* modifications — so
+    # positional indices cannot address them: modification 3 may be uncertainty
+    # row 1. Form fields are named `mod_{uid}_…` / `unc_{uid}_…` instead, which
+    # also means deleting a row needs no renumbering pass at all. That retires
+    # the row-dropping trap that positional reindexing kept re-creating.
+    uid: str = ""
     parameter_name: str = ""
     parameter_type: str = ""  # "Flow","TC","DSM","FOMP","IS", or "" for auto-detect
     operation: str = (
         "replace"  # scenario engine vocabulary: "replace", "multiply", "add"
     )
-    new_value: float = 0.0
+    new_value: float = 0.0  # the fixed value; used when `uncertainty` is None
     start_year: Optional[int] = None
     end_year: Optional[int] = None
+    # None → deterministic, exactly the pre-existing behaviour. Set → this row's
+    # value is drawn per Monte Carlo iteration instead of using `new_value`.
+    uncertainty: Optional[McDistribution] = None
 
 
 class ScenarioDefinition(BaseModel):
     name: str
     modifications: list[ScenarioModification] = []
+    # Per-scenario Monte Carlo switch. Lives on the definition rather than
+    # positionally in ModelSettings.selected_scenarios so it survives
+    # reordering and is visible wherever a scenario is listed. Defaults False,
+    # so every existing study keeps today's behaviour (MC runs on the baseline
+    # only) with no migration.
+    run_mc: bool = False
+
+    @model_validator(mode="after")
+    def _assign_modification_uids(self):
+        """Give every modification a stable uid, unique within the scenario.
+
+        Back-filled rather than required, so configs written before uids
+        existed load unchanged. Duplicates are reassigned too: a uid that
+        addresses two rows would let one silently overwrite the other on save.
+        """
+        seen: set[str] = set()
+        for mod in self.modifications:
+            if not mod.uid or mod.uid in seen:
+                mod.uid = uuid4().hex[:8]
+                while mod.uid in seen:
+                    mod.uid = uuid4().hex[:8]
+            seen.add(mod.uid)
+        return self
 
 
 class McParameter(_Referenced):

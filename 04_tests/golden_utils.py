@@ -204,6 +204,30 @@ def collect_mc_result_arrays(mc_results_df):
     return arrays
 
 
+def collect_paired_mc_arrays(paired_results):
+    """Flatten paired MC-across-scenarios results into {key: ndarray}.
+
+    Keys are ``paired/<system>/<column>`` — ``<system>`` being ``baseline`` or a
+    scenario name. Timeseries columns are dropped for the same reason as in
+    ``collect_mc_result_arrays``: they are variable-length Python lists.
+
+    This is what makes a tutorial actually pin the paired path. Without it the
+    golden suite ran scenarios and Monte Carlo *independently* and never touched
+    ``run_paired_mc_analysis`` at all, which is the gap recorded in
+    ``golden_test_gaps.md`` — and the reason a broken scenario survived in
+    shipped teaching material until it was found by hand.
+    """
+    arrays = {}
+    for system, df in (paired_results or {}).items():
+        if df is None or df.empty:
+            continue
+        for column in df.columns:
+            if column.endswith(_MC_TIMESERIES_SUFFIX):
+                continue
+            arrays[f"paired/{system}/{column}"] = df[column].to_numpy()
+    return arrays
+
+
 def config_file_hash(yaml_path):
     """SHA-256 hex digest of a case study's config.yaml contents.
 
@@ -284,5 +308,24 @@ def collect_full_results(yaml_path):
             substitution_params=parts["substitution_params"],
         )
         arrays.update(collect_mc_result_arrays(mc_results_df))
+
+    # Paired MC across scenarios — a separate entry point from the two above,
+    # and a no-op unless a scenario carries `run_mc`. Pinning it means a
+    # tutorial that demonstrates the feature also regression-tests it.
+    if getattr(config_obj, "Run_Scenario_Analysis", False):
+        paired = scenario_engine.run_paired_mc_analysis(
+            config_obj,
+            parts["mfa_system"],
+            parts["all_excel_data"],
+            parts["dsm_params"],
+            parts["fomp_params"],
+            parts["flow_tc_map"],
+            parts["process_logic_map"],
+            lfg_params=parts["lfg_params"],
+            bom_params=parts["bom_params"],
+            flow_cap_params=parts["flow_cap_params"],
+            substitution_params=parts["substitution_params"],
+        )
+        arrays.update(collect_paired_mc_arrays(paired))
 
     return arrays, solver_info
