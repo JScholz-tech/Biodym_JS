@@ -14,7 +14,7 @@ import zlib
 
 from . import solver
 import data_loader
-from utils import sample_parameters
+from utils import BOUNDARY_PROCESS_LOGICS, sample_parameters
 
 
 # ── Paired sampling ──────────────────────────────────────────────────────────
@@ -1119,7 +1119,8 @@ def _run_single_mc_iteration(
     # Using the actual S trajectory preserves the DSM model's independent stock
     # calculation, enabling detection of real mass balance discrepancies.
     boundary_processes = {
-        pid for pid, logic in process_logic_map.items() if logic in ("Input", "Output")
+        pid for pid, logic in process_logic_map.items()
+        if logic in BOUNDARY_PROCESS_LOGICS
     }
 
     n_elements = len(mfa_system_run.Elements)

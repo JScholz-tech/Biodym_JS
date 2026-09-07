@@ -27,6 +27,8 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
+from utils import BOUNDARY_PROCESS_LOGICS
+
 NOTATION_REF = "Writing project/Monographie/bioDYM_mathematical_formulas.md"
 
 _COLUMNS = ["Symbol", "Code variable", "Process", "Flow", "Value",
@@ -212,7 +214,7 @@ def _build_processes(all_excel_data, process_logic_map):
                 "Stock_Configuration": prow.get("Stock_Configuration", ""),
                 "TC_Configuration": prow.get("TC_Configuration", ""),
                 "Description": ("System boundary (source and sink)"
-                                if logic in ("Input", "Output") else ""),
+                                if logic in BOUNDARY_PROCESS_LOGICS else ""),
             })
     elif process_logic_map:
         for pid, logic in sorted(process_logic_map.items()):
