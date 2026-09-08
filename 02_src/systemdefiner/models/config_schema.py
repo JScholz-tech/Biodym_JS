@@ -7,6 +7,15 @@ from typing import Dict, Optional
 from pydantic import BaseModel, field_validator, model_validator
 
 
+#: How many scenarios a study may select for a comparison run.
+#:
+#: The scenario engine has always looped ``range(1, 10)``, so this was never an
+#: engine limit -- it was hardcoded literals here, in the padding validator and
+#: in the SystemDefiner form, and a fifth selected scenario was silently
+#: truncated at save time with no warning.
+MAX_SELECTED_SCENARIOS = 6
+
+
 class _Referenced(BaseModel):
     """Mixin for parameters that can cite one or more references by cite_key.
 
@@ -253,7 +262,7 @@ class ModelSettings(BaseModel):
     solver_strict: bool = False
     solver_max_iterations: int = 30
     run_scenario_analysis: bool = False
-    selected_scenarios: list[str] = ["", "", "", ""]
+    selected_scenarios: list[str] = [""] * MAX_SELECTED_SCENARIOS
 
     @field_validator("mc_seed", mode="before")
     @classmethod
@@ -274,7 +283,7 @@ class ModelSettings(BaseModel):
     def pad_scenarios(cls, v):
         if not isinstance(v, list):
             v = []
-        return (v + ["", "", "", ""])[:4]
+        return (v + [""] * MAX_SELECTED_SCENARIOS)[:MAX_SELECTED_SCENARIOS]
 
 
 class ElementHierarchyRule(BaseModel):

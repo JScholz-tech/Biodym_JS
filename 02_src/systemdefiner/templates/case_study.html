@@ -155,7 +155,7 @@
         </div>
         {% if cfg.scenarios %}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
-          {% for i in range(4) %}
+          {% for i in range(cfg.model.selected_scenarios | length) %}
           {% set cur = cfg.model.selected_scenarios[i] if cfg.model.selected_scenarios | length > i else '' %}
           <select name="scenario_{{ i }}">
             <option value="">— none —</option>

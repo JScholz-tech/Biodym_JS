@@ -590,10 +590,10 @@ def load_config_from_yaml(yaml_path: str):
         "RUN_LFG_CALCULATION": run_lfg,
         "Run_Scenario_Analysis": run_scen,
         # Scenario names
-        "Selected_Scenario_Name 1": selected[0] if len(selected) > 0 else "",
-        "Selected_Scenario_Name 2": selected[1] if len(selected) > 1 else "",
-        "Selected_Scenario_Name 3": selected[2] if len(selected) > 2 else "",
-        "Selected_Scenario_Name 4": selected[3] if len(selected) > 3 else "",
+        **{
+            f"Selected_Scenario_Name {i + 1}": name
+            for i, name in enumerate(selected)
+        },
         # Sankey diagram title (blank falls back to the study name)
         "Sankey_Title": sankey_title,
         # Defaults
