@@ -10,7 +10,7 @@ import pandas as pd
 import numpy as np
 import os
 
-from utils import safe_sheet_name
+from utils import BOUNDARY_PROCESS_LOGICS, safe_sheet_name
 
 
 def calculate_system_kpis(mfa_results, process_logic_map):
@@ -37,7 +37,8 @@ def calculate_system_kpis(mfa_results, process_logic_map):
     # and serves as both source and sink — flows FROM it are system inputs,
     # flows TO it are system outputs.
     boundary_processes = {
-        pid for pid, logic in process_logic_map.items() if logic in ("Input", "Output")
+        pid for pid, logic in process_logic_map.items()
+        if logic in BOUNDARY_PROCESS_LOGICS
     }
 
     all_kpi_data = []
@@ -120,7 +121,8 @@ def calculate_system_overview(mfa_results, process_logic_map, kpi_df):
     # metrics below would double-count it and can cancel out the real
     # (non-boundary) process stocks that the residence-time calc cares about.
     boundary_processes = {
-        pid for pid, logic in process_logic_map.items() if logic in ("Input", "Output")
+        pid for pid, logic in process_logic_map.items()
+        if logic in BOUNDARY_PROCESS_LOGICS
     }
 
     overview_data = []

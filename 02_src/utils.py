@@ -205,6 +205,16 @@ def sample_parameters(uncertainty_params, rng=None):
     return sampled_values
 
 
+#: Process logics that act as the system boundary — flows FROM them are system
+#: inputs, flows TO them are system outputs, and they are excluded from
+#: per-process mass-balance checks. ``Input_Substitution`` belongs here: it is a
+#: drop-in variant of ``Input`` (see systemdefiner.models.config_schema), so a
+#: boundary test that only looks for "Input"/"Output" silently reports zero
+#: system input for every study that uses it — which makes every
+#: input-normalised KPI and every relative mass-balance error meaningless.
+BOUNDARY_PROCESS_LOGICS = ("Input", "Output", "Input_Substitution")
+
+
 def safe_sheet_name(name, used_names=None):
     """Return an Excel-safe worksheet name.
 
