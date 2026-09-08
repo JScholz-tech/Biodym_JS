@@ -18,6 +18,7 @@ from systemdefiner.forms import (
     _slug,
 )
 from systemdefiner.health import _UOM_OPTIONS, _model_health
+from systemdefiner.models.config_schema import MAX_SELECTED_SCENARIOS
 from systemdefiner.models.config_schema import (
     CaseStudyConfig,
     DsmParams,
@@ -267,7 +268,8 @@ async def update_settings(request: Request, name: str):
     m.solver_max_iterations = _int("solver_max_iterations", m.solver_max_iterations)
     m.run_scenario_analysis = _bool("run_scenario_analysis")
     m.selected_scenarios = [
-        (form.get(f"scenario_{i}", "") or "").strip() for i in range(4)
+        (form.get(f"scenario_{i}", "") or "").strip()
+        for i in range(MAX_SELECTED_SCENARIOS)
     ]
 
     storage.save_case_study(cfg)

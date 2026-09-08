@@ -21,6 +21,7 @@ from systemdefiner import storage
 from systemdefiner.models.config_schema import (
     CaseStudyConfig,
     Flow,
+    MAX_SELECTED_SCENARIOS,
     McDistribution,
     ModelSettings,
     Process,
@@ -307,7 +308,7 @@ def test_deleting_a_scenario_clears_it_from_selected_scenarios(study, client):
 
     cfg = storage.load_case_study(STUDY)
     assert cfg.scenarios == []
-    assert cfg.model.selected_scenarios == ["", "", "", ""]
+    assert cfg.model.selected_scenarios == [""] * MAX_SELECTED_SCENARIOS
 
 
 def test_delete_blanks_in_place_and_keeps_the_slot_count(study, client):
@@ -321,5 +322,7 @@ def test_delete_blanks_in_place_and_keeps_the_slot_count(study, client):
     client.post(f"/{STUDY}/scenarios/S1/delete")
 
     cfg = storage.load_case_study(STUDY)
-    assert cfg.model.selected_scenarios == ["", "S2", "", ""]
-    assert len(cfg.model.selected_scenarios) == 4
+    assert cfg.model.selected_scenarios == ["", "S2"] + [""] * (
+        MAX_SELECTED_SCENARIOS - 2
+    )
+    assert len(cfg.model.selected_scenarios) == MAX_SELECTED_SCENARIOS
