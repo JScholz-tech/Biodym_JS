@@ -272,3 +272,78 @@ class TestFlowCapImport:
     def test_placeholder_cap_tc_id_ignored(self):
         result = model_to_yaml(self._excel_data(cap_tc_id="N.A."))
         assert self._flowcap_block(result)["cap_tc_id"] == ""
+
+
+# ── Input-specific transfer coefficients ─────────────────────────────────────
+
+class TestInputSpecificTCs:
+    """Excel -> YAML must preserve one TC per (inflow, outflow) pair.
+
+    This is the STAN -> Excel -> YAML path the Brandenburg wood model travels,
+    so collapsing the rows here would destroy measured data rather than merely
+    mislabel it.
+    """
+
+    CFG = {
+        "0_Configuration": _cfg_df_new(2020, 2025, elements=["material", "WC"]),
+        "2_1_Definition_Processes": _proc_df([
+            {"id": 0, "name": "Source A", "logic": "Input"},
+            {"id": 1, "name": "Sorter", "logic": "Splitter_InputSpecific"},
+            {"id": 2, "name": "Sink", "logic": "Output"},
+            {"id": 3, "name": "Source B", "logic": "Input"},
+        ]),
+        "1_1_Definition_Flows": _flow_df([
+            {"id": "F_00_01", "name": "in a", "from": 0, "to": 1},
+            {"id": "F_03_01", "name": "in b", "from": 3, "to": 1},
+            {"id": "F_01_02", "name": "out", "from": 1, "to": 2},
+        ]),
+    }
+
+    def test_static_rows_keep_their_inflow(self):
+        tc = pd.DataFrame([
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 0,
+             "E1_TC_ID": "TC_E1_01_02_via00", "E1_TC_Value[%]": 0.4},
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 3,
+             "E1_TC_ID": "TC_E1_01_02_via03", "E1_TC_Value[%]": 0.9},
+        ])
+        result = model_to_yaml({**self.CFG, "2_2_static_TCs": tc})
+
+        tcs = result["transfer_coefficients"]
+        assert len(tcs) == 2, "the two inflow rows must not be collapsed"
+        assert {t["inflow_id"] for t in tcs} == {"F_00_01", "F_03_01"}
+        by_inflow = {t["inflow_id"]: t["values"]["material"] for t in tcs}
+        assert by_inflow == {"F_00_01": 0.4, "F_03_01": 0.9}
+
+    def test_dynamic_rows_are_grouped_per_inflow(self):
+        """Grouping by (process, flow) alone took iloc[0] per year, silently
+        keeping one inflow's series and discarding the other's."""
+        tc = pd.DataFrame([
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 0,
+             "Year": 2020, "E1_TC_ID": "x", "E1_TC_Value[%]": 0.4},
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 0,
+             "Year": 2025, "E1_TC_ID": "x", "E1_TC_Value[%]": 0.5},
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 3,
+             "Year": 2020, "E1_TC_ID": "y", "E1_TC_Value[%]": 0.9},
+            {"Process_ID": 1, "Flow_ID": "F_01_02", "Inflow_Process_ID": 3,
+             "Year": 2025, "E1_TC_ID": "y", "E1_TC_Value[%]": 0.8},
+        ])
+        result = model_to_yaml({**self.CFG, "2_3_dynamic_TCs": tc})
+
+        tcs = result["transfer_coefficients"]
+        assert len(tcs) == 2
+        series = {
+            t["inflow_id"]: [p["values"]["material"] for p in t["time_series"]]
+            for t in tcs
+        }
+        assert series == {"F_00_01": [0.4, 0.5], "F_03_01": [0.9, 0.8]}
+
+    def test_blank_inflow_column_yields_no_inflow_id(self):
+        """A sheet written before the column existed must import unchanged."""
+        tc = pd.DataFrame([
+            {"Process_ID": 1, "Flow_ID": "F_01_02",
+             "E1_TC_ID": "TC_E1_01_02", "E1_TC_Value[%]": 1.0},
+        ])
+        result = model_to_yaml({**self.CFG, "2_2_static_TCs": tc})
+
+        assert len(result["transfer_coefficients"]) == 1
+        assert "inflow_id" not in result["transfer_coefficients"][0]

@@ -592,7 +592,13 @@ def normalize_dynamic_tcs_by_process(
     tc_format = "new" if "E1_TC_ID" in static_tc_defs.columns else "old"
 
     # Group TCs by process and element
-    # Structure: {process_id: {element: [tc_names]}}
+    # Structure: {(process_id, via): {element: [tc_names]}}
+    #
+    # ``via`` is the source process of the inflow a coefficient applies to, or
+    # None for an ordinary aggregate TC. It is part of the key because the
+    # sum-to-1 invariant for an input-specific process holds **per inflow row**,
+    # not across the whole matrix — normalising the matrix would scale every
+    # coefficient by ~1/n_inflows and destroy mass silently.
     process_element_tcs = {}
 
     for _, row in static_tc_defs.iterrows():
@@ -601,6 +607,7 @@ def normalize_dynamic_tcs_by_process(
             continue
 
         process_id = int(process_id)
+        group_key = (process_id, tc_via(row))
 
         # Extract TC names for each element
         for elem_idx, element in enumerate(elements):
@@ -614,18 +621,18 @@ def normalize_dynamic_tcs_by_process(
                 tc_name = row[tc_id_col]
 
                 if tc_name in tc_params:
-                    if process_id not in process_element_tcs:
-                        process_element_tcs[process_id] = {}
-                    if element not in process_element_tcs[process_id]:
-                        process_element_tcs[process_id][element] = []
+                    if group_key not in process_element_tcs:
+                        process_element_tcs[group_key] = {}
+                    if element not in process_element_tcs[group_key]:
+                        process_element_tcs[group_key][element] = []
 
-                    if tc_name not in process_element_tcs[process_id][element]:
-                        process_element_tcs[process_id][element].append(tc_name)
+                    if tc_name not in process_element_tcs[group_key][element]:
+                        process_element_tcs[group_key][element].append(tc_name)
 
     # Normalize TCs for each process and element
     normalization_count = 0
 
-    for process_id, element_tcs in process_element_tcs.items():
+    for (process_id, _via), element_tcs in process_element_tcs.items():
         for element, tc_names in element_tcs.items():
             if len(tc_names) <= 1:
                 continue  # Single TC doesn't need normalization
@@ -770,8 +777,18 @@ def load_tc_parameters(all_excel_data, elements, time_vector, debug_mode=False):
                 )
             continue
 
-        # Only processes with Splitter, Transformer, or DSM logic can have TCs
-        if pd.notna(process_id) and process_logic in ["Splitter", "Transformer", "DSM", "DSM_Component"]:
+        # Only processes with Splitter, Transformer, or DSM logic can have TCs.
+        # NOTE: this is an allowlist — a logic missing from it has *all* of its
+        # TCs silently dropped (the warning below is debug-mode only). Keep it
+        # in step with systemdefiner.models.config_schema.TC_ELIGIBLE_LOGICS.
+        if pd.notna(process_id) and process_logic in [
+            "Splitter",
+            "Transformer",
+            "DSM",
+            "DSM_Component",
+            "Splitter_InputSpecific",
+            "Transformer_InputSpecific",
+        ]:
             if tc_config in ["Static", "Dynamic"]:
                 process_tc_types[int(process_id)] = tc_config
             else:
@@ -2670,6 +2687,71 @@ def load_flow_data_df_from_yaml(yaml_path: str):
     return df
 
 
+def tc_via(row):
+    """Read the optional ``Inflow_Process_ID`` cell of a TC sheet row.
+
+    Returns the source process ID of the inflow the coefficient applies to, or
+    None when the cell is blank or absent — the *aggregate* case, one
+    coefficient for the outflow applied to the process's summed inflow, which is
+    what every study written before input-specific logics contains.
+    """
+    if "Inflow_Process_ID" not in row:
+        return None
+    raw = row["Inflow_Process_ID"]
+    if pd.isna(raw) or (isinstance(raw, str) and not raw.strip()):
+        return None
+    try:
+        return int(float(raw))
+    except (TypeError, ValueError):
+        print(
+            f"⚠️ Warning: unparseable Inflow_Process_ID '{raw}' on flow "
+            f"'{row.get('Flow_ID')}' — treating the row as an aggregate TC."
+        )
+        return None
+
+
+def _tc_param_name(n: int, from_p: int, to_p: int, via=None) -> str:
+    """Build a TC parameter name.
+
+    ``TC_E{n}_{from:02d}_{to:02d}`` for an ordinary (aggregate) coefficient, and
+    ``TC_E{n}_{from:02d}_{to:02d}_via{via:02d}`` when the coefficient applies
+    only to the inflow arriving from process ``via``.
+
+    The ``via`` part is **appended** so every pre-existing name is byte-identical
+    — that is what keeps the golden references stable. Kept deliberately in step
+    with ``systemdefiner.tc_names``, which cannot import from the engine tree;
+    ``04_tests/test_tc_naming_parity.py`` pins the two together.
+
+    Note the name carries the source *process*, not the inflow flow ID, matching
+    the existing convention that TC names key on the process pair. Two parallel
+    inflow edges from the same process therefore share one name — the same
+    collision ``consistency.py`` already reports for parallel outflow edges.
+    """
+    base = f"TC_E{n}_{from_p:02d}_{to_p:02d}"
+    return base if via is None else f"{base}_via{via:02d}"
+
+
+def _resolve_tc_via(tc: dict, flow_map: dict, pid, fid: str, kind: str):
+    """Resolve a TC's ``inflow_id`` (a flow ID) to its source process ID.
+
+    Returns None for the ordinary aggregate case — a blank ``inflow_id`` — which
+    is what keeps every pre-existing study emitting byte-identical TC names.
+    A named-but-unknown inflow flow is reported and degraded to aggregate rather
+    than silently producing a ``via`` pointing nowhere.
+    """
+    inflow_id = (tc.get("inflow_id") or "").strip()
+    if not inflow_id:
+        return None
+    inflow = flow_map.get(inflow_id)
+    if inflow is None:
+        print(
+            f"⚠️ Warning: {kind} TC for P{pid} on flow '{fid}' names inflow "
+            f"'{inflow_id}', which does not exist — treated as an aggregate TC."
+        )
+        return None
+    return inflow.get("from_process", 0)
+
+
 def yaml_to_excel_dataframes(yaml_path: str) -> dict:
     """Convert a BioDYM web-app config YAML into Excel-format DataFrames.
 
@@ -2807,18 +2889,19 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
             continue
         from_p = fl.get("from_process", 0)
         to_p = fl.get("to_process", 0)
-        row = {"Process_ID": pid, "Flow_ID": fid}
+        via = _resolve_tc_via(tc, flow_map, pid, fid, "static")
+        row = {"Process_ID": pid, "Flow_ID": fid, "Inflow_Process_ID": via}
         for idx, elem in enumerate(elements):
             n = idx + 1
             # BioDYM convention: every element (incl. material, E1) → TC_E{n}_{from}_{to}
-            tc_id = f"TC_E{n}_{from_p:02d}_{to_p:02d}"
+            tc_id = _tc_param_name(n, from_p, to_p, via)
             val = values.get(elem)
             row[f"E{n}_TC_ID"] = tc_id if val is not None else None
             row[f"E{n}_TC_Value[%]"] = val
         static_rows.append(row)
     # Empty sheet must still carry the required columns so validate_input_data
     # passes (e.g. a model with only dynamic TCs).
-    _tc_cols = ["Process_ID", "Flow_ID"]
+    _tc_cols = ["Process_ID", "Flow_ID", "Inflow_Process_ID"]
     for _i in range(len(elements)):
         _tc_cols += [f"E{_i + 1}_TC_ID", f"E{_i + 1}_TC_Value[%]"]
     result["2_2_static_TCs"] = (
@@ -2841,20 +2924,26 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
             continue
         from_p = fl.get("from_process", 0)
         to_p = fl.get("to_process", 0)
+        via = _resolve_tc_via(tc, flow_map, pid, fid, "dynamic")
         for point in tc.get("time_series", []):
             year = point.get("year")
             values = point.get("values", {})
-            row = {"Process_ID": pid, "Flow_ID": fid, "Year": year}
+            row = {
+                "Process_ID": pid,
+                "Flow_ID": fid,
+                "Inflow_Process_ID": via,
+                "Year": year,
+            }
             for idx, elem in enumerate(elements):
                 n = idx + 1
                 # Same convention as 2_2_static_TCs above: every element,
                 # incl. material (E1), uses TC_E{n}_{from}_{to}.
-                tc_id = f"TC_E{n}_{from_p:02d}_{to_p:02d}"
+                tc_id = _tc_param_name(n, from_p, to_p, via)
                 val = values.get(elem)
                 row[f"E{n}_TC_ID"] = tc_id if val is not None else None
                 row[f"E{n}_TC_Value[%]"] = val
             dyn_rows.append(row)
-    _dyn_cols = ["Process_ID", "Flow_ID", "Year"]
+    _dyn_cols = ["Process_ID", "Flow_ID", "Inflow_Process_ID", "Year"]
     for _i in range(len(elements)):
         _dyn_cols += [f"E{_i + 1}_TC_ID", f"E{_i + 1}_TC_Value[%]"]
     result["2_3_dynamic_TCs"] = (

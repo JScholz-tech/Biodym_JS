@@ -27,6 +27,7 @@ class TestProcessLogicEnum:
         "Input", "Output", "Splitter", "Transformer",
         "DSM", "DSM_Component", "FOMP", "LFG", "BOM_Assembler",
         "Pass-through", "FlowCap", "Input_Substitution",
+        "Splitter_InputSpecific", "Transformer_InputSpecific",
     ]
 
     def test_all_expected_values_present(self):

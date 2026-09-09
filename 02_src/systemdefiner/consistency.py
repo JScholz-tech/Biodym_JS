@@ -28,7 +28,12 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
-from systemdefiner.models.config_schema import ProcessLogic, TCConfig
+from systemdefiner.models.config_schema import (
+    INPUT_SPECIFIC_LOGICS,
+    SPLITTERISH_LOGICS,
+    ProcessLogic,
+    TCConfig,
+)
 
 # Flow-ID convention: F_<from>_<to> with an optional _N duplicate-edge suffix.
 FLOW_ID_CONVENTION = re.compile(r"F_(\d+)_(\d+)(?:_(\d+))?")
@@ -336,26 +341,42 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"flow; it exports under P{fl.from_process}→P{fl.to_process} TC "
                 f"names and silently overrides that process's own TCs."
             )
-        key = (tc.process_id, tc.flow_id)
+        # An input-specific process carries one row per (inflow, outflow) pair,
+        # so the identity of a row includes the inflow it applies to.
+        key = (tc.process_id, tc.flow_id, tc.inflow_id)
         if key in tc_keys:
-            err(f"Duplicate TC entry for (P{tc.process_id}, {tc.flow_id}).")
+            label = f"P{tc.process_id}, {tc.flow_id}"
+            if tc.inflow_id:
+                label += f", inflow {tc.inflow_id}"
+            err(f"Duplicate TC entry for ({label}).")
         tc_keys.add(key)
         if tc.values or tc.time_series:
-            tc_pairs.setdefault((fl.from_process, fl.to_process), []).append(tc.flow_id)
-    for (fp, tp), fids in tc_pairs.items():
+            # The exported parameter name carries the inflow's *source process*,
+            # so that is what decides whether two rows collide on a name.
+            inflow = flow_by_id.get(tc.inflow_id) if tc.inflow_id else None
+            via = inflow.from_process if inflow is not None else None
+            tc_pairs.setdefault(
+                (fl.from_process, fl.to_process, via), []
+            ).append(tc.flow_id)
+    for (fp, tp, via), fids in tc_pairs.items():
         if len(fids) > 1:
+            suffix = f"_via{via:02d}" if via is not None else ""
+            via_note = f" for the inflow from P{via}" if via is not None else ""
             err(
-                f"TCs on {len(fids)} flows sharing the pair P{fp}→P{tp} "
-                f"({', '.join(fids)}) export identical TC_E*_{fp:02d}_{tp:02d} "
-                f"parameter names — the engine keeps only the first value."
+                f"TCs on {len(fids)} flows sharing the pair P{fp}→P{tp}"
+                f"{via_note} ({', '.join(fids)}) export identical "
+                f"TC_E*_{fp:02d}_{tp:02d}{suffix} parameter names — the engine "
+                f"keeps only the first value."
             )
 
     # ── Static TC sums (config-wide; the editor only validates its own save) ─
-    _splitterish = {ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component}
     for p in cfg.processes:
         if p.tc_config != TCConfig.static:
             continue
-        if p.logic not in _splitterish and p.logic != ProcessLogic.transformer:
+        if p.logic not in SPLITTERISH_LOGICS and p.logic not in (
+            ProcessLogic.transformer,
+            ProcessLogic.transformer_input_specific,
+        ):
             continue
         proc_tcs = [
             tc
@@ -364,13 +385,55 @@ def check_config_consistency(cfg) -> list[dict]:
         ]
         if not proc_tcs:
             continue  # "no TCs defined" is _model_health's warning
-        validate_elements = elements[:1] if p.logic in _splitterish else elements[1:]
-        for elem in validate_elements:
-            total = sum(tc.values.get(elem, 0.0) for tc in proc_tcs)
-            if abs(total - 1.0) > 1e-6:
+        validate_elements = (
+            elements[:1] if p.logic in SPLITTERISH_LOGICS else elements[1:]
+        )
+        # For an input-specific process the invariant holds per inflow row, not
+        # across the process: each inflow's coefficients must route all of that
+        # inflow. Summing the whole matrix would report ~n_inflows and, worse,
+        # a genuinely broken row could hide inside a matrix that happens to
+        # total 1.
+        rows: dict[str, list] = {}
+        for tc in proc_tcs:
+            rows.setdefault(tc.inflow_id, []).append(tc)
+        for inflow_id, row_tcs in sorted(rows.items()):
+            where = f" (inflow {inflow_id})" if inflow_id else ""
+            for elem in validate_elements:
+                total = sum(tc.values.get(elem, 0.0) for tc in row_tcs)
+                if abs(total - 1.0) > 1e-6:
+                    warn(
+                        f"P{p.id} {p.name}{where}: static TCs for '{elem}' sum to "
+                        f"{total:.4f} (must be 1.0) — the model will not conserve "
+                        f"mass."
+                    )
+
+    # ── Input-specific processes need a row for every inflow ─────────────────
+    for p in cfg.processes:
+        if p.logic not in INPUT_SPECIFIC_LOGICS:
+            continue
+        covered = {
+            tc.inflow_id
+            for tc in cfg.transfer_coefficients
+            if tc.process_id == p.id and tc.inflow_id
+        }
+        has_aggregate = any(
+            tc.process_id == p.id and not tc.inflow_id
+            for tc in cfg.transfer_coefficients
+        )
+        for fl in cfg.flows:
+            if fl.to_process != p.id or fl.id in covered:
+                continue
+            if has_aggregate:
                 warn(
-                    f"P{p.id} {p.name}: static TCs for '{elem}' sum to {total:.4f} "
-                    f"(must be 1.0) — the model will not conserve mass."
+                    f"P{p.id} {p.name}: inflow '{fl.id}' has no transfer "
+                    f"coefficients of its own, so it falls back to this "
+                    f"process's aggregate TCs."
+                )
+            else:
+                err(
+                    f"P{p.id} {p.name}: inflow '{fl.id}' has no transfer "
+                    f"coefficients and there is no aggregate TC to fall back "
+                    f"on — everything arriving through it is lost."
                 )
 
     # ── Element keys must exist in the element list ──────────────────────────
@@ -443,10 +506,34 @@ def check_config_consistency(cfg) -> list[dict]:
     from systemdefiner.scenario_params import _build_scenario_params
 
     known_params = {p["name"] for p in _build_scenario_params(cfg)}
+
+    def _unresolvable(nm):
+        """True when a parameter name matches nothing the engine will accept.
+
+        Input-specific TC names (``..._via{pid}``) are not yet emitted by
+        _build_scenario_params, so they would all be reported as dangling. They
+        are not silently ignored either — the solver refuses them outright (see
+        engine/solver._reject_input_specific_tc_updates) — so a separate,
+        accurate error covers them below.
+        """
+        return nm not in known_params and "_via" not in nm
+
+    def _input_specific_tc(nm):
+        return nm.startswith("TC_") and "_via" in nm
+
     for sc in cfg.scenarios:
         for i, mod in enumerate(sc.modifications, 1):
             nm = (mod.parameter_name or "").strip()
-            if nm and nm not in known_params:
+            if not nm:
+                continue
+            if _input_specific_tc(nm):
+                err(
+                    f"Scenario '{sc.name}' modification {i}: '{nm}' is an "
+                    f"input-specific transfer coefficient. Perturbing these is "
+                    f"not supported yet — the solver will refuse to run rather "
+                    f"than renormalise the inflow matrix incorrectly."
+                )
+            elif _unresolvable(nm):
                 err(
                     f"Scenario '{sc.name}' modification {i}: parameter '{nm}' does "
                     f"not match any flow/TC/DSM/FOMP/FlowCap/IS parameter of the "
@@ -455,7 +542,15 @@ def check_config_consistency(cfg) -> list[dict]:
                 )
     for mp in cfg.mc_parameters:
         nm = (mp.parameter_id or "").strip()
-        if nm and nm not in known_params:
+        if not nm:
+            continue
+        if _input_specific_tc(nm):
+            err(
+                f"MC parameter '{nm}' is an input-specific transfer coefficient. "
+                f"Sampling these is not supported yet — the solver will refuse to "
+                f"run rather than renormalise the inflow matrix incorrectly."
+            )
+        elif _unresolvable(nm):
             err(
                 f"MC parameter '{nm}' does not match any flow/TC/DSM/FOMP/FlowCap "
                 f"parameter of the current model — it is silently ignored "

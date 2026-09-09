@@ -20,6 +20,7 @@ from systemdefiner.forms import (
     _parse_lfg,
 )
 from systemdefiner.models.config_schema import (
+    INPUT_SPECIFIC_LOGICS,
     Process,
     ProcessLogic,
     StockConfig,
@@ -27,6 +28,18 @@ from systemdefiner.models.config_schema import (
 )
 
 router = APIRouter()
+
+#: Logics offerable in the process dropdown.
+#:
+#: The input-specific logics are withheld until the TC editor can render an
+#: inflow x outflow matrix: selecting one today would give a process whose TC
+#: page shows a single aggregate column, so the per-inflow rows the engine needs
+#: could not be entered and the process would silently route nothing. They are
+#: authored in config.yaml in the meantime, and a study that already uses one
+#: keeps working — this list only governs what the form offers.
+_SELECTABLE_LOGICS = [
+    logic for logic in ProcessLogic if logic not in INPUT_SPECIFIC_LOGICS
+]
 
 
 @router.get("/{name}/processes")
@@ -39,7 +52,7 @@ async def processes_list(request: Request, name: str):
         "processes.html",
         _ctx(
             cfg=cfg,
-            logic_options=list(ProcessLogic),
+            logic_options=_SELECTABLE_LOGICS,
             stock_options=list(StockConfig),
             tc_options=list(TCConfig),
             has_id_gap=has_id_gap,
@@ -103,7 +116,7 @@ async def process_edit_form(request: Request, name: str, pid: int):
         _ctx(
             cfg=cfg,
             process=process,
-            logic_options=list(ProcessLogic),
+            logic_options=_SELECTABLE_LOGICS,
             stock_options=list(StockConfig),
             tc_options=list(TCConfig),
             input_substitution_residual_flow=input_substitution_residual_flow(cfg, process),

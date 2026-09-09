@@ -4,7 +4,11 @@ Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
-from systemdefiner.models.config_schema import ProcessLogic
+from systemdefiner.models.config_schema import (
+    INPUT_SPECIFIC_LOGICS,
+    TC_ELIGIBLE_LOGICS,
+    ProcessLogic,
+)
 
 _SCENARIO_OPERATIONS = ["replace", "multiply", "add"]
 _SCENARIO_PARAM_TYPES = ["", "Flow", "TC", "DSM", "FOMP", "IS"]
@@ -49,7 +53,11 @@ def _build_scenario_params(cfg) -> list[dict]:
     # TC is stored (e.g. Transformer with tc_config=Dynamic and empty 2_3 sheet).
     # BioDYM naming (matches the Excel template): every element uses
     # TC_E{n}_{from:02d}_{to:02d}, with E1 = material, E2 = WC, …
-    _tc_eligible = {ProcessLogic.splitter, ProcessLogic.transformer, ProcessLogic.dsm, ProcessLogic.dsm_component}
+    # Input-specific logics are excluded: their names carry a _via{pid} suffix
+    # and perturbing them is refused by the solver, because the renormalisation
+    # would rescale the whole inflow x outflow matrix instead of one inflow's
+    # row. consistency.py reports any scenario/MC row naming one of them.
+    _tc_eligible = TC_ELIGIBLE_LOGICS - INPUT_SPECIFIC_LOGICS
     # Build TC lookup: (process_id, flow_id) → first matching TC (for current values)
     _tc_lookup: dict[tuple, object] = {}
     for _tc in cfg.transfer_coefficients:

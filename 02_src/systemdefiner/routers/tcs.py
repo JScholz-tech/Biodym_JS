@@ -10,6 +10,8 @@ from fastapi.responses import RedirectResponse
 from systemdefiner import storage
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
+    INPUT_SPECIFIC_LOGICS,
+    TC_ELIGIBLE_LOGICS,
     DynamicTCPoint,
     ProcessLogic,
     TCConfig,
@@ -20,12 +22,21 @@ from systemdefiner.routers.elements import _rules_to_paths
 router = APIRouter()
 
 
+#: Processes this editor can actually edit.
+#:
+#: The input-specific logics use TCs, but as an inflow x outflow matrix that this
+#: editor cannot render — it lays out one column per outflow and nothing else. It
+#: therefore excludes them deliberately: showing the page would let a save
+#: collapse the matrix to a single aggregate row and destroy the per-inflow data.
+#: They are authored in config.yaml until the matrix editor exists, at which
+#: point this becomes plain TC_ELIGIBLE_LOGICS.
+_EDITABLE_TC_LOGICS = TC_ELIGIBLE_LOGICS - INPUT_SPECIFIC_LOGICS
+
+
 @router.get("/{name}/tcs")
 async def tcs_overview(request: Request, name: str):
     cfg = storage.load_case_study(name)
-    # Only Splitter, Transformer, and DSM processes use TCs in the engine
-    _tc_eligible = {ProcessLogic.splitter, ProcessLogic.transformer, ProcessLogic.dsm, ProcessLogic.dsm_component}
-    tc_processes = [p for p in cfg.processes if p.logic in _tc_eligible]
+    tc_processes = [p for p in cfg.processes if p.logic in _EDITABLE_TC_LOGICS]
     return templates.TemplateResponse(
         request, "tcs.html", _ctx(cfg=cfg, tc_processes=tc_processes)
     )

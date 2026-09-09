@@ -942,6 +942,8 @@ _KNOWN_PROCESS_LOGICS = (
     "BOM_Assembler",
     "FlowCap",
     "Input_Substitution",
+    "Splitter_InputSpecific",
+    "Transformer_InputSpecific",
 )
 _LOGIC_LOOKUP = {logic.lower(): logic for logic in _KNOWN_PROCESS_LOGICS}
 
@@ -968,6 +970,60 @@ def _normalize_process_logic_map(process_logic_map):
     return normalized
 
 
+#: Reading the optional ``Inflow_Process_ID`` cell is defined once, in
+#: data_loader, because both the loader and this module parse the same sheets.
+_tc_via = data_loader.tc_via
+
+
+def tc_row(flow_tc_map, flow_id, via=None):
+    """Look up one TC row: aggregate when ``via`` is None, else input-specific.
+
+    The single accessor for ``flow_tc_map``'s heterogeneous keys — see
+    ``_create_flow_and_process_maps``.
+    """
+    key = flow_id if via is None else (flow_id, via)
+    return flow_tc_map.get(key)
+
+
+def via_index(flow_tc_map):
+    """Invert the tuple keys of ``flow_tc_map`` to ``{flow_id: {via: row}}``.
+
+    Built once per solver pass rather than scanning the map per flow.
+    """
+    index = {}
+    for key, tc_ids in flow_tc_map.items():
+        if isinstance(key, tuple):
+            flow_id, via = key
+            index.setdefault(flow_id, {})[via] = tc_ids
+    return index
+
+
+def _merge_tc_row(flow_tc_map, key, tc_ids, debug_mode=False):
+    """Merge one sheet row's TC IDs into the map, warning on a real conflict.
+
+    Historically this was a bare overwrite, so a second static row for the same
+    Flow_ID silently replaced the first. Input-specific TCs put several rows per
+    flow into the sheet legitimately (one per inflow), which makes a genuine
+    duplicate much easier to author by accident — so it is now reported.
+    """
+    existing = flow_tc_map.get(key)
+    if existing is None:
+        flow_tc_map[key] = dict(tc_ids)
+        return
+    clashes = [
+        element
+        for element, name in tc_ids.items()
+        if element in existing and existing[element] != name
+    ]
+    if clashes:
+        label = key if isinstance(key, str) else f"{key[0]} (via P{key[1]})"
+        print(
+            f"[WARNING] Duplicate TC definition for {label}: "
+            f"{', '.join(clashes)} redefined — keeping the later value."
+        )
+    existing.update(tc_ids)
+
+
 def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
     """Creates lookup maps for process logic and flow-to-TC mappings.
 
@@ -986,6 +1042,21 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
         A tuple containing:
         - flow_tc_map (dict): Maps Flow_IDs to their corresponding TC_IDs.
         - process_logic_map (dict): Maps Process_IDs to their Process_Logic.
+
+    Notes
+    -----
+    ``flow_tc_map`` has **heterogeneous keys**:
+
+    - ``flow_tc_map[flow_id]`` -> ``{element: tc_name}`` — the aggregate TC,
+      exactly as before.
+    - ``flow_tc_map[(flow_id, via_process_id)]`` -> ``{element: tc_name}`` — an
+      input-specific TC, applying only to the inflow arriving from ``via``.
+
+    A ``str`` key can never collide with a ``tuple`` key, so every existing
+    consumer doing ``flow_tc_map.get(flow.Name)`` keeps seeing precisely what it
+    saw before. Use ``tc_row()`` and ``via_index()`` rather than indexing
+    directly, and remember that iterating the map yields both kinds of key (see
+    ``reporting/parameter_export._reverse_flow_tc_map``).
     """
     process_definitions = all_excel_data.get("2_1_Definition_Processes")
     process_logic_map = {}
@@ -1019,6 +1090,7 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
         )
         for _, row in static_tc_definitions_filtered.iterrows():
             flow_id = row["Flow_ID"]
+            via = _tc_via(row)
             tc_ids = {}
             for elem_idx, element in enumerate(mfa_system.Elements):
                 # Build column name based on format
@@ -1030,7 +1102,8 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
 
                 if tc_id_col in row and pd.notna(row[tc_id_col]):
                     tc_ids[element] = row[tc_id_col]
-            flow_tc_map[flow_id] = tc_ids
+            key = flow_id if via is None else (flow_id, via)
+            _merge_tc_row(flow_tc_map, key, tc_ids, debug_mode)
 
     dynamic_tc_definitions = all_excel_data.get("2_3_dynamic_TCs")
     if dynamic_tc_definitions is not None:
@@ -1048,9 +1121,11 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
         )
         for _, row in dynamic_tc_definitions_filtered.iterrows():
             flow_id = row["Flow_ID"]
-            if flow_id not in flow_tc_map:
-                flow_tc_map[flow_id] = {}
-            tc_ids = flow_tc_map[flow_id]
+            via = _tc_via(row)
+            key = flow_id if via is None else (flow_id, via)
+            if key not in flow_tc_map:
+                flow_tc_map[key] = {}
+            tc_ids = flow_tc_map[key]
             for elem_idx, element in enumerate(mfa_system.Elements):
                 # Build column name based on format
                 if dynamic_tc_format == "new":
@@ -1060,11 +1135,16 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
                     tc_id_col = f"TC_{element}_ID"
 
                 if tc_id_col in row and pd.notna(row[tc_id_col]):
+                    # A dynamic TC deliberately supersedes a static one for the
+                    # same (flow, via, element) — no duplicate warning here.
                     tc_ids[element] = row[tc_id_col]
-            flow_tc_map[flow_id] = tc_ids
+            flow_tc_map[key] = tc_ids
 
     if debug_mode:
-        print(f"  -> Created TC mapping for {len(flow_tc_map)} flows")
+        n_flows = sum(1 for k in flow_tc_map if isinstance(k, str))
+        n_via = len(flow_tc_map) - n_flows
+        suffix = f" (+{n_via} input-specific rows)" if n_via else ""
+        print(f"  -> Created TC mapping for {n_flows} flows{suffix}")
     return flow_tc_map, process_logic_map
 
 

@@ -1,0 +1,347 @@
+# -*- coding: utf-8 -*-
+"""Tests for the input-specific transfer-coefficient process logics.
+
+``Splitter_InputSpecific`` and ``Transformer_InputSpecific`` compute
+
+    outflow_o = SUM over inflows i of ( inflow_i * TC[i][o] )
+
+with each inflow's coefficients summing to 1, instead of applying one
+coefficient per outflow to the summed inflow. The tests below pin three things:
+
+1. the new logics are a strict *generalisation* -- given identical rows per
+   inflow they reproduce the old behaviour (the equivalence tests);
+2. they actually route by origin when the rows differ (the behaviour tests);
+3. the failure modes stay loud (missing rows warn, MC/scenario use is refused).
+
+Fixtures live in ``01_data/01_input/case_studies/T02b…``/``T02c…``/``T02d…``/
+``T02e…``/``T03b…``. They are named ``T0Nx_`` rather than ``T0N_`` so the golden
+regression glob (``T[0-9][0-9]_*``) does not pick them up -- they are equivalence
+fixtures, not tutorials, and carry no ``.npz`` reference.
+"""
+
+import os
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "02_src"))
+
+import golden_utils  # noqa: E402
+
+CASE_STUDIES = os.path.join(
+    os.path.dirname(__file__), "..", "01_data", "01_input", "case_studies"
+)
+
+
+def _config(name):
+    return os.path.join(CASE_STUDIES, name, "config.yaml")
+
+
+def _solve(name):
+    """Solve one case study and return {flow/stock key: ndarray}."""
+    mfa_system, _dsm_details, _solver_info = golden_utils.run_case_study_yaml(
+        _config(name)
+    )
+    return golden_utils.collect_result_arrays(mfa_system)
+
+
+def _flow(arrays, flow_id):
+    return arrays[f"flow/{flow_id}"]
+
+
+# ── Equivalence: the new logics must not move an existing model ───────────────
+
+
+def test_single_inflow_is_bit_identical_to_aggregate():
+    """One inflow => the input-specific path is the aggregate path, exactly.
+
+    Bit-exact, not merely close. With a single inflow the contribution list has
+    one entry and is used as the accumulator directly, so the arithmetic is the
+    same expression tree the plain Splitter evaluates. If this test degrades to
+    "almost equal", someone has changed the kernel -- most likely by
+    simplifying ``out_mat * (elem/mat)`` to ``elem * tc``, which is
+    algebraically equal but not equal in floating point.
+    """
+    aggregate = _solve("T02_Splitting_a_flow")
+    specific = _solve("T02b_Splitter_InputSpecific_SingleInflow")
+
+    assert set(aggregate) == set(specific)
+    for key, expected in aggregate.items():
+        np.testing.assert_array_equal(
+            specific[key], expected, err_msg=f"{key} diverged"
+        )
+
+
+def test_multi_inflow_degenerate_matches_aggregate():
+    """Identical rows across two inflows reproduce the aggregate result.
+
+    Close, but deliberately *not* bit-exact: the aggregate Splitter computes
+    ``(sum_i mat_i * tc) * (sum_i elem_i / sum_i mat_i)`` while the
+    input-specific one computes ``sum_i (mat_i * tc * elem_i / mat_i)``. The two
+    differ in the last bits once the inflows have different compositions, which
+    these fixtures deliberately do.
+    """
+    aggregate = _solve("T02d_Splitter_MultiInflow_Aggregate")
+    specific = _solve("T02c_Splitter_InputSpecific_MultiInflow")
+
+    assert set(aggregate) == set(specific)
+    for key, expected in aggregate.items():
+        np.testing.assert_allclose(
+            specific[key], expected, rtol=1e-12, atol=0,
+            err_msg=f"{key} diverged beyond floating-point tolerance",
+        )
+
+
+# ── Behaviour: routing by origin ─────────────────────────────────────────────
+
+
+def test_routing_differs_by_origin():
+    """Each inflow is routed by its own row, and mass is conserved.
+
+    Inflow A is 100 Mg split 0.3/0.7; inflow B is 60 Mg split 0.8/0.2, so
+
+        to Sink A = 100*0.3 + 60*0.8 = 78
+        to Sink B = 100*0.7 + 60*0.2 = 82
+
+    A plain Splitter cannot produce this pair for any single coefficient: it
+    would need 78/160 = 0.4875 and 82/160 = 0.5125 of the blended 160 Mg, which
+    is a different model, not the same one written differently.
+    """
+    arrays = _solve("T02e_Splitter_InputSpecific_Routing")
+    mat = 0  # material is element index 0
+
+    to_sink_a = _flow(arrays, "F_01_02")[:, mat]
+    to_sink_b = _flow(arrays, "F_01_03")[:, mat]
+
+    np.testing.assert_allclose(to_sink_a, 78.0, rtol=1e-12)
+    np.testing.assert_allclose(to_sink_b, 82.0, rtol=1e-12)
+
+    inflow_total = (
+        _flow(arrays, "F_00_01")[:, mat] + _flow(arrays, "F_04_01")[:, mat]
+    )
+    np.testing.assert_allclose(to_sink_a + to_sink_b, inflow_total, rtol=1e-12)
+
+
+def test_composition_follows_its_own_inflow():
+    """An outflow's composition reflects the inflows weighted by their own rows.
+
+    This is the part a plain Splitter gets wrong when inflows differ: it blends
+    all inflows into one composition first. Inflow A is 50% water, inflow B is
+    10% water, and Sink A draws 30 Mg from A and 48 Mg from B, so its water is
+    30*0.5 + 48*0.1 = 19.8 Mg -- not 78 * (the blended 35% water) = 27.3.
+    """
+    arrays = _solve("T02e_Splitter_InputSpecific_Routing")
+    wc = 1  # elements are [material, WC, DM, TC]
+
+    np.testing.assert_allclose(_flow(arrays, "F_01_02")[:, wc], 19.8, rtol=1e-12)
+
+
+def test_transformer_derives_material_and_exhaustive_parents():
+    """Per-element coefficients, then one hierarchy pass over the summed result.
+
+    Feed A is 100 Mg at 30% water, feed B is 50 Mg at 60% water. A is fully
+    dried, B half-dried, so vapour carries 30*1.0 + 30*0.5 = 45 Mg of water and
+    the product keeps the remaining 15 Mg plus all 90 Mg of dry matter.
+
+    Also asserts the invariants the hierarchy pass exists to maintain, which is
+    what makes running it once *after* summing the per-inflow contributions
+    correct rather than approximate.
+    """
+    arrays = _solve("T03b_Transformer_InputSpecific")
+    mat, wc, dm, tc = 0, 1, 2, 3
+
+    vapour = _flow(arrays, "F_01_02")
+    product = _flow(arrays, "F_01_03")
+
+    np.testing.assert_allclose(vapour[:, wc], 45.0, rtol=1e-12)
+    np.testing.assert_allclose(product[:, wc], 15.0, rtol=1e-12)
+    np.testing.assert_allclose(product[:, dm], 90.0, rtol=1e-12)
+    np.testing.assert_allclose(vapour[:, dm], 0.0, atol=1e-12)
+
+    for name, out in (("vapour", vapour), ("product", product)):
+        # material = WC + DM (the top-level elements)
+        np.testing.assert_allclose(
+            out[:, mat], out[:, wc] + out[:, dm], rtol=1e-12,
+            err_msg=f"{name}: material is not the sum of its top-level children",
+        )
+        # TC is a child of DM and must not exceed it
+        assert np.all(out[:, tc] <= out[:, dm] + 1e-9), (
+            f"{name}: carbon exceeds the dry matter containing it"
+        )
+
+
+# ── Failure modes stay loud ──────────────────────────────────────────────────
+
+
+def test_missing_inflow_row_warns(tmp_path):
+    """An inflow with no row of its own (and no aggregate fallback) is reported.
+
+    Silence here would mean mass entering the process and never leaving it.
+    ``enhanced_input_validation`` cannot catch it: it only checks that *some*
+    inflow is non-zero.
+    """
+    import shutil
+
+    import yaml
+
+    src = os.path.join(CASE_STUDIES, "T02e_Splitter_InputSpecific_Routing")
+    dst = tmp_path / "broken"
+    shutil.copytree(src, dst)
+
+    cfg_path = dst / "config.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    # Drop every row belonging to inflow B, leaving it unrouted.
+    cfg["transfer_coefficients"] = [
+        tc for tc in cfg["transfer_coefficients"] if tc.get("inflow_id") != "F_04_01"
+    ]
+    cfg_path.write_text(yaml.dump(cfg, sort_keys=False), encoding="utf-8")
+
+    with pytest.warns(UserWarning, match=r"no transfer coefficients for the inflow"):
+        golden_utils.run_case_study_yaml(str(cfg_path))
+
+
+def test_scenario_or_mc_perturbation_is_refused():
+    """Sampling an input-specific TC must raise, not silently mis-normalise.
+
+    ``normalize_tc_updates`` groups a process's TC draws by
+    (element, process, year window) and rescales the group to sum to 1. For an
+    input-specific process that group is the whole inflow x outflow matrix
+    rather than one inflow's row, so every coefficient would be scaled by about
+    1/n_inflows -- believable numbers, broken mass balance, no warning. Until
+    the grouping learns about inflows, the solver refuses.
+    """
+    from engine import solver
+
+    with pytest.raises(RuntimeError, match="not supported yet"):
+        solver._reject_input_specific_tc_updates({"TC_E1_01_02_via00": 0.5})
+
+    # Ordinary aggregate names must still pass straight through.
+    solver._reject_input_specific_tc_updates({"TC_E1_01_02": 0.5})
+
+
+# ── Plumbing ─────────────────────────────────────────────────────────────────
+
+
+def test_flow_tc_map_keeps_aggregate_lookups_intact():
+    """Tuple keys must not disturb ``flow_tc_map.get(flow_id)``.
+
+    Every existing consumer (solver, dsm_model) looks a flow up by name. A
+    ``str`` key cannot collide with a ``(str, int)`` key, which is the whole
+    reason the input-specific rows were added to the same dict rather than
+    threaded through as a second map.
+    """
+    parts = golden_utils.build_case_study_yaml(
+        _config("T02e_Splitter_InputSpecific_Routing")
+    )
+    flow_tc_map = parts["flow_tc_map"]
+
+    via_keys = [k for k in flow_tc_map if isinstance(k, tuple)]
+    assert via_keys, "expected input-specific rows to be keyed by (flow, via)"
+
+    # P1's outflows are input-specific only, so they have no aggregate entry...
+    assert flow_tc_map.get("F_01_02") is None
+    # ...while the per-inflow rows resolve, and name distinct parameters.
+    row_a = flow_tc_map[("F_01_02", 0)]
+    row_b = flow_tc_map[("F_01_02", 4)]
+    assert row_a["material"] != row_b["material"]
+    assert row_a["material"].endswith("_via00")
+    assert row_b["material"].endswith("_via04")
+
+
+def test_parameter_export_handles_mixed_keys():
+    """The one place that *iterates* flow_tc_map must survive tuple keys."""
+    from reporting import parameter_export
+
+    reverse = parameter_export._reverse_flow_tc_map(
+        {
+            "F_01_02": {"material": "TC_E1_01_02"},
+            ("F_01_02", 4): {"material": "TC_E1_01_02_via04"},
+        }
+    )
+    assert reverse["TC_E1_01_02"] == ("F_01_02", "material", None)
+    assert reverse["TC_E1_01_02_via04"] == ("F_01_02", "material", 4)
+
+
+# ── Consistency checker ──────────────────────────────────────────────────────
+
+
+def _load(name):
+    from systemdefiner import storage
+
+    return storage.load_case_study(name)
+
+
+def _check(cfg):
+    from systemdefiner.consistency import check_config_consistency
+
+    return check_config_consistency(cfg)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "T02_Splitting_a_flow",
+        "T02b_Splitter_InputSpecific_SingleInflow",
+        "T02c_Splitter_InputSpecific_MultiInflow",
+        "T02d_Splitter_MultiInflow_Aggregate",
+        "T02e_Splitter_InputSpecific_Routing",
+        "T03_Transforming_a_Flow",
+        "T03b_Transformer_InputSpecific",
+    ],
+)
+def test_fixtures_are_consistent(name):
+    """Every fixture must pass the checker cleanly.
+
+    Guards the false-positive direction specifically: the duplicate-TC check
+    keys on (process, flow), which an input-specific process legitimately
+    repeats once per inflow, and the sum-to-1 check totals a process's rows,
+    which for a matrix is n_inflows rather than 1. Both would turn a valid model
+    red in the editor.
+    """
+    assert _check(_load(name)) == []
+
+
+def test_row_that_does_not_sum_to_one_is_reported_even_if_the_matrix_does():
+    """The invariant is per inflow row, so a compensating pair must not hide.
+
+    Rows of 0.5/0.5 and 0.1/0.9 both sum to 1 and are fine; rows of 0.5/0.4 and
+    0.6/0.5 are each broken while the matrix still totals 2.0 — i.e. exactly
+    what a process-wide check would wave through after dividing by the inflow
+    count.
+    """
+    cfg = _load("T02e_Splitter_InputSpecific_Routing")
+    by_key = {(tc.flow_id, tc.inflow_id): tc for tc in cfg.transfer_coefficients}
+    by_key[("F_01_02", "F_00_01")].values["material"] = 0.5
+    by_key[("F_01_03", "F_00_01")].values["material"] = 0.4  # row sums to 0.9
+    by_key[("F_01_02", "F_04_01")].values["material"] = 0.6
+    by_key[("F_01_03", "F_04_01")].values["material"] = 0.5  # row sums to 1.1
+
+    messages = [i["message"] for i in _check(cfg)]
+    assert any("0.9000" in m and "F_00_01" in m for m in messages), messages
+    assert any("1.1000" in m and "F_04_01" in m for m in messages), messages
+
+
+def test_uncovered_inflow_is_reported():
+    """An inflow with no row and no aggregate fallback is an error, not a warning."""
+    cfg = _load("T02e_Splitter_InputSpecific_Routing")
+    cfg.transfer_coefficients = [
+        tc for tc in cfg.transfer_coefficients if tc.inflow_id != "F_04_01"
+    ]
+
+    issues = _check(cfg)
+    assert any(
+        i["level"] == "error" and "F_04_01" in i["message"] and "lost" in i["message"]
+        for i in issues
+    ), issues
+
+
+def test_true_duplicate_row_is_still_caught():
+    """Widening the key must not stop it catching a genuine duplicate."""
+    cfg = _load("T02e_Splitter_InputSpecific_Routing")
+    cfg.transfer_coefficients.append(
+        cfg.transfer_coefficients[0].model_copy(deep=True)
+    )
+
+    messages = [i["message"] for i in _check(cfg)]
+    assert any("Duplicate TC entry" in m for m in messages), messages

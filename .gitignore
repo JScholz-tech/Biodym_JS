@@ -142,6 +142,21 @@ tools/
 # the T[0-9][0-9]_* pattern so the golden regression suite does not pin it.
 !01_data/01_input/case_studies/T05b_Multiwindow_TC_MC/
 !01_data/01_input/case_studies/T05b_Multiwindow_TC_MC/**
+# Input-specific TC equivalence fixtures: same reasoning as T05b — tracked, but
+# named so the T[0-9][0-9]_* golden glob skips them. They exist to be compared
+# against each other by 04_tests/test_input_specific_tcs.py, not pinned to a
+# .npz of their own. T02c/T02d and T02/T02b are matched pairs; deleting one half
+# silently reduces the equivalence tests to nothing.
+!01_data/01_input/case_studies/T02b_Splitter_InputSpecific_SingleInflow/
+!01_data/01_input/case_studies/T02b_Splitter_InputSpecific_SingleInflow/**
+!01_data/01_input/case_studies/T02c_Splitter_InputSpecific_MultiInflow/
+!01_data/01_input/case_studies/T02c_Splitter_InputSpecific_MultiInflow/**
+!01_data/01_input/case_studies/T02d_Splitter_MultiInflow_Aggregate/
+!01_data/01_input/case_studies/T02d_Splitter_MultiInflow_Aggregate/**
+!01_data/01_input/case_studies/T02e_Splitter_InputSpecific_Routing/
+!01_data/01_input/case_studies/T02e_Splitter_InputSpecific_Routing/**
+!01_data/01_input/case_studies/T03b_Transformer_InputSpecific/
+!01_data/01_input/case_studies/T03b_Transformer_InputSpecific/**
 # T18: untracked (kept locally) as of v1.4.1. Its config gives Cu no sink at
 # Recycling (F_03_00 Cu 1.0 > DM 0.5), so Cu accumulates past the DM containing
 # it and the solve does not converge. That was masked until c956c0a, which
