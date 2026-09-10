@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
+from systemdefiner import tc_names
 from systemdefiner.models.config_schema import (
     INPUT_SPECIFIC_LOGICS,
     SPLITTERISH_LOGICS,
@@ -38,12 +39,12 @@ from systemdefiner.models.config_schema import (
 # Flow-ID convention: F_<from>_<to> with an optional _N duplicate-edge suffix.
 FLOW_ID_CONVENTION = re.compile(r"F_(\d+)_(\d+)(?:_(\d+))?")
 
-# TC parameter-name convention, mirroring yaml_to_excel_dataframes (see
-# data_loader.py 2_2_static_TCs) and scenario_params._build_scenario_params:
-# TC_E{n}_{from:02d}_{to:02d}, where n is the 1-based index into
-# cfg.model.elements. Note the name keys on the *process pair*, not the flow —
-# two flows sharing a pair collide, which the duplicate-TC-name check reports.
-TC_NAME_CONVENTION = re.compile(r"^TC_E(\d+)_(\d+)_(\d+)$")
+# The TC parameter-name convention lives in tc_names. Re-exported under the old
+# name so existing importers keep working, but note it now also matches the
+# input-specific form TC_E{n}_{from}_{to}_via{pid} -- the previous pattern was
+# anchored without the optional suffix, so every rule built on it went silently
+# quiet for those names rather than reporting them.
+TC_NAME_CONVENTION = tc_names.TC_NAME
 
 # Scenario/MC year windows are INCLUSIVE at both bounds, and ``None`` means
 # open-ended. See system_setup._get_time_indices_for_year_range.
@@ -679,9 +680,12 @@ def check_config_consistency(cfg) -> list[dict]:
             if not m:
                 continue
             n_elem, from_p = int(m.group(1)), int(m.group(2))
-            groups.setdefault((from_p, n_elem), []).append((i, nm, mod))
+            # `via` joins the key: for an input-specific process the set that
+            # must sum to 1 is one inflow's row, not the whole matrix.
+            via = m.group(4)
+            groups.setdefault((from_p, n_elem, via), []).append((i, nm, mod))
 
-        for (from_p, n_elem), mods in groups.items():
+        for (from_p, n_elem, via), mods in groups.items():
             proc = _proc_by_id.get(from_p)
             if proc is None:
                 continue
