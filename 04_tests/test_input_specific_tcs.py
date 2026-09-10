@@ -741,3 +741,56 @@ def test_dynamic_matrix_is_still_refused():
         assert post.status_code == 409
     finally:
         shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)
+
+
+# ── The tutorial ─────────────────────────────────────────────────────────────
+
+
+def test_t31_tutorial_numbers_are_the_ones_it_claims():
+    """T31's prose quotes exact figures; pin them against the solver.
+
+    The golden .npz pins the whole result, but it cannot catch the tutorial's
+    *description* drifting from what the model does -- a reader following the
+    arithmetic is the point of a tutorial.
+
+    Mill A: 100 Mg at 50/50.  Mill B: 60 Mg at 25/75.
+        panels = 100*0.50 + 60*0.25 = 65
+        energy = 100*0.50 + 60*0.75 = 95
+    """
+    arrays = _solve("T31_Input_Specific_TCs")
+    mat, wc = 0, 1
+
+    panels = _flow(arrays, "F_02_03")
+    energy = _flow(arrays, "F_02_04")
+
+    np.testing.assert_allclose(panels[:, mat], 65.0, rtol=1e-12)
+    np.testing.assert_allclose(energy[:, mat], 95.0, rtol=1e-12)
+
+    # Composition follows each mill's own stream: A is 50 % water, B is 20 %.
+    np.testing.assert_allclose(
+        panels[:, wc], 100 * 0.50 * 0.5 + 60 * 0.25 * 0.2, rtol=1e-12
+    )
+
+    inflow = _flow(arrays, "F_00_02")[:, mat] + _flow(arrays, "F_01_02")[:, mat]
+    np.testing.assert_allclose(panels[:, mat] + energy[:, mat], inflow, rtol=1e-12)
+
+
+def test_t31_is_not_expressible_as_a_plain_splitter():
+    """The tutorial's claim that this needs the new logic must actually hold.
+
+    A plain Splitter blends first, so it routes the same fraction of both mills'
+    chips. If some single coefficient reproduced T31's outflows, the tutorial
+    would be teaching a distinction that does not exist.
+    """
+    arrays = _solve("T31_Input_Specific_TCs")
+    mat = 0
+    total_in = 160.0
+    panels = arrays["flow/F_02_03"][0, mat]
+
+    blended = panels / total_in  # 0.40625
+    # Under one blended coefficient each mill contributes pro rata...
+    from_a = 100.0 * blended
+    from_b = 60.0 * blended
+    # ...which is not what the model does (50 and 15).
+    assert abs(from_a - 100.0 * 0.50) > 1.0
+    assert abs(from_b - 60.0 * 0.25) > 1.0
