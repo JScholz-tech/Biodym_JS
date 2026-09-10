@@ -37,8 +37,14 @@ _EDITABLE_TC_LOGICS = TC_ELIGIBLE_LOGICS - INPUT_SPECIFIC_LOGICS
 async def tcs_overview(request: Request, name: str):
     cfg = storage.load_case_study(name)
     tc_processes = [p for p in cfg.processes if p.logic in _EDITABLE_TC_LOGICS]
+    # Listed but not editable here. Kept separate rather than simply omitted:
+    # a process the user can see in their model, absent from this page with no
+    # explanation, reads as data loss.
+    matrix_processes = [p for p in cfg.processes if p.logic in INPUT_SPECIFIC_LOGICS]
     return templates.TemplateResponse(
-        request, "tcs.html", _ctx(cfg=cfg, tc_processes=tc_processes)
+        request,
+        "tcs.html",
+        _ctx(cfg=cfg, tc_processes=tc_processes, matrix_processes=matrix_processes),
     )
 
 

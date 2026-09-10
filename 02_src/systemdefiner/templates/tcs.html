@@ -9,11 +9,52 @@
 {% block content %}
 <h1>Transfer Coefficients</h1>
 
-{% if not tc_processes %}
+{% if not tc_processes and not matrix_processes %}
 <div class="alert alert-warn">
   No processes with outgoing flows found. Add processes and flows first, then define TCs here.
 </div>
-{% else %}
+{% endif %}
+
+{% if matrix_processes %}
+<div class="alert alert-warn">
+  <strong>{{ matrix_processes | length }} process{{ 'es' if matrix_processes | length > 1 else '' }}
+  use input-specific transfer coefficients and cannot be edited here yet.</strong>
+  Their coefficients form an <em>inflow &times; outflow</em> matrix &mdash; one row per inflow, each
+  row summing to 1.0 &mdash; and this editor can only show a single column per outflow. Opening it
+  for them would let a save collapse the matrix into one aggregate row and discard the per-inflow
+  data, so the link is withheld rather than risk that. Edit these in the study's
+  <code>config.yaml</code> until the matrix editor lands.
+  <table style="margin-top:.75rem">
+    <thead>
+      <tr><th>Process</th><th>Logic</th><th>Inflows</th><th>Outflows</th><th>TC rows</th></tr>
+    </thead>
+    <tbody>
+      {% for p in matrix_processes %}
+      {% set n_in = cfg.flows | selectattr("to_process", "equalto", p.id) | list | length %}
+      {% set n_out = cfg.flows | selectattr("from_process", "equalto", p.id) | list | length %}
+      {% set rows = cfg.transfer_coefficients | selectattr("process_id", "equalto", p.id) | list %}
+      <tr>
+        <td><strong>P{{ p.id }} — {{ p.name }}</strong></td>
+        <td><span class="tag">{{ p.logic.value }}</span></td>
+        <td>{{ n_in }}</td>
+        <td>{{ n_out }}</td>
+        <td>
+          {% if rows | length == n_in * n_out %}
+          <span style="color:var(--primary)">&#10003; {{ rows | length }} of {{ n_in * n_out }}</span>
+          {% else %}
+          <span style="color:orange" title="A full matrix has one row per (inflow, outflow) pair">
+            {{ rows | length }} of {{ n_in * n_out }}
+          </span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if tc_processes %}
 <p class="muted" style="margin-bottom:1.25rem">
   Select a process to edit its transfer coefficients. Each element's fractions across all outgoing flows must sum to 1.0.
 </p>

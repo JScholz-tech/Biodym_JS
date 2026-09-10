@@ -417,3 +417,90 @@ def test_edit_form_does_not_leak_the_logic_onto_ordinary_processes(client):
     offered = [v for v, _ in options]
     assert "Splitter_InputSpecific" not in offered
     assert [v for v, is_sel in options if is_sel] == ["Input"]
+
+
+def test_tc_overview_explains_input_specific_instead_of_claiming_no_flows(client):
+    """The TC page must not tell the user their process has no outgoing flows.
+
+    Withholding the editor emptied `tc_processes`, which tripped the page's
+    empty state -- "No processes with outgoing flows found. Add processes and
+    flows first." For T02e that is simply false (P1 has two outgoing flows) and
+    the advice would have the user add flows that already exist. The process is
+    now listed with its real inflow/outflow counts and the actual reason.
+    """
+    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
+
+    assert "No processes with outgoing flows found" not in html
+    assert "cannot be edited here yet" in html
+    assert "P1 — Splitter" in html
+    assert ">Edit TCs<" not in html  # no link that would collapse the matrix
+
+
+def test_tc_overview_unchanged_for_an_ordinary_splitter(client):
+    """The editable path keeps its link and gains no spurious notice."""
+    html = client.get("/T02_Splitting_a_flow/tcs").text
+
+    assert ">Edit TCs<" in html
+    assert "cannot be edited here yet" not in html
+    assert "No processes with outgoing flows found" not in html
+
+
+def test_tc_overview_empty_state_survives_for_a_study_with_no_tc_processes(client):
+    """The empty state is still right when it is actually true.
+
+    T01 is Input -> Output with no TC-bearing process at all, so the original
+    message is correct there and must not have been broken by the fix.
+    """
+    html = client.get("/T01_First_MFA/tcs").text
+
+    assert "No processes with outgoing flows found" in html
+    assert "cannot be edited here yet" not in html
+
+
+def test_tc_overview_explains_itself_instead_of_claiming_no_flows(client):
+    """The TC overview must not deny that a listed process has outgoing flows.
+
+    Withholding the editor left `tc_processes` empty, which tripped the page's
+    empty state: "No processes with outgoing flows found. Add processes and
+    flows first." For T02e that is simply false -- P1 has two outgoing flows --
+    and it sends the user to add flows that already exist. The page now lists
+    such processes with the actual reason.
+    """
+    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
+
+    assert "No processes with outgoing flows found" not in html
+    assert "cannot be edited here yet" in html
+    assert "P1" in html and "inflow" in html.lower()
+    # No edit link, since a save there would collapse the matrix.
+    assert ">Edit TCs<" not in html
+
+
+def test_tc_overview_reports_matrix_completeness(client):
+    """The listing states rows-present out of inflows x outflows.
+
+    T02e is 2 inflows x 2 outflows with all 4 rows authored, so a reader can see
+    at a glance that nothing is missing -- the one thing they cannot check in the
+    editor because the editor will not open.
+    """
+    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
+    assert "4 of 4" in html
+
+
+def test_tc_overview_unchanged_for_ordinary_processes(client):
+    """An ordinary Splitter still gets its editor link and no matrix notice."""
+    html = client.get("/T02_Splitting_a_flow/tcs").text
+
+    assert ">Edit TCs<" in html
+    assert "cannot be edited here yet" not in html
+    assert "No processes with outgoing flows found" not in html
+
+
+def test_tc_overview_empty_state_still_fires_when_truly_empty(client):
+    """The original message must survive for the case it was written for.
+
+    T01 is Input -> Output with no TC-driven process at all, so "nothing to
+    define here" is the truth and should still be said.
+    """
+    html = client.get("/T01_First_MFA/tcs").text
+    assert "No processes with outgoing flows found" in html
+    assert "cannot be edited here yet" not in html
