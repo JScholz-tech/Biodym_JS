@@ -345,3 +345,75 @@ def test_true_duplicate_row_is_still_caught():
 
     messages = [i["message"] for i in _check(cfg)]
     assert any("Duplicate TC entry" in m for m in messages), messages
+
+
+# ── SystemDefiner exposure ───────────────────────────────────────────────────
+
+
+def _logic_options(client, url):
+    """Return [(value, is_selected)] from a page's logic <select>."""
+    import re
+
+    html = client.get(url).text
+    i = html.find('name="logic"')
+    assert i >= 0, f"no logic select on {url}"
+    segment = html[i : html.find("</select>", i)]
+    return [
+        (v, "selected" in attrs)
+        for v, attrs in re.findall(r'<option value="([^"]+)"\s*([^>]*)>', segment)
+    ]
+
+
+@pytest.fixture
+def client():
+    from starlette.testclient import TestClient
+
+    from systemdefiner.main import app
+
+    with TestClient(app, raise_server_exceptions=True) as c:
+        yield c
+
+
+def test_new_process_form_withholds_input_specific_logics(client):
+    """Until the TC editor renders a matrix, these must not be creatable.
+
+    A process created with an input-specific logic through the GUI would get a
+    TC page showing one aggregate column, so its per-inflow rows could not be
+    entered and it would route nothing.
+    """
+    offered = [v for v, _ in _logic_options(client, "/T02_Splitting_a_flow/processes")]
+    assert "Splitter_InputSpecific" not in offered
+    assert "Transformer_InputSpecific" not in offered
+    assert "Splitter" in offered  # the ordinary ones are untouched
+
+
+def test_edit_form_still_offers_the_logic_a_process_already_has(client):
+    """Withholding a logic from the create menu must not rewrite existing ones.
+
+    A <select> whose options omit the current value renders with nothing
+    selected, so the browser shows the first option — "Input". Opening the page
+    to rename the process and saving would then silently turn a
+    Splitter_InputSpecific into an Input, destroying the model. The current
+    value is therefore always offered on the edit form.
+    """
+    options = _logic_options(
+        client, "/T02e_Splitter_InputSpecific_Routing/processes/1/edit"
+    )
+    offered = [v for v, _ in options]
+    selected = [v for v, is_sel in options if is_sel]
+
+    assert "Splitter_InputSpecific" in offered
+    assert selected == ["Splitter_InputSpecific"], (
+        "exactly one option must be preselected, and it must be the current "
+        "logic — otherwise a plain save rewrites it"
+    )
+
+
+def test_edit_form_does_not_leak_the_logic_onto_ordinary_processes(client):
+    """The exception is scoped to the process that actually has the logic."""
+    options = _logic_options(
+        client, "/T02e_Splitter_InputSpecific_Routing/processes/0/edit"
+    )
+    offered = [v for v, _ in options]
+    assert "Splitter_InputSpecific" not in offered
+    assert [v for v, is_sel in options if is_sel] == ["Input"]

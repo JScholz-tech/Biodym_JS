@@ -29,17 +29,35 @@ from systemdefiner.models.config_schema import (
 
 router = APIRouter()
 
-#: Logics offerable in the process dropdown.
+#: Logics offerable when creating a NEW process.
 #:
 #: The input-specific logics are withheld until the TC editor can render an
 #: inflow x outflow matrix: selecting one today would give a process whose TC
 #: page shows a single aggregate column, so the per-inflow rows the engine needs
 #: could not be entered and the process would silently route nothing. They are
-#: authored in config.yaml in the meantime, and a study that already uses one
-#: keeps working — this list only governs what the form offers.
+#: authored in config.yaml in the meantime.
 _SELECTABLE_LOGICS = [
     logic for logic in ProcessLogic if logic not in INPUT_SPECIFIC_LOGICS
 ]
+
+
+def _logic_options_for(process):
+    """Options for the EDIT form: the offerable set, plus what this process is.
+
+    A `<select>` whose options do not include the current value renders with
+    nothing selected, so the browser shows the first option — here "Input". The
+    user opens the page to rename a process, saves, and its logic has silently
+    become Input. Withholding a logic from the *creation* menu must never
+    rewrite a process that already has it, so the current value is always
+    offered, in enum order.
+    """
+    if process.logic in _SELECTABLE_LOGICS:
+        return _SELECTABLE_LOGICS
+    return [
+        logic
+        for logic in ProcessLogic
+        if logic in _SELECTABLE_LOGICS or logic == process.logic
+    ]
 
 
 @router.get("/{name}/processes")
@@ -116,7 +134,7 @@ async def process_edit_form(request: Request, name: str, pid: int):
         _ctx(
             cfg=cfg,
             process=process,
-            logic_options=_SELECTABLE_LOGICS,
+            logic_options=_logic_options_for(process),
             stock_options=list(StockConfig),
             tc_options=list(TCConfig),
             input_substitution_residual_flow=input_substitution_residual_flow(cfg, process),
