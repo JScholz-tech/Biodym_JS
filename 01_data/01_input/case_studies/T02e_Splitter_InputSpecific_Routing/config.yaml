@@ -35,6 +35,8 @@ model:
   - ''
   - ''
   - ''
+  - ''
+  - ''
 processes:
 - id: 0
   name: Input A
@@ -45,6 +47,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 1
   name: Splitter
@@ -55,6 +58,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 2
   name: Sink A
@@ -65,6 +69,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 3
   name: Sink B
@@ -75,6 +80,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 4
   name: Input B
@@ -85,6 +91,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 flows:
 - id: F_00_01
