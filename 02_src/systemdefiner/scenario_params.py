@@ -4,10 +4,17 @@ Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
+from systemdefiner import tc_names
 from systemdefiner.models.config_schema import (
     INPUT_SPECIFIC_LOGICS,
     TC_ELIGIBLE_LOGICS,
     ProcessLogic,
+)
+
+#: The Transformer family: a coefficient per element rather than one for
+#: material with the composition carried along.
+_TRANSFORMER_LOGICS = frozenset(
+    {ProcessLogic.transformer, ProcessLogic.transformer_input_specific}
 )
 
 _SCENARIO_OPERATIONS = ["replace", "multiply", "add"]
@@ -53,15 +60,11 @@ def _build_scenario_params(cfg) -> list[dict]:
     # TC is stored (e.g. Transformer with tc_config=Dynamic and empty 2_3 sheet).
     # BioDYM naming (matches the Excel template): every element uses
     # TC_E{n}_{from:02d}_{to:02d}, with E1 = material, E2 = WC, …
-    # Input-specific logics are excluded: their names carry a _via{pid} suffix
-    # and perturbing them is refused by the solver, because the renormalisation
-    # would rescale the whole inflow x outflow matrix instead of one inflow's
-    # row. consistency.py reports any scenario/MC row naming one of them.
-    _tc_eligible = TC_ELIGIBLE_LOGICS - INPUT_SPECIFIC_LOGICS
-    # Build TC lookup: (process_id, flow_id) → first matching TC (for current values)
+    _tc_eligible = TC_ELIGIBLE_LOGICS
+    # Build TC lookup: (process_id, flow_id, inflow_id) → TC (for current values)
     _tc_lookup: dict[tuple, object] = {}
     for _tc in cfg.transfer_coefficients:
-        _key = (_tc.process_id, _tc.flow_id)
+        _key = (_tc.process_id, _tc.flow_id, _tc.inflow_id)
         if _key not in _tc_lookup:
             _tc_lookup[_key] = _tc
 
@@ -70,8 +73,27 @@ def _build_scenario_params(cfg) -> list[dict]:
         if proc.logic not in _tc_eligible:
             continue
         outgoing = [f for f in cfg.flows if f.from_process == proc.id]
-        for flow in outgoing:
-            pair = (proc.id, flow.id)
+        # An input-specific process has one coefficient per (inflow, outflow)
+        # pair, so it contributes one selectable parameter per pair. `via` is the
+        # inflow's source process, matching the exported name.
+        if proc.logic in INPUT_SPECIFIC_LOGICS:
+            inflow_variants = [
+                (f.id, f.from_process)
+                for f in cfg.flows
+                if f.to_process == proc.id
+            ]
+        else:
+            inflow_variants = [("", None)]
+
+        # One flat pass over the (outflow, inflow) pairs, so the body below
+        # stays a single loop level.
+        cells = [
+            (flow, inflow_id, via)
+            for flow in outgoing
+            for inflow_id, via in inflow_variants
+        ]
+        for flow, inflow_id, via in cells:
+            pair = (proc.id, flow.id, inflow_id)
             if pair in seen_flow_proc:
                 continue
             seen_flow_proc.add(pair)
@@ -80,20 +102,19 @@ def _build_scenario_params(cfg) -> list[dict]:
             to_p = flow.to_process
             src = proc_names.get(from_p, f"P{from_p}")
             dst = proc_names.get(to_p, f"P{to_p}")
-            mat_tc_name = f"TC_E1_{from_p:02d}_{to_p:02d}"
-            stored_tc = _tc_lookup.get((proc.id, flow.id))
+            via_note = f" | inflow from P{via}" if via is not None else ""
+            group_note = " (per inflow)" if via is not None else ""
+            mat_tc_name = tc_names.build(1, from_p, to_p, via)
+            stored_tc = _tc_lookup.get((proc.id, flow.id, inflow_id))
 
-            if proc.logic == ProcessLogic.transformer:
+            if proc.logic in _TRANSFORMER_LOGICS:
                 # TC naming mirrors yaml_to_excel_dataframes: n = idx+1 (1-based),
                 # TC_E{n}_from_to for every element incl. material (E1) — same
                 # convention for static and dynamic TCs (see data_loader.py
                 # 2_2_static_TCs / 2_3_dynamic_TCs).
                 for e_idx, elem in enumerate(cfg.model.elements):
                     n = e_idx + 1
-                    if e_idx == 0:
-                        tc_pname = mat_tc_name
-                    else:
-                        tc_pname = f"TC_E{n}_{from_p:02d}_{to_p:02d}"
+                    tc_pname = tc_names.build(n, from_p, to_p, via)
                     cur = (
                         stored_tc.values.get(elem)
                         if stored_tc and stored_tc.values
@@ -103,8 +124,11 @@ def _build_scenario_params(cfg) -> list[dict]:
                     params.append(
                         {
                             "name": tc_pname,
-                            "label": f"{tc_pname} — {flow.name} | {elem} (E{n}){cur_str}",
-                            "group": "TCs — Transformer (per element)",
+                            "label": (
+                                f"{tc_pname} — {flow.name} | {elem} (E{n})"
+                                f"{via_note}{cur_str}"
+                            ),
+                            "group": f"TCs — Transformer (per element){group_note}",
                             "type": "TC",
                             "hint": f"fraction 0–1  ({elem})",
                             "step": "0.001",
@@ -123,8 +147,11 @@ def _build_scenario_params(cfg) -> list[dict]:
                 params.append(
                     {
                         "name": mat_tc_name,
-                        "label": f"{mat_tc_name} — {flow.name} | material{cur_str}",
-                        "group": "TCs — Splitter / DSM (material)",
+                        "label": (
+                            f"{mat_tc_name} — {flow.name} | material"
+                            f"{via_note}{cur_str}"
+                        ),
+                        "group": f"TCs — Splitter / DSM (material){group_note}",
                         "type": "TC",
                         "hint": "fraction 0–1  (material)",
                         "step": "0.001",

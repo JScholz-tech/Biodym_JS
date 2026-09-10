@@ -201,23 +201,79 @@ def test_missing_inflow_row_warns(tmp_path):
         golden_utils.run_case_study_yaml(str(cfg_path))
 
 
-def test_scenario_or_mc_perturbation_is_refused():
-    """Sampling an input-specific TC must raise, not silently mis-normalise.
+def test_mc_normalisation_is_per_inflow_row():
+    """Sampled coefficients are renormalised within one inflow, not across the matrix.
 
-    ``normalize_tc_updates`` groups a process's TC draws by
-    (element, process, year window) and rescales the group to sum to 1. For an
-    input-specific process that group is the whole inflow x outflow matrix
-    rather than one inflow's row, so every coefficient would be scaled by about
-    1/n_inflows -- believable numbers, broken mass balance, no warning. Until
-    the grouping learns about inflows, the solver refuses.
+    The failure this guards is silent by construction. ``normalize_tc_updates``
+    groups a process's TC draws and rescales the group to sum to 1. Group the
+    whole inflow x outflow matrix together and every coefficient is scaled by
+    roughly 1/n_inflows -- and the "covers N of M outgoing flows" guard cannot
+    catch it, because that group is *larger* than the outflow count rather than
+    smaller. The result is plausible numbers and a broken mass balance.
+
+    Here P1 has two inflows and two outflows. Each row is drawn away from 1
+    (0.6/0.6 and 0.2/0.2); correct behaviour normalises each row to 0.5/0.5. The
+    matrix-wide alternative would give 0.375/0.375/0.125/0.125, which sums to 1
+    across all four and routes only half of each inflow.
     """
-    from engine import solver
+    from engine.mc_simulation import normalize_tc_updates
 
-    with pytest.raises(RuntimeError, match="not supported yet"):
-        solver._reject_input_specific_tc_updates({"TC_E1_01_02_via00": 0.5})
+    mfa = _FakeSystem(
+        flows=[
+            _FakeFlow("F_00_01", 0, 1),
+            _FakeFlow("F_04_01", 4, 1),
+            _FakeFlow("F_01_02", 1, 2),
+            _FakeFlow("F_01_03", 1, 3),
+        ]
+    )
+    updates = {
+        "TC_E1_01_02_via00": 0.6,
+        "TC_E1_01_03_via00": 0.6,
+        "TC_E1_01_02_via04": 0.2,
+        "TC_E1_01_03_via04": 0.2,
+    }
 
-    # Ordinary aggregate names must still pass straight through.
-    solver._reject_input_specific_tc_updates({"TC_E1_01_02": 0.5})
+    normalize_tc_updates(updates, mfa)
+
+    for via in ("via00", "via04"):
+        row = [v for k, v in updates.items() if k.endswith(via)]
+        assert len(row) == 2
+        assert abs(sum(row) - 1.0) < 1e-9, (via, row)
+        for v in row:
+            assert abs(v - 0.5) < 1e-9, (via, row)
+
+
+def test_mc_normalisation_leaves_aggregate_processes_alone():
+    """The ordinary path must be untouched by the extra key field."""
+    from engine.mc_simulation import normalize_tc_updates
+
+    mfa = _FakeSystem(
+        flows=[
+            _FakeFlow("F_00_01", 0, 1),
+            _FakeFlow("F_01_02", 1, 2),
+            _FakeFlow("F_01_03", 1, 3),
+        ]
+    )
+    updates = {"TC_E1_01_02": 0.6, "TC_E1_01_03": 0.6}
+
+    normalize_tc_updates(updates, mfa)
+
+    assert abs(sum(updates.values()) - 1.0) < 1e-9
+    assert all(abs(v - 0.5) < 1e-9 for v in updates.values())
+
+
+class _FakeFlow:
+    """Minimal stand-in: normalize_tc_updates only reads Name/P_Start/P_End."""
+
+    def __init__(self, name, start, end):
+        self.Name = name
+        self.P_Start = start
+        self.P_End = end
+
+
+class _FakeSystem:
+    def __init__(self, flows):
+        self.FlowDict = {f.Name: f for f in flows}
 
 
 # ── Plumbing ─────────────────────────────────────────────────────────────────

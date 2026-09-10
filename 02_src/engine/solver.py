@@ -422,38 +422,6 @@ def _warn_missing_via_row(mfa_system, process_id, via, flow_name):
     )
 
 
-def _reject_input_specific_tc_updates(tc_updates):
-    """Refuse to run a scenario or Monte Carlo pass over input-specific TCs.
-
-    Perturbing them is not yet supported, and the failure mode is silent rather
-    than loud: ``mc_simulation.normalize_tc_updates`` groups a process's TC
-    draws by (element, process, year window) and renormalises the group to 1.
-    For an input-specific process that group is the whole inflow x outflow
-    matrix, not one inflow's row, so every coefficient gets scaled by roughly
-    1/n_inflows — plausible-looking output with a broken mass balance and no
-    warning. Refusing is strictly better than computing the wrong number.
-
-    Lifting this means teaching ``_parse_tc_group_key`` to return the ``via``
-    and adding it to the grouping key (Phase B).
-    """
-    offenders = sorted(
-        name
-        for name in tc_updates
-        if isinstance(name, str) and "_via" in name.split("::")[0]
-    )
-    if offenders:
-        raise RuntimeError(
-            "Scenario/Monte Carlo perturbation of input-specific transfer "
-            "coefficients is not supported yet: "
-            f"{', '.join(offenders[:5])}"
-            f"{f' (+{len(offenders) - 5} more)' if len(offenders) > 5 else ''}. "
-            "Their sum-to-1 invariant holds per inflow row, but the "
-            "renormalisation groups a whole process together, which would "
-            "silently create or destroy mass. Remove these parameters from the "
-            "scenario/MC definition."
-        )
-
-
 def _calculate_tc_driven_flows(
     mfa_system,
     special_processes,
@@ -991,7 +959,6 @@ def run_mfa_calculation(
     mfa_system = copy.deepcopy(mfa_system_setup)
 
     if tc_updates:
-        _reject_input_specific_tc_updates(tc_updates)
         time_items_tc = mfa_system.IndexTable.Classification["Time"].Items
         time_arr_tc = np.array(time_items_tc)
         for param_name, new_value in tc_updates.items():

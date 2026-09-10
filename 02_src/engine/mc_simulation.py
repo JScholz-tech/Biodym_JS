@@ -202,12 +202,14 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
 
         process_name_map = {p.ID: p.Name for p in mfa_system.ProcessList}
 
-        for (elem_prefix, process_id, window), group in tc_groups.items():
+        for (elem_prefix, process_id, via, window), group in tc_groups.items():
             if len(group) < 2:
                 continue
 
             proc_name = process_name_map.get(process_id, f"ID {process_id}")
             elem_label = f" [{elem_prefix}]" if elem_prefix else ""
+            if via is not None:
+                elem_label += f" [inflow from P{via}]"
             if window != (None, None):
                 elem_label += f" [years {window[0] or '…'}–{window[1] or '…'}]"
 
@@ -565,24 +567,42 @@ def apply_fomp_parameter_updates(fomp_params, sampled_params):
 
 
 def _parse_tc_group_key(tc_name):
-    """Extracts (element_prefix, process_id) from a TC parameter name.
+    """Extracts (element_prefix, process_id, via) from a TC parameter name.
+
+    ``via`` identifies the *inflow* an input-specific coefficient applies to
+    (``TC_E1_09_27_via10``) and is ``None`` for an ordinary one. It belongs in
+    the group key because the sum-to-1 invariant holds per inflow row: without
+    it, a process's whole inflow x outflow matrix lands in a single group and
+    normalisation rescales every coefficient by roughly 1/n_inflows -- believable
+    output, broken mass balance, and no warning, because the n_outgoing guard
+    below cannot trip when the group is larger than the outflow count rather
+    than smaller.
 
     Parameters
     ----------
     tc_name : str
-        TC parameter name, e.g. ``TC_05_06`` or ``TC_E2_11_00``.
+        TC parameter name, e.g. ``TC_05_06``, ``TC_E2_11_00`` or
+        ``TC_E2_11_00_via04``.
 
     Returns
     -------
     tuple or None
-        ``(element_prefix, process_id)`` on success, ``None`` on parse failure.
+        ``(element_prefix, process_id, via)`` on success, ``None`` on parse
+        failure.
     """
     parts = tc_name.split("_")
+    via = None
+    if parts and parts[-1].startswith("via"):
+        try:
+            via = int(parts[-1][3:])
+        except ValueError:
+            return None
+        parts = parts[:-1]
     try:
-        if parts[1].startswith("E") and len(parts) >= 4:
-            return (parts[1], int(parts[2]))
+        if len(parts) > 1 and parts[1].startswith("E") and len(parts) >= 4:
+            return (parts[1], int(parts[2]), via)
         else:
-            return (None, int(parts[1]))
+            return (None, int(parts[1]), via)
     except (ValueError, IndexError):
         return None
 
@@ -661,11 +681,13 @@ def normalize_tc_updates(
         window = (defn.get("start_year"), defn.get("end_year"))
         tc_groups.setdefault((*base_key, window), {})[tc_name] = value
 
-    for (elem_prefix, process_id, window), group in tc_groups.items():
+    for (elem_prefix, process_id, via, window), group in tc_groups.items():
         if len(group) < 2:
             continue  # Single TC — nothing to normalize
 
-        # Count outgoing flows for this process
+        # Count outgoing flows for this process. A group is one inflow's row for
+        # an input-specific process, so the expected size is the outflow count
+        # either way.
         n_outgoing = sum(
             1 for f in mfa_system.FlowDict.values() if f.P_Start == process_id
         )
@@ -674,10 +696,12 @@ def normalize_tc_updates(
             # normalization would silently redistribute mass across flows the
             # MC run never touched — skip it, but surface the gap: this is a
             # likely config error (an incomplete uncertainty-parameter group).
+            where = f" inflow-from-P{via}" if via is not None else ""
             warnings.warn(
                 f"normalize_tc_updates: TC group for element '{elem_prefix}' "
-                f"process {process_id} (window {window}) covers {len(group)} "
-                f"of {n_outgoing} outgoing flows — skipping normalization. "
+                f"process {process_id}{where} (window {window}) covers "
+                f"{len(group)} of {n_outgoing} outgoing flows — skipping "
+                f"normalization. "
                 "Sampled values may not sum to 1.0, risking mass creation. "
                 "Add uncertainty parameters for the missing flow(s).",
                 UserWarning,

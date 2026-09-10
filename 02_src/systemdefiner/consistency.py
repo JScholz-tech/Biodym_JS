@@ -508,33 +508,10 @@ def check_config_consistency(cfg) -> list[dict]:
 
     known_params = {p["name"] for p in _build_scenario_params(cfg)}
 
-    def _unresolvable(nm):
-        """True when a parameter name matches nothing the engine will accept.
-
-        Input-specific TC names (``..._via{pid}``) are not yet emitted by
-        _build_scenario_params, so they would all be reported as dangling. They
-        are not silently ignored either — the solver refuses them outright (see
-        engine/solver._reject_input_specific_tc_updates) — so a separate,
-        accurate error covers them below.
-        """
-        return nm not in known_params and "_via" not in nm
-
-    def _input_specific_tc(nm):
-        return nm.startswith("TC_") and "_via" in nm
-
     for sc in cfg.scenarios:
         for i, mod in enumerate(sc.modifications, 1):
             nm = (mod.parameter_name or "").strip()
-            if not nm:
-                continue
-            if _input_specific_tc(nm):
-                err(
-                    f"Scenario '{sc.name}' modification {i}: '{nm}' is an "
-                    f"input-specific transfer coefficient. Perturbing these is "
-                    f"not supported yet — the solver will refuse to run rather "
-                    f"than renormalise the inflow matrix incorrectly."
-                )
-            elif _unresolvable(nm):
+            if nm and nm not in known_params:
                 err(
                     f"Scenario '{sc.name}' modification {i}: parameter '{nm}' does "
                     f"not match any flow/TC/DSM/FOMP/FlowCap/IS parameter of the "
@@ -543,15 +520,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 )
     for mp in cfg.mc_parameters:
         nm = (mp.parameter_id or "").strip()
-        if not nm:
-            continue
-        if _input_specific_tc(nm):
-            err(
-                f"MC parameter '{nm}' is an input-specific transfer coefficient. "
-                f"Sampling these is not supported yet — the solver will refuse to "
-                f"run rather than renormalise the inflow matrix incorrectly."
-            )
-        elif _unresolvable(nm):
+        if nm and nm not in known_params:
             err(
                 f"MC parameter '{nm}' does not match any flow/TC/DSM/FOMP/FlowCap "
                 f"parameter of the current model — it is silently ignored "
