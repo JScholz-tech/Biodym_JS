@@ -419,169 +419,269 @@ def test_edit_form_does_not_leak_the_logic_onto_ordinary_processes(client):
     assert [v for v, is_sel in options if is_sel] == ["Input"]
 
 
-def test_tc_overview_explains_input_specific_instead_of_claiming_no_flows(client):
-    """The TC page must not tell the user their process has no outgoing flows.
+def test_tc_overview_lists_input_specific_as_editable(client):
+    """A static input-specific process is a normal, editable entry.
 
-    Withholding the editor emptied `tc_processes`, which tripped the page's
-    empty state -- "No processes with outgoing flows found. Add processes and
-    flows first." For T02e that is simply false (P1 has two outgoing flows) and
-    the advice would have the user add flows that already exist. The process is
-    now listed with its real inflow/outflow counts and the actual reason.
+    It also must never trip the page's empty state, which used to fire when the
+    process list came back empty and claimed "No processes with outgoing flows
+    found" -- false for T02e, whose P1 has two.
     """
     html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
 
     assert "No processes with outgoing flows found" not in html
-    assert "cannot be edited here yet" in html
-    assert "P1 — Splitter" in html
-    assert ">Edit TCs<" not in html  # no link that would collapse the matrix
+    assert "cannot be edited here" not in html
+    assert ">Edit TCs<" in html
+    assert "Splitter_InputSpecific" in html
 
 
 def test_tc_overview_unchanged_for_an_ordinary_splitter(client):
-    """The editable path keeps its link and gains no spurious notice."""
     html = client.get("/T02_Splitting_a_flow/tcs").text
-
     assert ">Edit TCs<" in html
-    assert "cannot be edited here yet" not in html
+    assert "cannot be edited here" not in html
     assert "No processes with outgoing flows found" not in html
 
 
 def test_tc_overview_empty_state_survives_for_a_study_with_no_tc_processes(client):
-    """The empty state is still right when it is actually true.
+    """The original message must still be said where it is true.
 
-    T01 is Input -> Output with no TC-bearing process at all, so the original
-    message is correct there and must not have been broken by the fix.
-    """
-    html = client.get("/T01_First_MFA/tcs").text
-
-    assert "No processes with outgoing flows found" in html
-    assert "cannot be edited here yet" not in html
-
-
-def test_tc_overview_explains_itself_instead_of_claiming_no_flows(client):
-    """The TC overview must not deny that a listed process has outgoing flows.
-
-    Withholding the editor left `tc_processes` empty, which tripped the page's
-    empty state: "No processes with outgoing flows found. Add processes and
-    flows first." For T02e that is simply false -- P1 has two outgoing flows --
-    and it sends the user to add flows that already exist. The page now lists
-    such processes with the actual reason.
-    """
-    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
-
-    assert "No processes with outgoing flows found" not in html
-    assert "cannot be edited here yet" in html
-    assert "P1" in html and "inflow" in html.lower()
-    # No edit link, since a save there would collapse the matrix.
-    assert ">Edit TCs<" not in html
-
-
-def test_tc_overview_reports_matrix_completeness(client):
-    """The listing states rows-present out of inflows x outflows.
-
-    T02e is 2 inflows x 2 outflows with all 4 rows authored, so a reader can see
-    at a glance that nothing is missing -- the one thing they cannot check in the
-    editor because the editor will not open.
-    """
-    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs").text
-    assert "4 of 4" in html
-
-
-def test_tc_overview_unchanged_for_ordinary_processes(client):
-    """An ordinary Splitter still gets its editor link and no matrix notice."""
-    html = client.get("/T02_Splitting_a_flow/tcs").text
-
-    assert ">Edit TCs<" in html
-    assert "cannot be edited here yet" not in html
-    assert "No processes with outgoing flows found" not in html
-
-
-def test_tc_overview_empty_state_still_fires_when_truly_empty(client):
-    """The original message must survive for the case it was written for.
-
-    T01 is Input -> Output with no TC-driven process at all, so "nothing to
-    define here" is the truth and should still be said.
+    T01 is Input -> Output with no TC-driven process at all.
     """
     html = client.get("/T01_First_MFA/tcs").text
     assert "No processes with outgoing flows found" in html
-    assert "cannot be edited here yet" not in html
 
 
-def test_tc_edit_url_is_not_reachable_by_hand(client):
-    """Hiding the link is not a guard -- the URL must refuse too.
-
-    /tcs/{pid} is reachable by typing it, by bookmark and from browser history.
-    It rendered a full editable form with a save button and one column per
-    outflow, no inflow dimension.
-    """
-    r = client.get(
-        "/T02e_Splitter_InputSpecific_Routing/tcs/1", follow_redirects=False
-    )
-    assert r.status_code == 303
-    assert r.headers["location"].endswith("/T02e_Splitter_InputSpecific_Routing/tcs")
-
-
-def test_tc_save_refuses_and_leaves_the_matrix_intact(tmp_path):
-    """A POST to the single-column editor must not rewrite a matrix.
-
-    Verified destructive before the gate: posting values that satisfied the
-    save's own validation returned HTTP 303 and turned T02e's four
-    (inflow, outflow) rows into two aggregate rows -- silently, and with no way
-    to recover them from the GUI. The row-identity guard is the process logic,
-    not the absence of a link.
-    """
+def test_tc_overview_flags_the_dynamic_matrix_case():
+    """Dynamic input-specific is the one combination still not editable here."""
     import shutil
 
-    from systemdefiner import storage
-    from systemdefiner.routers import io as _io  # noqa: F401  (route registration)
+    from starlette.testclient import TestClient
 
-    src = os.path.join(CASE_STUDIES, "T02e_Splitter_InputSpecific_Routing")
-    probe = "ZZ_test_matrix_guard"
-    dst = os.path.join(CASE_STUDIES, probe)
-    shutil.rmtree(dst, ignore_errors=True)
-    shutil.copytree(src, dst)
+    from systemdefiner.main import app
+
+    probe = "ZZ_test_overview_dynamic"
+    dst = _probe_study("T02e_Splitter_InputSpecific_Routing", probe)
     try:
         cfg_path = os.path.join(dst, "config.yaml")
         text = open(cfg_path, encoding="utf-8").read()
         open(cfg_path, "w", encoding="utf-8").write(
-            text.replace(
-                "name: T02e_Splitter_InputSpecific_Routing", f"name: {probe}", 1
-            )
+            text.replace("tc_config: Static", "tc_config: Dynamic", 1)
         )
+        with TestClient(app, raise_server_exceptions=True) as c:
+            html = c.get("/" + probe + "/tcs").text
+        assert "cannot be edited here" in html
+        # The completeness figure is the one thing not checkable in the editor.
+        assert "4 of 4" in html
+        assert "No processes with outgoing flows found" not in html
+    finally:
+        shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)
 
-        from starlette.testclient import TestClient
 
-        from systemdefiner.main import app
+# -- The matrix editor --------------------------------------------------------
 
-        def matrix_rows():
-            cfg = storage.load_case_study(probe)
-            return [t for t in cfg.transfer_coefficients if t.process_id == 1]
 
-        assert len(matrix_rows()) == 4
+def _probe_study(src_name, probe_name):
+    """Copy a fixture to a scratch study so a save cannot damage the original."""
+    import shutil
 
-        with TestClient(app, raise_server_exceptions=False) as c:
+    src = os.path.join(CASE_STUDIES, src_name)
+    dst = os.path.join(CASE_STUDIES, probe_name)
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    cfg_path = os.path.join(dst, "config.yaml")
+    text = open(cfg_path, encoding="utf-8").read()
+    open(cfg_path, "w", encoding="utf-8").write(
+        text.replace("name: " + src_name, "name: " + probe_name, 1)
+    )
+    return dst
+
+
+def _matrix(probe_name, pid=1):
+    from systemdefiner import storage
+
+    cfg = storage.load_case_study(probe_name)
+    return sorted(
+        (tc.inflow_id, tc.flow_id, tc.values.get("material"))
+        for tc in cfg.transfer_coefficients
+        if tc.process_id == pid
+    )
+
+
+def _payload(rows):
+    """rows: {(outflow, via_pid): material}. Non-material elements zeroed."""
+    data = {
+        "tc_%s__via%s__%s" % (fid, via, elem): "0"
+        for (fid, via) in rows
+        for elem in ("WC", "DM", "TC")
+    }
+    data.update(
+        {
+            "tc_%s__via%s__material" % (fid, via): str(v)
+            for (fid, via), v in rows.items()
+        }
+    )
+    return data
+
+
+def test_matrix_editor_renders_one_block_per_inflow(client):
+    """The editor shows the inflow dimension the engine actually uses.
+
+    Two inflows x two outflows x four elements = 16 fields, named so the inflow
+    is part of the identity. Field names are generated and read back by the same
+    helper and never parsed, which is what keeps this immune to the row-index
+    bug class (see memory/systemdefiner_index_gap_bug.md).
+    """
+    import re
+
+    html = client.get("/T02e_Splitter_InputSpecific_Routing/tcs/1").text
+    fields = set(re.findall(r'name="(tc_[^"]+)"', html))
+
+    assert len(fields) == 16, sorted(fields)
+    assert "tc_F_01_02__via0__material" in fields
+    assert "tc_F_01_02__via4__material" in fields
+    headers = re.findall(r"<strong>Inflow ([^<]+)</strong>", html)
+    assert headers == ["P0 \u2192 F_00_01", "P4 \u2192 F_04_01"], headers
+
+
+def test_matrix_editor_round_trips_a_save():
+    """A save through the GUI reaches the engine with the inflows intact."""
+    import shutil
+
+    from starlette.testclient import TestClient
+
+    from systemdefiner.main import app
+
+    probe = "ZZ_test_matrix_roundtrip"
+    _probe_study("T02e_Splitter_InputSpecific_Routing", probe)
+    try:
+        with TestClient(app, raise_server_exceptions=True) as c:
             r = c.post(
-                f"/{probe}/tcs/1",
-                data={
-                    f"tc_{fid}_{elem}": "0.5"
-                    for fid in ("F_01_02", "F_01_03")
-                    for elem in ("material", "WC", "DM", "TC")
-                },
+                "/" + probe + "/tcs/1",
+                data=_payload(
+                    {
+                        ("F_01_02", 0): 0.3,
+                        ("F_01_03", 0): 0.7,
+                        ("F_01_02", 4): 0.6,
+                        ("F_01_03", 4): 0.4,
+                    }
+                ),
                 follow_redirects=False,
             )
+        assert r.status_code == 303, r.text[:400]
+        assert _matrix(probe) == [
+            ("F_00_01", "F_01_02", 0.3),
+            ("F_00_01", "F_01_03", 0.7),
+            ("F_04_01", "F_01_02", 0.6),
+            ("F_04_01", "F_01_03", 0.4),
+        ]
 
-        assert r.status_code == 409, (
-            f"expected the save to be refused, got {r.status_code} — "
-            "the matrix was probably just overwritten"
+        # ...and the engine routes by the edited values: inflows are 100 and 60.
+        arrays = _solve(probe)
+        np.testing.assert_allclose(
+            _flow(arrays, "F_01_02")[:, 0], 100 * 0.3 + 60 * 0.6, rtol=1e-12
         )
-        rows = matrix_rows()
-        assert len(rows) == 4
-        assert all(t.inflow_id for t in rows), "an inflow_id was dropped"
+        np.testing.assert_allclose(
+            _flow(arrays, "F_01_03")[:, 0], 100 * 0.7 + 60 * 0.4, rtol=1e-12
+        )
     finally:
-        shutil.rmtree(dst, ignore_errors=True)
+        shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)
 
 
-def test_ordinary_tc_editor_still_opens_and_saves(client):
-    """The guard must be scoped to the input-specific logics only."""
-    r = client.get("/T02_Splitting_a_flow/tcs/1", follow_redirects=False)
-    assert r.status_code == 200
-    assert 'name="tc_F_01_02_material"' in r.text
+def test_matrix_editor_validates_each_inflow_row_separately():
+    """A compensating pair must not pass, and nothing is written when it fails.
+
+    Rows of 0.9 and 1.1 total 2.0, which is exactly what a process-wide check
+    would accept for a two-inflow process. Both rows are wrong; both must be
+    reported, and the stored matrix must be untouched.
+    """
+    import re
+    import shutil
+
+    from starlette.testclient import TestClient
+
+    from systemdefiner.main import app
+
+    probe = "ZZ_test_matrix_rowsum"
+    _probe_study("T02e_Splitter_InputSpecific_Routing", probe)
+    try:
+        before = _matrix(probe)
+        with TestClient(app, raise_server_exceptions=True) as c:
+            r = c.post(
+                "/" + probe + "/tcs/1",
+                data=_payload(
+                    {
+                        ("F_01_02", 0): 0.5,
+                        ("F_01_03", 0): 0.4,
+                        ("F_01_02", 4): 0.6,
+                        ("F_01_03", 4): 0.5,
+                    }
+                ),
+                follow_redirects=False,
+            )
+        assert r.status_code == 422
+        errors = re.findall(r"<li>([^<]+)</li>", r.text)
+        assert any("F_00_01" in e and "0.9000" in e for e in errors), errors
+        assert any("F_04_01" in e and "1.1000" in e for e in errors), errors
+        assert _matrix(probe) == before, "a rejected save must write nothing"
+    finally:
+        shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)
+
+
+def test_ordinary_editor_field_names_are_unchanged(client):
+    """The single-group path must stay byte-compatible with the old editor."""
+    html = client.get("/T02_Splitting_a_flow/tcs/1").text
+    assert 'name="tc_F_01_02_material"' in html
+    assert "__via" not in html
+    assert "Inflow" not in html
+
+
+def test_ordinary_editor_still_saves():
+    """One group is a matrix with a single row -- it must behave as before."""
+    import shutil
+
+    from starlette.testclient import TestClient
+
+    from systemdefiner.main import app
+
+    probe = "ZZ_test_ordinary_save"
+    _probe_study("T02_Splitting_a_flow", probe)
+    try:
+        data = {
+            "tc_%s_%s" % (fid, elem): "0"
+            for fid in ("F_01_02", "F_01_03")
+            for elem in ("WC", "DM", "TC")
+        }
+        data.update({"tc_F_01_02_material": "0.25", "tc_F_01_03_material": "0.75"})
+        with TestClient(app, raise_server_exceptions=True) as c:
+            r = c.post("/" + probe + "/tcs/1", data=data, follow_redirects=False)
+        assert r.status_code == 303, r.text[:400]
+        assert _matrix(probe) == [
+            ("", "F_01_02", 0.25),
+            ("", "F_01_03", 0.75),
+        ], "an ordinary process must still store aggregate rows (blank inflow_id)"
+    finally:
+        shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)
+
+
+def test_dynamic_matrix_is_still_refused():
+    """The dynamic editor is positionally indexed, so it stays gated."""
+    import shutil
+
+    from starlette.testclient import TestClient
+
+    from systemdefiner.main import app
+
+    probe = "ZZ_test_dynamic_matrix"
+    dst = _probe_study("T02e_Splitter_InputSpecific_Routing", probe)
+    try:
+        cfg_path = os.path.join(dst, "config.yaml")
+        text = open(cfg_path, encoding="utf-8").read()
+        open(cfg_path, "w", encoding="utf-8").write(
+            text.replace("tc_config: Static", "tc_config: Dynamic", 1)
+        )
+        with TestClient(app, raise_server_exceptions=True) as c:
+            g = c.get("/" + probe + "/tcs/1", follow_redirects=False)
+            post = c.post("/" + probe + "/tcs/1", data={"x": "1"}, follow_redirects=False)
+        assert g.status_code == 303
+        assert post.status_code == 409
+    finally:
+        shutil.rmtree(os.path.join(CASE_STUDIES, probe), ignore_errors=True)

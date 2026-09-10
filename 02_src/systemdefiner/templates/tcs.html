@@ -18,12 +18,10 @@
 {% if matrix_processes %}
 <div class="alert alert-warn">
   <strong>{{ matrix_processes | length }} process{{ 'es' if matrix_processes | length > 1 else '' }}
-  use input-specific transfer coefficients and cannot be edited here yet.</strong>
-  Their coefficients form an <em>inflow &times; outflow</em> matrix &mdash; one row per inflow, each
-  row summing to 1.0 &mdash; and this editor can only show a single column per outflow. Opening it
-  for them would let a save collapse the matrix into one aggregate row and discard the per-inflow
-  data, so the link is withheld rather than risk that. Edit these in the study's
-  <code>config.yaml</code> until the matrix editor lands.
+  use input-specific transfer coefficients with <em>dynamic</em> TCs, which cannot be edited here.</strong>
+  The static editor handles the inflow &times; outflow matrix, but the dynamic one addresses its rows
+  by position and cannot carry the extra dimension. Either switch the process to static TCs, or edit
+  the time series in the study's <code>config.yaml</code>.
   <table style="margin-top:.75rem">
     <thead>
       <tr><th>Process</th><th>Logic</th><th>Inflows</th><th>Outflows</th><th>TC rows</th></tr>
