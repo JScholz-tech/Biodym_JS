@@ -11,6 +11,7 @@ from systemdefiner import storage
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
     INPUT_SPECIFIC_LOGICS,
+    SPLITTERISH_LOGICS,
     TC_ELIGIBLE_LOGICS,
     DynamicTCPoint,
     ProcessLogic,
@@ -54,6 +55,13 @@ async def tc_edit_form(request: Request, name: str, pid: int):
     process = next((p for p in cfg.processes if p.id == pid), None)
     if not process:
         raise HTTPException(404)
+    if process.logic in INPUT_SPECIFIC_LOGICS:
+        # Withholding the link from the overview is not enough: this URL is
+        # reachable by hand, by bookmark, and by the browser's history. The form
+        # it would render has one column per outflow and no inflow dimension, so
+        # saving it rewrites an n-inflow matrix as a single aggregate row. Bounce
+        # to the overview, which names the process and explains why.
+        return RedirectResponse(f"/{name}/tcs", status_code=303)
 
     outgoing_flows = [f for f in cfg.flows if f.from_process == pid]
     existing_tcs = {
@@ -79,7 +87,7 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                         "tc_values": pt.values,
                     }
                 )
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+        is_splitter = process.logic in SPLITTERISH_LOGICS
         is_transformer = process.logic == ProcessLogic.transformer
 
         # Hierarchy consistency data (Transformer only)
@@ -145,7 +153,7 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                     "tc_values": tc.values if tc else {},
                 }
             )
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+        is_splitter = process.logic in SPLITTERISH_LOGICS
         is_transformer = process.logic == ProcessLogic.transformer
         return templates.TemplateResponse(
             request,
@@ -169,6 +177,20 @@ async def tc_save(request: Request, name: str, pid: int):
     process = next((p for p in cfg.processes if p.id == pid), None)
     if not process:
         raise HTTPException(404)
+    if process.logic in INPUT_SPECIFIC_LOGICS:
+        # This handler wipes the process's TC rows and rebuilds them from the
+        # outgoing flows alone, so for an input-specific process it silently
+        # converts an (inflow x outflow) matrix into one aggregate row per
+        # outflow -- verified: 4 rows became 2, HTTP 303, no warning. Refuse.
+        raise HTTPException(
+            409,
+            detail=(
+                f"P{pid} uses {process.logic.value}, whose transfer coefficients "
+                f"form an inflow x outflow matrix. This editor can only express "
+                f"one value per outflow, so saving would discard the per-inflow "
+                f"rows. Edit them in the study's config.yaml."
+            ),
+        )
 
     outgoing_flows = [f for f in cfg.flows if f.from_process == pid]
     cfg.transfer_coefficients = [
@@ -245,7 +267,7 @@ async def tc_save(request: Request, name: str, pid: int):
         # material only; Transformer validates the non-material elements (material
         # is derived by the engine). Years not shared by every flow are
         # interpolated, so they're not validated.
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+        is_splitter = process.logic in SPLITTERISH_LOGICS
         validate_elements = elements[:1] if is_splitter else elements[1:]
         proc_tcs = [tc for tc in cfg.transfer_coefficients if tc.process_id == pid]
         year_sets = [set(pt.year for pt in tc.time_series) for tc in proc_tcs]
@@ -339,7 +361,7 @@ async def tc_save(request: Request, name: str, pid: int):
 
     # Splitter/DSM validate the material column; Transformer validates the
     # non-material elements (the engine derives material = sum of WC+DM).
-    is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+    is_splitter = process.logic in SPLITTERISH_LOGICS
     validate_elements = elements[:1] if is_splitter else elements[1:]
     for elem in validate_elements:
         total = sum(

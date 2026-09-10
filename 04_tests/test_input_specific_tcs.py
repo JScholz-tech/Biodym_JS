@@ -504,3 +504,84 @@ def test_tc_overview_empty_state_still_fires_when_truly_empty(client):
     html = client.get("/T01_First_MFA/tcs").text
     assert "No processes with outgoing flows found" in html
     assert "cannot be edited here yet" not in html
+
+
+def test_tc_edit_url_is_not_reachable_by_hand(client):
+    """Hiding the link is not a guard -- the URL must refuse too.
+
+    /tcs/{pid} is reachable by typing it, by bookmark and from browser history.
+    It rendered a full editable form with a save button and one column per
+    outflow, no inflow dimension.
+    """
+    r = client.get(
+        "/T02e_Splitter_InputSpecific_Routing/tcs/1", follow_redirects=False
+    )
+    assert r.status_code == 303
+    assert r.headers["location"].endswith("/T02e_Splitter_InputSpecific_Routing/tcs")
+
+
+def test_tc_save_refuses_and_leaves_the_matrix_intact(tmp_path):
+    """A POST to the single-column editor must not rewrite a matrix.
+
+    Verified destructive before the gate: posting values that satisfied the
+    save's own validation returned HTTP 303 and turned T02e's four
+    (inflow, outflow) rows into two aggregate rows -- silently, and with no way
+    to recover them from the GUI. The row-identity guard is the process logic,
+    not the absence of a link.
+    """
+    import shutil
+
+    from systemdefiner import storage
+    from systemdefiner.routers import io as _io  # noqa: F401  (route registration)
+
+    src = os.path.join(CASE_STUDIES, "T02e_Splitter_InputSpecific_Routing")
+    probe = "ZZ_test_matrix_guard"
+    dst = os.path.join(CASE_STUDIES, probe)
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    try:
+        cfg_path = os.path.join(dst, "config.yaml")
+        text = open(cfg_path, encoding="utf-8").read()
+        open(cfg_path, "w", encoding="utf-8").write(
+            text.replace(
+                "name: T02e_Splitter_InputSpecific_Routing", f"name: {probe}", 1
+            )
+        )
+
+        from starlette.testclient import TestClient
+
+        from systemdefiner.main import app
+
+        def matrix_rows():
+            cfg = storage.load_case_study(probe)
+            return [t for t in cfg.transfer_coefficients if t.process_id == 1]
+
+        assert len(matrix_rows()) == 4
+
+        with TestClient(app, raise_server_exceptions=False) as c:
+            r = c.post(
+                f"/{probe}/tcs/1",
+                data={
+                    f"tc_{fid}_{elem}": "0.5"
+                    for fid in ("F_01_02", "F_01_03")
+                    for elem in ("material", "WC", "DM", "TC")
+                },
+                follow_redirects=False,
+            )
+
+        assert r.status_code == 409, (
+            f"expected the save to be refused, got {r.status_code} — "
+            "the matrix was probably just overwritten"
+        )
+        rows = matrix_rows()
+        assert len(rows) == 4
+        assert all(t.inflow_id for t in rows), "an inflow_id was dropped"
+    finally:
+        shutil.rmtree(dst, ignore_errors=True)
+
+
+def test_ordinary_tc_editor_still_opens_and_saves(client):
+    """The guard must be scoped to the input-specific logics only."""
+    r = client.get("/T02_Splitting_a_flow/tcs/1", follow_redirects=False)
+    assert r.status_code == 200
+    assert 'name="tc_F_01_02_material"' in r.text
