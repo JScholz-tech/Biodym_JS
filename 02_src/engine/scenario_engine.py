@@ -158,7 +158,11 @@ def run_paired_mc_analysis(
         difference distribution is not the quantity anyone wants — failing is
         better than silently reporting a meaningless spread.
     """
-    from .mc_simulation import _resolve_mc_seed, _run_single_mc_iteration
+    from .mc_simulation import (
+        _resolve_mc_record_flows,
+        _resolve_mc_seed,
+        _run_single_mc_iteration,
+    )
     from . import mc_simulation as _mc
 
     if not getattr(config_obj, "Run_Scenario_Analysis", False):
@@ -298,6 +302,9 @@ def run_paired_mc_analysis(
             "seed": seed,
             "paired": True,
             "system": key,
+            # Recording happens inside _run_single_mc_iteration, which this
+            # runner calls directly, so the flag describes these frames too.
+            "flows_recorded": _resolve_mc_record_flows(config_obj),
         }
         out[key] = df
 

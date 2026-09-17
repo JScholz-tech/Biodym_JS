@@ -138,6 +138,11 @@
           <input type="checkbox" name="run_scenario_analysis" {% if cfg.model.run_scenario_analysis %}checked{% endif %}>
           Run Scenario Analysis
         </label>
+        <label title="Store every flow per element in every Monte Carlo iteration (Q_<flow>_<element> columns) — the only way a flow-based key figure gets an uncertainty band. Costs memory: flows x elements x years x iterations."
+               style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
+          <input type="checkbox" name="mc_record_flows" {% if cfg.model.mc_record_flows %}checked{% endif %}>
+          Record Flows in Monte Carlo
+        </label>
         <label title="Raise an error instead of a warning when the solver does not converge"
                style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
           <input type="checkbox" name="solver_strict" {% if cfg.model.solver_strict %}checked{% endif %}>
@@ -448,6 +453,19 @@
           <span style="color:var(--danger);font-size:0.85rem"
                 title="Paired scenario comparisons require a fixed seed">
             — scenarios cannot run paired Monte Carlo
+          </span>
+          {% endif %}
+        </div>
+        {# Whether flows were recorded decides which key figures can carry a
+           band at all: stocks alone cannot express a cascade factor or a
+           material quota, so a run without it cannot be re-analysed later. #}
+        <div>
+          <span class="muted">Flow recording: </span>
+          <strong>{{ 'on' if cfg.model.mc_record_flows else 'off' }}</strong>
+          {% if not cfg.model.mc_record_flows %}
+          <span class="muted" style="font-size:0.85rem"
+                title="Q_<flow>_<element> columns per iteration">
+            — flow-based key figures get no uncertainty band
           </span>
           {% endif %}
         </div>

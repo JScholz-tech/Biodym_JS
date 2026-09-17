@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- Monte Carlo: **opt-in recording of every flow per element**, switched on with
+  `mc_record_flows` (SystemDefiner checkbox "Record Flows in Monte Carlo",
+  Configuration-sheet row `MC_Record_Flows`). An MC run previously stored drawn
+  parameters, stocks and the mass balance but **no flow at all**, so every key
+  figure built from internal flows — cascade factor, resource efficiency,
+  material quotas — had no uncertainty band, and no stock could supply one.
+  Each iteration now adds `Q_<flow_id>_<element>` (final year) and
+  `Q_<flow_id>_<element>_timeseries` (full series), in the same shape as the
+  existing stock columns. The prefix is `Q_` because `F_<name>_sample` already
+  denotes the drawn *parameter* of a flow. The paired scenario × Monte Carlo
+  runner records the same columns for every system, and `attrs["mc_summary"]`
+  reports `flows_recorded`.
+
+  Off by default, and the default is load-bearing: the result frame grows with
+  flows × elements × years × iterations, and the series are Python lists. A
+  76-year study at 1000 iterations reaches gigabytes, so the run warns above
+  10 million recorded values. Golden references are unaffected.
+
+---
+
 ## [1.4.1] - 2026-08-27
 
 Hotfix release. **Anyone running a biomass model on v1.3.5 or v1.4.0 should

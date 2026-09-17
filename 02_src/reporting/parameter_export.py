@@ -101,6 +101,7 @@ _CONFIG_MAP = {
     "RUN_MONTE_CARLO": ("-", "§5.2", "Monte Carlo switch"),
     "MC_ITERATIONS": ("n", "§5.2", "Number of Monte Carlo iterations"),
     "MC_SEED": ("-", "§5.2", "Random seed for reproducible MC sampling"),
+    "MC_RECORD_FLOWS": ("-", "§5.2", "Record every flow per element per MC iteration"),
     "SOLVER_MAX_ITERATIONS": ("-", "§4.1", "Fixed-point iteration cap"),
     "SOLVER_STRICT": ("-", "§4.1", "Raise instead of warn on non-convergence"),
     "MASS_BALANCE_TOLERANCE": ("ε_rel", "§6.1", "Mass balance tolerance"),

@@ -95,12 +95,31 @@ class TestCaseStudyOverview:
         assert cfg.model.solver_strict is True
         assert cfg.model.solver_max_iterations == 60
 
+    def test_update_settings_persists_mc_record_flows(self, client):
+        """An unchecked box sends nothing, so the off state has to survive a
+        save that mentions the field only by its absence."""
+        from systemdefiner import storage
+
+        name = self._create(client)
+        base = {"start_year": 2025, "end_year": 2125, "mc_iterations": 10}
+
+        client.post(
+            f"/{name}/settings",
+            data=dict(base, mc_record_flows="on"),
+            follow_redirects=True,
+        )
+        assert storage.load_case_study(name).model.mc_record_flows is True
+
+        client.post(f"/{name}/settings", data=base, follow_redirects=True)
+        assert storage.load_case_study(name).model.mc_record_flows is False
+
     def test_settings_form_exposes_new_fields(self, client):
         name = self._create(client)
         html = client.get(f"/{name}").content
         assert b'name="mc_seed"' in html
         assert b'name="solver_strict"' in html
         assert b'name="solver_max_iterations"' in html
+        assert b'name="mc_record_flows"' in html
 
 
 # ══════════════════════════════════════════════════════════════════════════════

@@ -258,6 +258,12 @@ class ModelSettings(BaseModel):
     # for a fresh (non-reproducible) seed each run. Stored as a string so
     # both forms round-trip through the YAML/form cleanly.
     mc_seed: str = "42"
+    # Record every flow per element in every MC iteration, as
+    # "Q_<flow_id>_<element>" result columns. Off by default: a flow-based key
+    # figure (cascade factor, resource efficiency, material quota) gets an
+    # uncertainty band no other way, but the result frame grows with
+    # flows x elements x years x iterations.
+    mc_record_flows: bool = False
     # Solver controls
     solver_strict: bool = False
     solver_max_iterations: int = 30
