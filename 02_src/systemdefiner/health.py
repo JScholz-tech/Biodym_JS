@@ -4,6 +4,8 @@ Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
+import math
+
 from systemdefiner.consistency import check_config_consistency
 from systemdefiner.models.config_schema import (
     ProcessLogic,
@@ -154,11 +156,25 @@ def _model_health(cfg) -> list[dict]:
         pid = (mp.parameter_id or "").strip()
         if not pid:
             continue
+        # A lognormal carries mu and sigma of the UNDERLYING normal, i.e. in log
+        # space (`numpy.random.Generator.lognormal(mean, sigma)`, the engine's
+        # `utils.sample_parameters`). Its mean is therefore negative for every
+        # coefficient below 1 and ~ln(x) for an absolute amount — both perfectly
+        # valid. Compare exp(mu), the median of the draw, so these checks answer
+        # the question they are actually asking: is the value plausible?
+        lognormal = (mp.distribution or "").strip().lower() == "lognormal"
+
+        def _lin(name, v):
+            if v is None:
+                return None
+            return math.exp(v) if (lognormal and name == "mean") else v
+
         vals = {
-            k: v
+            k: _lin(k, v)
             for k, v in (("mean", mp.mean), ("min", mp.min), ("max", mp.max), ("mode", mp.mode))
             if v is not None
         }
+        mean_lin = vals.get("mean")
         op = (mp.operation or "").strip().lower()
         if pid.startswith("TC"):
             over = {k: v for k, v in vals.items() if v > 1.0}
@@ -172,18 +188,18 @@ def _model_health(cfg) -> list[dict]:
                 warn(f"MC {pid}: transfer coefficient has a negative value.")
         elif pid.startswith("F"):
             if op in ("multiply", "scale"):
-                if mp.mean is not None and (mp.mean <= 0 or mp.mean > 5):
+                if mean_lin is not None and (mean_lin <= 0 or mean_lin > 5):
                     warn(
                         f"MC {pid}: 'multiply' expects a multiplier near 1.0 (e.g. 1.1 for +10%), "
-                        f"but mean={mp.mean:g}. Did you enter an absolute amount or a percentage?"
+                        f"but mean={mean_lin:g}. Did you enter an absolute amount or a percentage?"
                     )
             elif op in ("set", "replace", "add"):
                 base = _flow_baseline(pid)
-                if base and base > 0 and mp.mean and mp.mean > 0:
-                    ratio = mp.mean / base
+                if base and base > 0 and mean_lin and mean_lin > 0:
+                    ratio = mean_lin / base
                     if ratio > 10 or ratio < 0.1:
                         warn(
-                            f"MC {pid}: mean={mp.mean:g} is {ratio:.0f}× the baseline flow "
+                            f"MC {pid}: mean={mean_lin:g} is {ratio:.0f}× the baseline flow "
                             f"(~{base:g}) — check the units/magnitude."
                         )
 
