@@ -245,6 +245,11 @@ def get_default_config():
         # Monte Carlo RNG seed — fixed by default so MC runs are reproducible.
         # Configuration-sheet row "MC_Seed": an int, or "random" for unseeded.
         "MC_Seed": 42,
+        # Record every flow per element in every MC iteration (Configuration-
+        # sheet row "MC_Record_Flows"). Off by default: it is the only way to
+        # put an uncertainty band on a flow-based key figure, and it also
+        # multiplies the size of the result frame.
+        "MC_Record_Flows": False,
         # Fixed-point solver iteration cap (Configuration-sheet row
         # "Solver_Max_Iterations"). Raise for complex cyclic systems.
         "Solver_Max_Iterations": 30,
@@ -580,6 +585,10 @@ def load_config_from_yaml(yaml_path: str):
         # a fresh unseeded generator. Passed through verbatim; the engine's
         # _resolve_mc_seed() parses it.
         "MC_Seed": model.get("mc_seed", 42),
+        # Record every flow per element per MC iteration. The engine's
+        # _resolve_mc_record_flows() parses it; passed through so a YAML
+        # written by hand ("true") behaves like one written by the app.
+        "MC_Record_Flows": model.get("mc_record_flows", False),
         # Solver controls
         "Solver_Strict": bool(model.get("solver_strict", False)),
         "Solver_Max_Iterations": int(model.get("solver_max_iterations", 30)),

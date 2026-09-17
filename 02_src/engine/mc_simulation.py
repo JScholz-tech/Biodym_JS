@@ -924,7 +924,11 @@ def _run_single_mc_iteration(
     Returns
     -------
     dict
-        A dictionary containing all the results for this single iteration.
+        A dictionary containing all the results for this single iteration:
+        ``<param>_sample`` per drawn parameter, ``S_<stock>_<element>`` (plus
+        ``_timeseries``) per stock, the mass-balance diagnostics, and — only
+        when ``config.MC_RECORD_FLOWS`` is set — ``Q_<flow_id>_<element>``
+        (plus ``_timeseries``) per flow. See :func:`_record_flow_results`.
     """
     # --- 3a. Sample parameters ---
     if paired_seed is not None:
@@ -1111,6 +1115,13 @@ def _run_single_mc_iteration(
             iteration_results[f"{stock.Name}_{element_name}_timeseries"] = stock.Values[
                 :, i_elem
             ].tolist()
+
+    # Flows are recorded only on request: they are the many and the stocks the
+    # few. Without them every flow-based key figure (cascade factor, resource
+    # efficiency, material quota) is left without an uncertainty band, because
+    # no stock can carry it — see _record_flow_results for the memory cost.
+    if _resolve_mc_record_flows(config):
+        _record_flow_results(iteration_results, mfa_system_run)
 
     # --- 3g. Per-process mass balance check ---
     # Uses S-based stock changes (S[t] - S[t-1]) instead of dS from StockDict.
@@ -1344,6 +1355,74 @@ def _resolve_mc_seed(config):
         return DEFAULT_MC_SEED
 
 
+#: Truthy spellings accepted for "MC_Record_Flows". An Excel configuration
+#: sheet hands the value over as text, and bool("FALSE") is True — casting
+#: would switch recording on for every Excel study that tried to switch it off.
+_TRUE_WORDS = frozenset({"true", "yes", "y", "on", "1"})
+
+#: Warn above this many recorded values (flows x elements x years x iterations).
+#: Series are stored as Python lists, ~32 bytes per value, so 10 M values is
+#: roughly 300 MB of result frame.
+_RECORD_FLOWS_WARN_VALUES = 10_000_000
+
+
+def _resolve_mc_record_flows(config):
+    """Return True when per-flow recording was requested, else False.
+
+    Reads the ``MC_RECORD_FLOWS`` attribute (YAML key ``mc_record_flows``,
+    Configuration-sheet row ``MC_Record_Flows``). Anything unrecognised is
+    off: a misspelled switch must not silently multiply the result frame.
+    """
+    value = getattr(config, "MC_RECORD_FLOWS", False)
+    if isinstance(value, str):
+        return value.strip().lower() in _TRUE_WORDS
+    if isinstance(value, bool):
+        return value
+    try:
+        if value is None or np.isnan(value):
+            return False
+    except TypeError:
+        return False
+    try:
+        return bool(int(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def _record_flow_results(iteration_results, mfa_system):
+    """Record every flow per element into one Monte Carlo result row.
+
+    Writes, per flow ``f`` and element ``e``, in the same shape as the stock
+    columns so a band plot can reuse the stock code path:
+
+    ``Q_<flow_id>_<element>``
+        final-year value, ``F_f^e(T)``
+    ``Q_<flow_id>_<element>_timeseries``
+        the full series as a list, ``F_f^e(t)``
+
+    The prefix is ``Q_`` rather than ``F_``: ``F_<name>_sample`` is already the
+    drawn *parameter* of a flow, and several consumers classify parameters by
+    that prefix. ``Q_`` is claimed by nothing.
+
+    A column name is parsed by matching a **known element suffix** — flow IDs
+    contain underscores themselves, so splitting on ``_`` does not work.
+
+    Cost: the series are Python lists, roughly 32 bytes per value, and there
+    are ``flows x elements x years x iterations`` of them. That is nothing for
+    a single-year study and gigabytes for a 76-year one at 1000 iterations,
+    which is why recording is opt-in and ``run_mc_simulation`` warns.
+    """
+    elements = list(mfa_system.Elements)
+    for flow_id, flow in mfa_system.FlowDict.items():
+        values = getattr(flow, "Values", None)
+        if values is None:
+            continue
+        for i_elem, element_name in enumerate(elements):
+            column = f"Q_{flow_id}_{element_name}"
+            iteration_results[column] = values[-1, i_elem]
+            iteration_results[f"{column}_timeseries"] = values[:, i_elem].tolist()
+
+
 def run_mc_simulation(
     mfa_system_setup,
     input_data,
@@ -1393,7 +1472,16 @@ def run_mc_simulation(
     -------
     pd.DataFrame or None
         A DataFrame containing the results of all Monte Carlo iterations, or
-        None if no uncertainty parameters are defined.
+        None if no uncertainty parameters are defined. One row per successful
+        iteration; ``attrs["mc_summary"]`` carries the batch summary, including
+        ``flows_recorded``.
+
+    Notes
+    -----
+    Set ``MC_Record_Flows`` (YAML ``mc_record_flows``) to add one
+    ``Q_<flow_id>_<element>`` column pair per flow and element, which is what
+    a flow-based key figure needs to get an uncertainty band at all. It is off
+    by default because of the memory cost — see :func:`_record_flow_results`.
     """
     # --- 1. Configuration ---
     # Re-register FlowCap cap parameters on the base system: the solver
@@ -1419,6 +1507,31 @@ def run_mc_simulation(
         print(f"[MC] RNG seed: {seed} (set 'MC_Seed' in the configuration to change)")
     else:
         print("[MC] RNG seed: none (results are NOT reproducible across runs)")
+
+    # --- 1a. Flow recording (opt-in, off by default) ---
+    record_flows = _resolve_mc_record_flows(config)
+    if record_flows:
+        _n_years = len(mfa_system_setup.IndexTable.Classification["Time"].Items)
+        _n_values = (
+            len(mfa_system_setup.FlowDict)
+            * len(mfa_system_setup.Elements)
+            * _n_years
+            * n_iterations
+        )
+        print(
+            f"[MC] Recording every flow per element "
+            f"('MC_Record_Flows'): {len(mfa_system_setup.FlowDict)} flows x "
+            f"{len(mfa_system_setup.Elements)} elements."
+        )
+        if _n_values > _RECORD_FLOWS_WARN_VALUES:
+            print(
+                f"[MC] WARNING: that is {_n_values / 1e6:.0f} million recorded "
+                f"values (~{_n_values * 32 / 1e9:.1f} GB held in memory, series "
+                f"are Python lists). Lower 'MC_Iterations' or switch "
+                f"'MC_Record_Flows' off if the run is killed."
+            )
+    else:
+        print("[MC] Flow recording: off (set 'MC_Record_Flows' to record flows)")
 
     # --- 1b. Pre-flight check: verify all F_... entries exist in FlowDict ---
     known_flows = set(mfa_system_setup.FlowDict.keys())
@@ -1546,5 +1659,6 @@ def run_mc_simulation(
         "n_nonconverged": n_nonconverged,
         "failed_runs": failed_runs,
         "seed": seed,
+        "flows_recorded": record_flows,
     }
     return results_df
