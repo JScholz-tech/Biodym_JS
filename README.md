@@ -337,14 +337,16 @@ pytest 04_tests/test_solver.py
 
 If you use BioDYM in your research, please cite:
 
-> Scholz, J. (2026). *BioDYM: Material Flow Analysis for Bio-based Systems* (v1.3.5).
-> Zenodo. https://doi.org/10.5281/zenodo.18759080
+> Scholz, J. (2026). *BioDYM: Material Flow Analysis for Bio-based Systems* (v1.4.1).
+> Zenodo. https://doi.org/10.5281/zenodo.20825809
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18759080.svg)](https://doi.org/10.5281/zenodo.18759080)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20825809.svg)](https://doi.org/10.5281/zenodo.20825809)
 
-> For a machine-readable citation and full version history, see [CITATION.cff](CITATION.cff).
+This concept DOI always resolves to the latest release. Versions 1.0.0 and 1.2.1
+were archived under an earlier concept DOI,
+[10.5281/zenodo.18759080](https://doi.org/10.5281/zenodo.18759080).
 
-A machine-readable citation is available in [CITATION.cff](CITATION.cff).
+> For a machine-readable citation and the full list of version DOIs, see [CITATION.cff](CITATION.cff).
 
 ## 🤝 Contributing
 

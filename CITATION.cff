@@ -6,13 +6,26 @@ version: 1.4.1
 date-released: 2026-08-27
 url: "https://github.com/JScholz-tech/Biodym_JS"
 repository-code: "https://github.com/JScholz-tech/Biodym_JS"
+doi: "10.5281/zenodo.20825809"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.18759080"
-    description: "Zenodo concept DOI (always resolves to latest version)"
+    value: "10.5281/zenodo.20825809"
+    description: "Zenodo concept DOI (always resolves to the latest version; releases from v1.2.2 on)"
+  - type: doi
+    value: "10.5281/zenodo.22148600"
+    description: "Zenodo archive DOI (version 1.4.1)"
+  - type: doi
+    value: "10.5281/zenodo.21864458"
+    description: "Zenodo archive DOI (version 1.4.0)"
   - type: doi
     value: "10.5281/zenodo.21642284"
     description: "Zenodo archive DOI (version 1.3.0)"
+  - type: doi
+    value: "10.5281/zenodo.21378371"
+    description: "Zenodo archive DOI (version 1.2.2)"
+  - type: doi
+    value: "10.5281/zenodo.18759080"
+    description: "Zenodo concept DOI of the earlier archive series (versions 1.0.0 and 1.2.1 only)"
   - type: doi
     value: "10.5281/zenodo.20825821"
     description: "Zenodo archive DOI (version 1.2.1)"
