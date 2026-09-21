@@ -39,6 +39,22 @@ def test_extract_scenario_names_skips_empty_and_nan():
     assert _extract_scenario_names(config_obj) == ["S1_AD", "S4_Construction"]
 
 
+def test_extract_scenario_names_has_no_upper_limit():
+    # Regression: a fixed range(1, 10) dropped the tenth scenario without a warning,
+    # although config.py passes on every selected scenario. Uses the spelling
+    # config.py actually produces ("Selected_Scenario_Name 10").
+    config_obj = SimpleNamespace()
+    for i in range(1, 13):
+        setattr(config_obj, f"Selected_Scenario_Name {i}", f"S{i}")
+    assert _extract_scenario_names(config_obj) == [f"S{i}" for i in range(1, 13)]
+
+
+def test_extract_scenario_names_same_slot_spelled_twice_counts_once():
+    config_obj = SimpleNamespace(Selected_Scenario_Name_1="S1")
+    setattr(config_obj, "Selected Scenario Name 1", "S1")
+    assert _extract_scenario_names(config_obj) == ["S1"]
+
+
 def test_extract_scenario_names_empty_config():
     assert _extract_scenario_names(SimpleNamespace()) == []
 
