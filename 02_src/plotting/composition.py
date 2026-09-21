@@ -27,6 +27,7 @@ from .export_publication import export_figure
 from engine.element_utils import (
     validate_element_hierarchy,
     build_element_children_map,
+    flow_display_labels,
 )
 
 # Border color used to flag a "Remaining X" bar segment where children
@@ -139,8 +140,10 @@ def plot_flow_composition(
     years = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = [e.lower() for e in mfa_system_results.Elements]
 
-    # Get flow descriptions for display (use descriptive names instead of IDs)
-    flow_descriptions = getattr(mfa_system_results, "_flow_descriptions", {})
+    # One unique label per flow. Descriptive names are not unique in general, and
+    # a stacked bar chart sums every bar that shares a y-category — nine flows
+    # named "Bark" would draw one bar at 900 %. See flow_display_labels().
+    flow_labels = flow_display_labels(mfa_system_results)
 
     # Create color manager if not provided
     if color_manager is None:
@@ -265,8 +268,7 @@ def plot_flow_composition(
             total_mass = values[material_idx]
 
             if total_mass > 1e-10:  # Only include flows with mass
-                # Use descriptive name if available, otherwise use Flow ID
-                display_name = flow_descriptions.get(flow_id, flow_id)
+                display_name = flow_labels[flow_id]
                 flow_names.append(display_name)
 
                 # Calculate percentages for each composable element
