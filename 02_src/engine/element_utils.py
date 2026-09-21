@@ -214,6 +214,48 @@ def build_element_children_map(element_hierarchy, elements):
     return children_map
 
 
+def flow_display_labels(mfa_system):
+    """One human-readable label per flow, guaranteed unique across the system.
+
+    The descriptive name from ``_flow_descriptions`` is the natural label, but
+    nothing forces it to be unique — a converted study can easily name nine
+    different flows "Bark". Anything keyed on the label then silently folds
+    those flows together: a stacked bar chart puts them on one category and
+    sums them (nine flows at 100 % each draw one bar at 900 %), and a lookup
+    by label flags all nine when only one is wrong.
+
+    A name that occurs once is kept as it is. A name shared by several flows
+    gets the flow ID appended, ``"Bark [F_59_62]"``, which is short, already
+    unique, and the same identifier used everywhere else (MC parameters,
+    scenarios, hover text).
+
+    Returns
+    -------
+    dict
+        {flow_id: label}, one entry per flow in ``mfa_system.FlowDict``.
+    """
+    descriptions = getattr(mfa_system, "_flow_descriptions", {}) or {}
+    base = {fid: (descriptions.get(fid) or fid) for fid in mfa_system.FlowDict}
+    counts = {}
+    for label in base.values():
+        counts[label] = counts.get(label, 0) + 1
+    labels = {
+        fid: label if counts[label] == 1 else f"{label} [{fid}]"
+        for fid, label in base.items()
+    }
+    # A description could itself look like "X [F_..]" and collide with a
+    # disambiguated one. Vanishingly rare, but the guarantee is the point of
+    # this function: fall back to the bare flow ID, which is unique by definition.
+    seen = {}
+    for fid, label in labels.items():
+        seen.setdefault(label, []).append(fid)
+    for label, fids in seen.items():
+        if len(fids) > 1:
+            for fid in fids:
+                labels[fid] = fid
+    return labels
+
+
 def validate_element_hierarchy(mfa_system, tolerance=1.0):
     """Validates the local composition residual ρ_f^e(t) at every branching node.
 
@@ -266,7 +308,7 @@ def validate_element_hierarchy(mfa_system, tolerance=1.0):
     if not children_map:
         return {}
 
-    flow_descriptions = getattr(mfa_system, "_flow_descriptions", {})
+    flow_labels = flow_display_labels(mfa_system)
     years = list(mfa_system.IndexTable.Classification["Time"].Items)
 
     violations = {}
@@ -294,7 +336,7 @@ def validate_element_hierarchy(mfa_system, tolerance=1.0):
             pct = np.full(len(years), np.nan)
             pct[valid] = children_sum[valid] / parent_values[valid] * 100.0
 
-            flow_label = flow_descriptions.get(flow_id, flow_id)
+            flow_label = flow_labels[flow_id]
             for year_idx, year in enumerate(years):
                 p = pct[year_idx]
                 if np.isnan(p):
@@ -366,7 +408,7 @@ def validate_exhaustive_hierarchy(mfa_system, tolerance=0.1):
     if not children_map:
         return {}
 
-    flow_descriptions = getattr(mfa_system, "_flow_descriptions", {})
+    flow_labels = flow_display_labels(mfa_system)
     years = list(mfa_system.IndexTable.Classification["Time"].Items)
 
     violations = {}
@@ -387,7 +429,7 @@ def validate_exhaustive_hierarchy(mfa_system, tolerance=0.1):
             if not np.any(valid):
                 continue
 
-            flow_label = flow_descriptions.get(flow_id, flow_id)
+            flow_label = flow_labels[flow_id]
             for year_idx, year in enumerate(years):
                 if not valid[year_idx]:
                     continue
