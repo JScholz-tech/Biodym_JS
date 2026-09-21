@@ -6,6 +6,7 @@ This module provides functions for running scenario analysis, comparing differen
 parameter configurations, and generating comparative visualizations.
 """
 
+import re
 import copy
 import numpy as np
 import pandas as pd
@@ -463,26 +464,27 @@ def _extract_scenario_names(config_obj) -> List[str]:
     list of str
         A list of scenario names to be executed.
     """
+    # Every numbered attribute counts, however many there are. This used to be a fixed
+    # `range(1, 10)`: a tenth selected scenario was dropped without any warning, while
+    # config.py passes on all of them. Gaps (empty or NaN slots from an Excel sheet) are
+    # still skipped.
+    pattern = re.compile(r"^Selected[_ ]Scenario[_ ]Name[_ ](\d+)$")
+    indexed = []
+    for attr_name in dir(config_obj):
+        match = pattern.match(attr_name)
+        if match:
+            indexed.append((int(match.group(1)), attr_name))
+
     scenario_names_to_run = []
-    for i in range(1, 10):  # Check for up to 9 scenarios
-        # Try different possible attribute name formats
-        possible_names = [
-            f"Selected_Scenario_Name_{i}",  # With underscore
-            f"Selected Scenario Name {i}",  # With spaces
-            f"Selected_Scenario_Name_{i}",  # Alternative underscore format
-        ]
-
-        scenario_name = None
-        for attr_name in possible_names:
-            if hasattr(config_obj, attr_name):
-                candidate = getattr(config_obj, attr_name)
-                # NaN (empty Excel cell) is truthy — must be checked explicitly
-                if candidate and not pd.isna(candidate):
-                    scenario_name = candidate
-                    break
-
-        if scenario_name:
-            scenario_names_to_run.append(scenario_name)
+    seen_index = set()
+    for i, attr_name in sorted(indexed):
+        if i in seen_index:  # the same slot spelled two ways — take it once
+            continue
+        candidate = getattr(config_obj, attr_name)
+        # NaN (empty Excel cell) is truthy — must be checked explicitly
+        if candidate and not pd.isna(candidate):
+            scenario_names_to_run.append(candidate)
+            seen_index.add(i)
 
     return scenario_names_to_run
 
