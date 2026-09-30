@@ -104,6 +104,8 @@ runs negative and reads as cumulative virgin extraction.
 
 import numpy as np
 
+from .convergence import DEFAULT_ATOL, DEFAULT_RTOL, changed as _changed
+
 
 # ---------------------------------------------------------------------------
 # Public loader — called by data_loader.load_input_substitution_from_yaml()
@@ -239,7 +241,8 @@ def _top_level_child_indices(elements, hierarchy_map):
 
 
 def calculate_input_substitution(
-    mfa_system, substitution_processes, substitution_params, element_hierarchy=None
+    mfa_system, substitution_processes, substitution_params, element_hierarchy=None,
+    *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL,
 ):
     """Apply demand-substitution routing to all Input_Substitution processes.
 
@@ -438,13 +441,13 @@ def calculate_input_substitution(
         # --- consumed_flow_id ---
         old_consumed = consumed_flow.Values.copy()
         consumed_flow.Values[:, :] = consumed_values
-        if not np.allclose(old_consumed, consumed_flow.Values):
+        if _changed(old_consumed, consumed_flow.Values, rtol, atol):
             something_changed = True
 
         # --- boundary/residual outflow (virgin material still needed) ---
         old_boundary = boundary_flow.Values.copy()
         boundary_flow.Values[:, :] = residual_values
-        if not np.allclose(old_boundary, boundary_flow.Values):
+        if _changed(old_boundary, boundary_flow.Values, rtol, atol):
             something_changed = True
 
         # --- surplus_flow_id (optional) ---
@@ -452,7 +455,7 @@ def calculate_input_substitution(
             surplus_flow = mfa_system.FlowDict[surplus_id]
             old_surplus = surplus_flow.Values.copy()
             surplus_flow.Values[:, :] = surplus_values
-            if not np.allclose(old_surplus, surplus_flow.Values):
+            if _changed(old_surplus, surplus_flow.Values, rtol, atol):
                 something_changed = True
         elif surplus_id:
             print(
@@ -489,7 +492,7 @@ def calculate_input_substitution(
                 np.zeros_like(stock.Values),
             )
             new_stock = initial_stock + np.cumsum(inflow_sum - outflow_sum, axis=0)
-            if not np.allclose(stock.Values, new_stock):
+            if _changed(stock.Values, new_stock, rtol, atol):
                 stock.Values = new_stock
                 something_changed = True
 

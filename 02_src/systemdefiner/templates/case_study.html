@@ -115,10 +115,6 @@
           <label title="Integer for reproducible runs, or 'random' for a fresh seed each run">MC Seed</label>
           <input type="text" name="mc_seed" value="{{ cfg.model.mc_seed }}" placeholder="42 or random">
         </div>
-        <div class="field">
-          <label title="Fixed-point iteration cap; raise for complex cyclic systems">Solver Max Iterations</label>
-          <input type="number" name="solver_max_iterations" value="{{ cfg.model.solver_max_iterations }}" min="1" max="1000">
-        </div>
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:0.75rem">
@@ -143,12 +139,48 @@
           <input type="checkbox" name="mc_record_flows" {% if cfg.model.mc_record_flows %}checked{% endif %}>
           Record Flows in Monte Carlo
         </label>
+      </div>
+
+      {# ── Advanced solver settings (collapsed; non-default values shown in the summary) ── #}
+      {% set sm = cfg.model %}
+      {% set solver_nondefault = [] %}
+      {% if sm.solver_max_iterations != 30 %}{% set _ = solver_nondefault.append('max iterations ' ~ sm.solver_max_iterations) %}{% endif %}
+      {% if sm.solver_rtol != 1e-5 %}{% set _ = solver_nondefault.append('rtol ' ~ sm.solver_rtol) %}{% endif %}
+      {% if sm.solver_atol != 1e-8 %}{% set _ = solver_nondefault.append('atol ' ~ sm.solver_atol) %}{% endif %}
+      {% if sm.solver_strict %}{% set _ = solver_nondefault.append('strict') %}{% endif %}
+      <details style="margin-top:0.75rem;border:1px solid var(--border);border-radius:var(--radius);padding:0.5rem 0.75rem">
+        <summary style="cursor:pointer;font-size:0.93rem;font-weight:600;user-select:none">
+          Advanced solver settings
+          <span class="muted" style="font-weight:400;font-size:0.85rem">—
+            {% if solver_nondefault %}{{ solver_nondefault | join(' · ') }}{% else %}defaults{% endif %}
+          </span>
+        </summary>
+        <div class="form-grid" style="margin-top:0.75rem">
+          <div class="field">
+            <label title="Fixed-point iteration cap; raise for complex cyclic systems">Solver Max Iterations</label>
+            <input type="number" name="solver_max_iterations" value="{{ sm.solver_max_iterations }}" min="1" max="1000">
+            <div class="muted" style="font-size:0.8rem">Passes before the solver gives up. Default 30; raise for recycle loops or a tight tolerance.</div>
+          </div>
+          <div class="field">
+            <label title="Relative convergence tolerance (numpy.allclose rtol)">Relative tolerance (rtol)</label>
+            <input type="text" inputmode="decimal" name="solver_rtol" value="{{ sm.solver_rtol }}"
+                   pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-05">
+            <div class="muted" style="font-size:0.8rem">Converged when no value moves more than atol + rtol·|value| per pass. Default 1e-05; tighten (e.g. 1e-10) for large recycle loops or analytical benchmarks. Blank = default.</div>
+          </div>
+          <div class="field">
+            <label title="Absolute convergence tolerance (numpy.allclose atol), in the model unit">Absolute tolerance (atol)</label>
+            <input type="text" inputmode="decimal" name="solver_atol" value="{{ sm.solver_atol }}"
+                   pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-08">
+            <div class="muted" style="font-size:0.8rem">Floor for values near zero, in {{ sm.unit_of_measurement or 'model units' }}. Default 1e-08; set 0 to rely on rtol alone. Blank = default.</div>
+          </div>
+        </div>
         <label title="Raise an error instead of a warning when the solver does not converge"
-               style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="solver_strict" {% if cfg.model.solver_strict %}checked{% endif %}>
+               style="display:flex;align-items:center;gap:0.4rem;margin-top:0.5rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
+          <input type="checkbox" name="solver_strict" {% if sm.solver_strict %}checked{% endif %}>
           Strict Solver (fail on non-convergence)
         </label>
-      </div>
+        <div class="muted" style="font-size:0.8rem">Off by default (warn and continue). Turn on for batch runs and benchmarks where an unconverged result must not pass silently.</div>
+      </details>
 
       <div style="margin-top:0.75rem">
         <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.2rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.03em">

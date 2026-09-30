@@ -348,3 +348,89 @@ def test_initial_stock_decay_consistent_with_cohort_method():
     )
     expected_b = np.outer(sf[1 : num_years + 1] / sf[1], s0)
     np.testing.assert_allclose(stock_b, expected_b, rtol=1e-6, atol=1e-6)
+
+
+# --------------------------------------------------------------------------
+# Configurable convergence tolerance (SOLVER_RTOL / SOLVER_ATOL)
+# --------------------------------------------------------------------------
+
+_LOOP_R = 0.5
+_LOOP_INPUT = 100.0
+
+_LOOP_YAML = f"""\
+schema_version: '1.0'
+name: tolerance_loop
+model:
+  start_year: 2025
+  end_year: 2027
+  elements: [material]
+  unit_of_measurement: Mg
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  solver_max_iterations: 500
+processes:
+- {{id: 0, name: Boundary, logic: Input, stock: Stock, tc_config: No TC}}
+- {{id: 1, name: Mixer, logic: Splitter, stock: No_Stock, tc_config: Static}}
+- {{id: 2, name: Sorter, logic: Splitter, stock: No_Stock, tc_config: Static}}
+- {{id: 3, name: Sink, logic: Output, stock: Stock, tc_config: No TC}}
+flows:
+- {{id: F_00_01, name: Feed, from_process: 0, to_process: 1}}
+- {{id: F_01_02, name: Mix (to Sorter), from_process: 1, to_process: 2}}
+- {{id: F_02_01, name: Recycle (to Mixer), from_process: 2, to_process: 1}}
+- {{id: F_02_03, name: Reject (to Sink), from_process: 2, to_process: 3}}
+transfer_coefficients:
+- {{process_id: 1, flow_id: F_01_02, tc_type: static, values: {{material: 1.0}}}}
+- {{process_id: 2, flow_id: F_02_01, tc_type: static, values: {{material: {_LOOP_R}}}}}
+- {{process_id: 2, flow_id: F_02_03, tc_type: static, values: {{material: {1 - _LOOP_R}}}}}
+flow_compositions:
+- {{flow_id: F_00_01, values: {{material: 1.0}}}}
+flow_data:
+- {{flow_id: F_00_01, element: material, values: {{'2025': {_LOOP_INPUT}, '2027': {_LOOP_INPUT}}}}}
+"""
+
+
+def _solve_loop(tmp_path, **tolerances):
+    from golden_utils import build_case_study_yaml
+
+    yaml_path = tmp_path / "config.yaml"
+    yaml_path.write_text(_LOOP_YAML, encoding="utf-8")
+    parts = build_case_study_yaml(str(yaml_path))
+    for key, value in tolerances.items():
+        setattr(parts["config_obj"], key, value)
+    mfa_system, _, solver_info = _run_from_parts(parts)
+    mix = mfa_system.FlowDict["F_01_02"].Values[:, 0]
+    return mix, solver_info
+
+
+def test_default_tolerance_is_numpy_default(tmp_path):
+    _, solver_info = _solve_loop(tmp_path)
+    assert solver_info["rtol"] == 1e-5
+    assert solver_info["atol"] == 1e-8
+
+
+def test_tight_tolerance_approaches_analytical_steady_state(tmp_path):
+    """Recycle loop: the mixer flow converges to I / (1 - r)."""
+    exact = _LOOP_INPUT / (1.0 - _LOOP_R)
+
+    mix_default, info_default = _solve_loop(tmp_path)
+    mix_tight, info_tight = _solve_loop(tmp_path, SOLVER_RTOL=1e-12, SOLVER_ATOL=0.0)
+
+    assert info_default["converged"] and info_tight["converged"]
+    assert (info_tight["rtol"], info_tight["atol"]) == (1e-12, 0.0)
+
+    residual_default = np.max(np.abs(mix_default - exact))
+    residual_tight = np.max(np.abs(mix_tight - exact))
+    print(
+        f"default: {info_default['iterations']} it, residual {residual_default:.3e}; "
+        f"tight: {info_tight['iterations']} it, residual {residual_tight:.3e}"
+    )
+    assert info_tight["iterations"] > info_default["iterations"]
+    assert residual_tight < residual_default
+    assert residual_tight <= 1e-9 * exact
+    # The default leaves a residual of the order rtol * value.
+    assert residual_default > 1e-9 * exact
+
+
+def test_negative_tolerance_is_rejected(tmp_path):
+    with pytest.raises(ValueError, match="SOLVER_ATOL"):
+        _solve_loop(tmp_path, SOLVER_ATOL=-1.0)

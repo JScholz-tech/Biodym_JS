@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from enum import Enum
 from uuid import uuid4
 from typing import Dict, Optional
@@ -317,8 +318,20 @@ class ModelSettings(BaseModel):
     # Solver controls
     solver_strict: bool = False
     solver_max_iterations: int = 30
+    # Fixed-point convergence tolerance (numpy.allclose semantics): converged
+    # when no flow/stock moved by more than atol + rtol * |value| in a pass.
+    # Defaults are numpy's; tighten for large recycle loops or benchmarks.
+    solver_rtol: float = 1e-5
+    solver_atol: float = 1e-8
     run_scenario_analysis: bool = False
     selected_scenarios: list[str] = [""] * MAX_SELECTED_SCENARIOS
+
+    @field_validator("solver_rtol", "solver_atol")
+    @classmethod
+    def check_tolerance(cls, v):
+        if not math.isfinite(v) or v < 0:
+            raise ValueError("solver tolerance must be finite and >= 0")
+        return v
 
     @field_validator("mc_seed", mode="before")
     @classmethod

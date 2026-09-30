@@ -104,6 +104,8 @@ _CONFIG_MAP = {
     "MC_RECORD_FLOWS": ("-", "§5.2", "Record every flow per element per MC iteration"),
     "SOLVER_MAX_ITERATIONS": ("-", "§4.1", "Fixed-point iteration cap"),
     "SOLVER_STRICT": ("-", "§4.1", "Raise instead of warn on non-convergence"),
+    "SOLVER_RTOL": ("ε_rel", "§4.1", "Fixed-point convergence tolerance, relative"),
+    "SOLVER_ATOL": ("ε_abs", "§4.1", "Fixed-point convergence tolerance, absolute"),
     "MASS_BALANCE_TOLERANCE": ("ε_rel", "§6.1", "Mass balance tolerance"),
 }
 

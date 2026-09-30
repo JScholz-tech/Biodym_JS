@@ -35,6 +35,8 @@ from . import lfg_model
 from . import bom_assembler as _bom_assembler
 from . import flow_cap as _flow_cap
 from . import input_substitution as _input_substitution
+from .convergence import DEFAULT_ATOL, DEFAULT_RTOL, changed as _changed
+from .convergence import resolve_tolerances as _resolve_tolerances
 
 
 def _topological_sort_flows(mfa_system):
@@ -430,6 +432,9 @@ def _calculate_tc_driven_flows(
     dsm_processes,
     config=None,
     sorted_flow_names=None,
+    *,
+    rtol=DEFAULT_RTOL,
+    atol=DEFAULT_ATOL,
 ):
     """Calculates all flows that are driven by transfer coefficients (TCs).
 
@@ -528,14 +533,14 @@ def _calculate_tc_driven_flows(
             _derive_hierarchy_inplace(outflow_vector, ctx)
 
         flow.Values = outflow_vector
-        if not np.allclose(old_values, flow.Values):
+        if _changed(old_values, flow.Values, rtol, atol):
             something_changed = True
     return something_changed
 
 
 def _calculate_dsm_flows(
     mfa_system, dsm_processes, dsm_params, iteration, flow_tc_map=None,
-    process_logic_map=None,
+    process_logic_map=None, *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL,
 ):
     """Calculates all stocks and flows for Dynamic Stock Model (DSM) processes.
 
@@ -619,14 +624,17 @@ def _calculate_dsm_flows(
             )
         dsm_details.update(dsm_details_single_run)
 
-        if not np.allclose(
-            old_out_values, mfa_system.FlowDict[outflow_flow_name].Values
+        if _changed(
+            old_out_values, mfa_system.FlowDict[outflow_flow_name].Values,
+            rtol, atol,
         ):
             something_changed = True
     return something_changed, dsm_details
 
 
-def _calculate_fomp_flows(mfa_system, fomp_processes, fomp_params):
+def _calculate_fomp_flows(
+    mfa_system, fomp_processes, fomp_params, *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL
+):
     """Calculates all stocks and flows for First-Order Mass Pool (FOMP) processes.
 
     For each FOMP process, this function dynamically calculates the input flow
@@ -749,15 +757,17 @@ def _calculate_fomp_flows(mfa_system, fomp_processes, fomp_params):
         }
 
         for out_flow in fomp_outflows:
-            if out_flow.Name in old_fomp_out_values and not np.allclose(
-                old_fomp_out_values[out_flow.Name], out_flow.Values
+            if out_flow.Name in old_fomp_out_values and _changed(
+                old_fomp_out_values[out_flow.Name], out_flow.Values, rtol, atol
             ):
                 something_changed = True
                 break
     return something_changed, fomp_details
 
 
-def _calculate_lfg_flows(mfa_system, lfg_processes, lfg_params):
+def _calculate_lfg_flows(
+    mfa_system, lfg_processes, lfg_params, *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL
+):
     """Calculates all output flows for Landfill Gas (LFG) processes.
 
     For each LFG process, reads waste inflows from the MFA system and calls
@@ -815,8 +825,8 @@ def _calculate_lfg_flows(mfa_system, lfg_processes, lfg_params):
 
         # Detect change
         for fid, old_val in old_values.items():
-            if fid in mfa_system.FlowDict and not np.allclose(
-                old_val, mfa_system.FlowDict[fid].Values
+            if fid in mfa_system.FlowDict and _changed(
+                old_val, mfa_system.FlowDict[fid].Values, rtol, atol
             ):
                 something_changed = True
                 break
@@ -1087,6 +1097,11 @@ def run_mfa_calculation(
     # Safeguard against infinite loops; complex cyclic systems may need more —
     # add a Configuration-sheet row "Solver_Max_Iterations" to raise the cap.
     max_iterations = int(getattr(config, "SOLVER_MAX_ITERATIONS", 30))
+    # Convergence tolerance (numpy.allclose semantics; defaults are numpy's).
+    # YAML model.solver_rtol / solver_atol, Configuration-sheet rows
+    # "Solver_Rtol" / "Solver_Atol".
+    rtol, atol = _resolve_tolerances(config)
+    tol = {"rtol": rtol, "atol": atol}
     convergence_log = []
     converged = False
 
@@ -1102,6 +1117,7 @@ def run_mfa_calculation(
             dsm_processes,
             config,
             sorted_flow_names=sorted_flow_names,
+            **tol,
         )
         pass_changes.append(tc_changed)
 
@@ -1109,7 +1125,7 @@ def run_mfa_calculation(
         if config.RUN_DSM_CALCULATION:
             dsm_changed, dsm_run_details = _calculate_dsm_flows(
                 mfa_system, dsm_processes, dsm_params, i, flow_tc_map,
-                process_logic_map=process_logic_map,
+                process_logic_map=process_logic_map, **tol,
             )
             dsm_details.update(dsm_run_details)
             pass_changes.append(dsm_changed)
@@ -1117,14 +1133,16 @@ def run_mfa_calculation(
         fomp_changed = False
         if config.RUN_FOMP_CALCULATION:
             fomp_changed, fomp_run_details = _calculate_fomp_flows(
-                mfa_system, fomp_processes, fomp_params
+                mfa_system, fomp_processes, fomp_params, **tol
             )
             fomp_details.update(fomp_run_details)
             pass_changes.append(fomp_changed)
 
         lfg_changed = False
         if getattr(config, "RUN_LFG_CALCULATION", True) and lfg_processes:
-            lfg_changed = _calculate_lfg_flows(mfa_system, lfg_processes, lfg_params)
+            lfg_changed = _calculate_lfg_flows(
+                mfa_system, lfg_processes, lfg_params, **tol
+            )
             pass_changes.append(lfg_changed)
 
         # --- 2.5. BOM Assembler processes ---
@@ -1132,7 +1150,7 @@ def run_mfa_calculation(
         if bom_processes:
             element_hierarchy = getattr(mfa_system, "_element_hierarchy", None)
             bom_changed = _bom_assembler.calculate_bom_assembly(
-                mfa_system, bom_processes, bom_params, element_hierarchy
+                mfa_system, bom_processes, bom_params, element_hierarchy, **tol
             )
             pass_changes.append(bom_changed)
 
@@ -1140,7 +1158,7 @@ def run_mfa_calculation(
         flow_cap_changed = False
         if flow_cap_processes:
             flow_cap_changed = _flow_cap.calculate_flow_cap(
-                mfa_system, flow_cap_processes, flow_cap_params
+                mfa_system, flow_cap_processes, flow_cap_params, **tol
             )
             pass_changes.append(flow_cap_changed)
 
@@ -1149,7 +1167,8 @@ def run_mfa_calculation(
         if substitution_processes:
             element_hierarchy = getattr(mfa_system, "_element_hierarchy", None)
             substitution_changed = _input_substitution.calculate_input_substitution(
-                mfa_system, substitution_processes, substitution_params, element_hierarchy
+                mfa_system, substitution_processes, substitution_params, element_hierarchy,
+                **tol,
             )
             pass_changes.append(substitution_changed)
 
@@ -1187,6 +1206,8 @@ def run_mfa_calculation(
         "converged": converged,
         "max_iterations": max_iterations,
         "max_iterations_hit": not converged,
+        "rtol": rtol,
+        "atol": atol,
         "convergence_log": convergence_log,
         "method": "Fixed-point iteration",
         "fomp_details": fomp_details,
