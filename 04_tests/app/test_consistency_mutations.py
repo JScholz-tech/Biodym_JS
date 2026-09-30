@@ -118,9 +118,12 @@ def _gapped_study(name="renumber_test") -> CaseStudyConfig:
                 parameter_id="TC_E1_01_03", distribution="normal", mean=1.0, std=0.1,
                 start_year=2031,
             ),
+            # No year window: FOMP constants are time-invariant, and the engine
+            # rejects a windowed row. 'multiply' composes with the scenario's
+            # value instead of overwriting it (R7).
             McParameter(
                 parameter_id="P03_decay_k1 (Labile pool)", distribution="normal",
-                mean=1.0, std=0.1, start_year=2031,
+                mean=1.0, std=0.1, operation="multiply",
             ),
         ],
     )
