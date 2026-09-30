@@ -11,6 +11,7 @@ UPDATED: Added column name mapping to handle naming convention changes.
 
 import re
 import pandas as pd
+import mc_validation
 import numpy as np
 from copy import deepcopy
 
@@ -1877,11 +1878,29 @@ def load_uncertainty_definitions(excel_data, debug_mode=False):
         )
     uncertainty_params = {}
     _seen_names: dict = {}  # tracks how many times each F_ name has appeared
+    _issues: list = []  # mc_validation findings, raised together after the loop
 
     for _, row in df_uncertainty.iterrows():
         param_name = str(row[id_col]).strip()
-        dist_type = row["Distribution_Type"].lower()
+        _raw_dist = row.get("Distribution_Type")
+        dist_type = (
+            str(_raw_dist).strip().lower()
+            if _raw_dist is not None and pd.notna(_raw_dist)
+            else ""
+        )
         definition = {"distribution": dist_type}
+
+        # Validate the row as WRITTEN, before the per-distribution parsing
+        # below drops fields it does not use (a triangular row without a Mode
+        # used to lose its Min/Max too and fail mid-run instead of here).
+        _raw_row = {"distribution": dist_type or None}
+        for _field, _col in (
+            ("mean", "Mean"), ("std", "StdDev"), ("min", "Min"),
+            ("max", "Max"), ("mode", "Mode"),
+        ):
+            _v = row.get(_col)
+            if _v is not None and pd.notna(_v):
+                _raw_row[_field] = _v
 
         if dist_type == "uniform":
             if pd.notna(row["Min"]) and pd.notna(row["Max"]):
@@ -1908,10 +1927,7 @@ def load_uncertainty_definitions(excel_data, debug_mode=False):
                     definition["min"] = row["Min"]
                 if pd.notna(row.get("Max")):
                     definition["max"] = row["Max"]
-        else:
-            print(
-                f"⚠️ WARNING: Unknown distribution type '{dist_type}' for parameter '{param_name}' — skipping."
-            )
+        # (an unknown distribution is reported by mc_validation below)
 
         # --- Optional modifier columns (new names preferred, legacy fallback) ---
         op_col = (
@@ -1919,7 +1935,10 @@ def load_uncertainty_definitions(excel_data, debug_mode=False):
         )
         raw_op = row.get(op_col)
         if raw_op is not None and pd.notna(raw_op) and str(raw_op).strip():
-            definition["operation"] = str(raw_op).strip().lower()
+            _raw_row["operation"] = str(raw_op).strip()
+            # 'replace' is the scenario word for 'set'; the solver only knows
+            # 'set' and would silently ignore 'replace' on a flow.
+            definition["operation"] = mc_validation.normalise_operation(raw_op)
 
         start_col = (
             "MC_Start_Year"
@@ -1951,6 +1970,11 @@ def load_uncertainty_definitions(excel_data, debug_mode=False):
         if raw_group is not None and pd.notna(raw_group) and str(raw_group).strip():
             definition["flow_group"] = str(raw_group).strip()
 
+        for _k in ("start_year", "end_year", "flow_group"):
+            if _k in definition:
+                _raw_row[_k] = definition[_k]
+        _issues.extend(mc_validation.row_issues(param_name, _raw_row))
+
         if len(definition) > 1:
             if param_name.startswith("F_"):
                 definition["flow_id"] = (
@@ -1975,6 +1999,10 @@ def load_uncertainty_definitions(excel_data, debug_mode=False):
                 if count > 0:
                     param_name = f"{param_name}::{count}"
             uncertainty_params[param_name] = definition
+
+    _issues.extend(mc_validation.flow_group_issues(uncertainty_params))
+    mc_validation.raise_if_errors(_issues, where=f"'{sheet_name}'")
+    mc_validation.print_warnings(_issues)
 
     if debug_mode:
         print(
@@ -2273,6 +2301,7 @@ def load_uncertainty_definitions_from_yaml(yaml_path: str) -> dict:
 
     uncertainty_params: dict = {}
     _seen_names: dict = {}  # tracks how many times each F_/windowed-TC id appeared
+    _issues: list = []  # mc_validation findings, raised together after the loop
     for p in mc_list:
         if not p.get("enabled", True):
             continue
@@ -2288,9 +2317,12 @@ def load_uncertainty_definitions_from_yaml(yaml_path: str) -> dict:
             if val is not None:
                 defn[field] = float(val)
 
-        op = str(p.get("operation", "replace") or "replace").lower()
-        if op:
-            defn["operation"] = op
+        # Default 'set' (the schema default); 'replace' is its scenario-engine
+        # alias. The solver knows only 'set', so an unnormalised 'replace'
+        # silently left a flow unchanged.
+        defn["operation"] = mc_validation.normalise_operation(
+            p.get("operation") or "set"
+        )
 
         for year_field in ("start_year", "end_year"):
             val = p.get(year_field)
@@ -2318,8 +2350,18 @@ def load_uncertainty_definitions_from_yaml(yaml_path: str) -> dict:
             if count > 0:
                 pid = f"{pid}::{count}"
 
+        _raw_row = dict(defn)
+        _raw_row["distribution"] = p.get("distribution", "normal")
+        if p.get("operation"):
+            _raw_row["operation"] = p.get("operation")
+        _issues.extend(mc_validation.row_issues(pid, _raw_row))
+
         if len(defn) > 1:
             uncertainty_params[pid] = defn
+
+    _issues.extend(mc_validation.flow_group_issues(uncertainty_params))
+    mc_validation.raise_if_errors(_issues, where="mc_parameters")
+    mc_validation.print_warnings(_issues)
 
     print(
         f"   ✓ Loaded {len(uncertainty_params)} MC uncertainty parameter(s) from YAML."

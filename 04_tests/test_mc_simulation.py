@@ -94,9 +94,9 @@ def test_group_tc_params_separates_inflows():
 def test_group_tc_params_separates_windows():
     # Same TC id in two windows must land in two distinct groups.
     params = {
-        "TC_05_06": {"distribution": "normal", "start_year": 2025, "end_year": 2030,
+        "TC_05_06": {"distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2025, "end_year": 2030,
                      "tc_id": "TC_05_06"},
-        "TC_05_06::1": {"distribution": "normal", "start_year": 2040, "end_year": 2050,
+        "TC_05_06::1": {"distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2040, "end_year": 2050,
                         "tc_id": "TC_05_06"},
     }
     groups = _group_tc_params(params)
@@ -666,11 +666,11 @@ def test_validate_warns_on_overlapping_windows():
     df = pd.DataFrame({"MC_Parameter_ID": ["TC_E3_03_04"]})
     uparams = {
         "TC_E3_03_04": {
-            "distribution": "normal", "start_year": 2030, "end_year": 2050,
+            "distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2030, "end_year": 2050,
             "tc_id": "TC_E3_03_04",
         },
         "TC_E3_03_04::1": {
-            "distribution": "normal", "start_year": 2040, "end_year": 2060,
+            "distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2040, "end_year": 2060,
             "tc_id": "TC_E3_03_04",
         },
     }
@@ -682,11 +682,11 @@ def test_validate_no_overlap_warning_for_disjoint_windows():
     df = pd.DataFrame({"MC_Parameter_ID": ["TC_E3_03_04"]})
     uparams = {
         "TC_E3_03_04": {
-            "distribution": "normal", "start_year": 2020, "end_year": 2030,
+            "distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2020, "end_year": 2030,
             "tc_id": "TC_E3_03_04",
         },
         "TC_E3_03_04::1": {
-            "distribution": "normal", "start_year": 2040, "end_year": 2050,
+            "distribution": "normal", "mean": 0.2, "std": 0.05, "start_year": 2040, "end_year": 2050,
             "tc_id": "TC_E3_03_04",
         },
     }
