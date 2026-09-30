@@ -599,17 +599,28 @@ def _calculate_dsm_flows(
         if not is_ready:
             continue
 
-        outflow_flow_name = next(
-            (f.Name for f in mfa_system.FlowDict.values() if f.P_Start == process_id),
-            None,
-        )
-        if not outflow_flow_name:
+        outflow_names = [
+            f.Name for f in mfa_system.FlowDict.values() if f.P_Start == process_id
+        ]
+        if not outflow_names:
             continue
-
-        old_out_values = mfa_system.FlowDict[outflow_flow_name].Values.copy()
 
         is_component_dsm = process_logic_map.get(process_id) == "DSM_Component"
         component_params = dsm_params[process_id].get("components", [])
+
+        # Change detection covers every flow the DSM writes: all outflows (not
+        # just the first -- its TC may be 0) plus DSM_Component spare-part
+        # flows, whose inflow side starts at another process.
+        watched = set(outflow_names)
+        if is_component_dsm:
+            for comp in component_params:
+                for key in ("sparepart_outflow", "sparepart_inflow"):
+                    fid = comp.get(key)
+                    if fid and fid in mfa_system.FlowDict:
+                        watched.add(fid)
+        old_out_values = {
+            fid: mfa_system.FlowDict[fid].Values.copy() for fid in watched
+        }
 
         if is_component_dsm and component_params:
             mfa_system, dsm_details_single_run = dsm_model.calculate_dynamic_stock_component(
@@ -624,9 +635,9 @@ def _calculate_dsm_flows(
             )
         dsm_details.update(dsm_details_single_run)
 
-        if _changed(
-            old_out_values, mfa_system.FlowDict[outflow_flow_name].Values,
-            rtol, atol,
+        if any(
+            _changed(old, mfa_system.FlowDict[fid].Values, rtol, atol)
+            for fid, old in old_out_values.items()
         ):
             something_changed = True
     return something_changed, dsm_details
