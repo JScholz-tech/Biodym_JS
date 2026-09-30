@@ -1,0 +1,343 @@
+schema_version: '1.0'
+name: T32_Circular_Flows
+description: "\U0001F4D8 Tutorial T32 — Circular flows (recycling loops)\n\nbioDYM\
+  \ closes loops within the same year. Every flow is recomputed until nothing changes\
+  \ any more (fixed-point iteration), so a recycled flow re-enters its process in\
+  \ the year it was recycled — no one-year lag is needed.\n\nWhat it shows\n• Part\
+  \ A: one loop. I = 100 Mg/yr enter Processing A (P1); Sorting A (P2) sends a share\
+  \ r = 50% back to P1 (F_02_01) and 50% to Sink A (P3).\n• Part B: two coupled loops.\
+  \ I = 100 Mg/yr enter Processing B (P4); Sorting B (P5) sends a = 30% back to P4\
+  \ (outer loop, F_05_04), s = 40% to Recycling B (P6) and 30% to Sink B (P7). P6\
+  \ sends c = 50% back to P5 (inner loop, F_06_05) and 50% to Sink B.\n• All processes\
+  \ are Splitters, so the composition (50% WC, 50% DM, TC = 50% of DM) is carried\
+  \ through the loops unchanged.\n\nWhat you should see\n• Part A: throughput X1 =\
+  \ I / (1 − r) = 100 / 0.5 = 200 Mg/yr; recycled flow F_02_01 = r·X1 = 100 Mg/yr;\
+  \ Sink A receives 100 Mg/yr = I.\n• Part B: the process throughputs x = (X4, X5,\
+  \ X6) obey x = A·x + u with u = (I, 0, 0), so x = (Id − A)⁻¹·u:\n  X4 = I + a·X5,\
+  \  X5 = X4 + c·X6,  X6 = s·X5\n  → X5 = X4 / (1 − s·c),  X4 = I / (1 − a / (1 −\
+  \ s·c))\n  → X4 = 160, X5 = 200, X6 = 80 Mg/yr; F_05_04 = 60, F_06_05 = 40, Sink\
+  \ B = 60 + 40 = 100 Mg/yr = I.\n• The same numbers in every year: the inflow is\
+  \ constant and the loops close within each year.\n• Solver diagnostics: converged\
+  \ after 17 passes. Each pass shrinks the remaining loop error by the loop gain (r\
+  \ = 0.5 in Part A), and the solver stops once a pass changes no flow by more than\
+  \ the default tolerance (relative 1e-5). The results therefore sit just below the\
+  \ exact values: X1 = 199.9985 instead of 200 (relative error 0.5^17 ≈ 7.6e-6), and\
+  \ Sink A receives 99.99924 Mg/yr instead of 100.\n\nTry it\n• Raise r to 0.8: X1\
+  \ = I / (1 − r) = 500, but the solver now needs 46 passes and stops at the default\
+  \ limit of 30 unconverged (1.2e-3 short). Raise solver_max_iterations (e.g. to 100)\
+  \ to let it finish.\n• Compare with the common one-year-lag workaround (the recycled\
+  \ flow is taken from the previous year): it starts at X1 = I in the first year and\
+  \ approaches I / (1 − r) only as 1 − r^(t+1)."
+group: Tutorials
+model:
+  start_year: 2025
+  end_year: 2050
+  elements:
+  - material
+  - WC
+  - DM
+  - TC
+  unit_of_measurement: Mg
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: true
+  run_fomp_calculation: true
+  run_monte_carlo: false
+  mc_iterations: 1000
+  mc_seed: '42'
+  mc_record_flows: false
+  solver_strict: false
+  solver_max_iterations: 30
+  run_scenario_analysis: false
+  selected_scenarios:
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 1
+  name: Processing A
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 2
+  name: Sorting A
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 3
+  name: Sink A
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 4
+  name: Processing B
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 5
+  name: Sorting B
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 6
+  name: Recycling B
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+- id: 7
+  name: Sink B
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  input_substitution: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: Feedstock (to Processing A)
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: Processed material (to Sorting A)
+  from_process: 1
+  to_process: 2
+- id: F_02_01
+  name: Recyclate (to Processing A)
+  from_process: 2
+  to_process: 1
+- id: F_02_03
+  name: Residue (to Sink A)
+  from_process: 2
+  to_process: 3
+- id: F_00_04
+  name: Feedstock (to Processing B)
+  from_process: 0
+  to_process: 4
+- id: F_04_05
+  name: Processed material (to Sorting B)
+  from_process: 4
+  to_process: 5
+- id: F_05_04
+  name: Recyclate (to Processing B)
+  from_process: 5
+  to_process: 4
+- id: F_05_06
+  name: Sorted fraction (to Recycling B)
+  from_process: 5
+  to_process: 6
+- id: F_05_07
+  name: Residue (to Sink B)
+  from_process: 5
+  to_process: 7
+- id: F_06_05
+  name: Recyclate (to Sorting B)
+  from_process: 6
+  to_process: 5
+- id: F_06_07
+  name: Residue (to Sink B)
+  from_process: 6
+  to_process: 7
+transfer_coefficients:
+- ref: ''
+  refs: []
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 1.0
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 2
+  flow_id: F_02_01
+  tc_type: static
+  values:
+    material: 0.5
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 2
+  flow_id: F_02_03
+  tc_type: static
+  values:
+    material: 0.5
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 4
+  flow_id: F_04_05
+  tc_type: static
+  values:
+    material: 1.0
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 5
+  flow_id: F_05_04
+  tc_type: static
+  values:
+    material: 0.3
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 5
+  flow_id: F_05_06
+  tc_type: static
+  values:
+    material: 0.4
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 5
+  flow_id: F_05_07
+  tc_type: static
+  values:
+    material: 0.3
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 6
+  flow_id: F_06_05
+  tc_type: static
+  values:
+    material: 0.5
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 6
+  flow_id: F_06_07
+  tc_type: static
+  values:
+    material: 0.5
+    WC: 0.0
+    DM: 0.0
+    TC: 0.0
+  time_series: []
+element_hierarchy:
+- parent: material
+  children:
+  - DM
+  - WC
+- parent: DM
+  children:
+  - TC
+flow_compositions:
+- ref: ''
+  refs: []
+  flow_id: F_00_01
+  values:
+    material: 1.0
+    WC: 0.5
+    DM: 0.5
+    TC: 0.25
+- ref: ''
+  refs: []
+  flow_id: F_00_04
+  values:
+    material: 1.0
+    WC: 0.5
+    DM: 0.5
+    TC: 0.25
+flow_data:
+- ref: ''
+  refs: []
+  flow_id: F_00_01
+  element: material
+  values:
+    '2025': 100.0
+    '2050': 100.0
+- ref: ''
+  refs: []
+  flow_id: F_00_04
+  element: material
+  values:
+    '2025': 100.0
+    '2050': 100.0
+bom_assembly: []
+scenarios: []
+mc_parameters: []
+initial_stocks: []
+references: []
