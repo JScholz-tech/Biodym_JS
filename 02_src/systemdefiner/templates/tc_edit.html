@@ -27,6 +27,16 @@
 </div>
 {% endif %}
 
+{% if is_input_specific %}
+<div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
+  <strong>Input-specific — one block per inflow.</strong>
+  Each block below routes <em>one</em> inflow, so material arriving from
+  different places can leave in different proportions. Every block must reach
+  100 % on its own: a shortfall in one inflow cannot be paid for by a surplus in
+  another, because they are separate physical streams.
+</div>
+{% endif %}
+
 {% if errors %}
 <div class="alert alert-err">
   <strong>Validation errors — fractions do not sum to 100 %:</strong>
@@ -42,9 +52,10 @@
     {% if is_splitter %}
     The <strong>material</strong> column must sum to 100 %. Non-material columns are greyed out.
     {% else %}
-    Each <strong>element</strong> column must sum to 100 % across all flows.
+    Each <strong>element</strong> column must sum to 100 %.
     The <strong>material</strong> column is derived and greyed out.
     {% endif %}
+    {% if is_input_specific %}Sums are taken <strong>within each inflow block</strong>.{% endif %}
   </p>
 
   <form method="post" action="/{{ cfg.name }}/tcs/{{ process.id }}" id="tc-form">
@@ -52,7 +63,7 @@
       <table id="tc-table">
         <thead>
           <tr>
-            <th>Flow</th>
+            <th>{{ 'From → To' if is_input_specific else 'Flow' }}</th>
             {% for elem in cfg.model.elements %}
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <th style="{{ 'color:var(--muted);' if disabled else '' }}">
@@ -65,8 +76,21 @@
             {% endif %}
           </tr>
         </thead>
+
+        {% for g in groups %}
+        {% set gidx = loop.index0 %}
         <tbody>
-          {% for row in rows %}
+          {% if is_input_specific %}
+          <tr style="background:var(--bg)">
+            <td colspan="{{ cfg.model.elements | length + 2 if cfg.references else cfg.model.elements | length + 1 }}"
+                style="padding-top:.9rem">
+              <strong>Inflow {{ g.via_label }}</strong>
+              <span class="muted">— {{ g.via_name }}</span>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% for row in g.rows %}
           <tr>
             <td>
               <strong>{{ row.flow.id }}</strong><br>
@@ -76,37 +100,38 @@
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <td style="{{ 'background:var(--bg);' if disabled else '' }}">
               <input type="number"
-                     name="tc_{{ row.flow.id }}_{{ elem }}"
-                     class="tc-input tc-col-{{ loop.index0 }}"
+                     name="{{ field_name(row.flow.id, g.via_pid, elem) }}"
+                     class="tc-input"
+                     data-group="{{ gidx }}"
+                     data-col="{{ loop.index0 }}"
                      value="{{ (row.tc_values.get(elem, 0.0) * 100) | round(4) }}"
                      step="any" min="0" max="100"
                      style="width:90px{{ ';opacity:0.4;pointer-events:none' if disabled else '' }}"
-                     {% if disabled %}disabled tabindex="-1"{% endif %}
-                     {% if not disabled %}oninput="updateSum({{ loop.index0 }})"{% endif %}>
+                     {% if disabled %}disabled tabindex="-1"{% endif %}>
             </td>
             {% endfor %}
             {% if cfg.references %}
-            <td>{{ ref_multiselect("refs_" ~ row.flow.id, tc_refs.get(row.flow.id, []), cfg.references) }}</td>
+            <td>{{ ref_multiselect(refs_field_name(row.flow.id, g.via_pid), row.refs, cfg.references) }}</td>
             {% endif %}
           </tr>
           {% endfor %}
-        </tbody>
-        <tfoot>
+
           <tr style="font-weight:600;background:var(--bg)">
-            <td>Sum</td>
+            <td>{{ 'Sum for this inflow' if is_input_specific else 'Sum' }}</td>
             {% for elem in cfg.model.elements %}
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <td>
               {% if disabled %}
               <span style="color:var(--muted)">—</span>
               {% else %}
-              <span id="sum-{{ loop.index0 }}" class="sum-display">—</span>
+              <span class="sum-display" data-sum-group="{{ gidx }}" data-sum-col="{{ loop.index0 }}">—</span>
               {% endif %}
             </td>
             {% endfor %}
             {% if cfg.references %}<td></td>{% endif %}
           </tr>
-        </tfoot>
+        </tbody>
+        {% endfor %}
       </table>
     </div>
 
@@ -118,25 +143,35 @@
 </div>
 
 <script>
-const IS_SPLITTER = {{ 'true' if is_splitter else 'false' }};
-
-function updateSum(colIdx) {
-  if (IS_SPLITTER && colIdx > 0) return;
-  const inputs = document.querySelectorAll('.tc-col-' + colIdx + ':not([disabled])');
+// Sums are per (inflow block, element column). For an ordinary process there is
+// exactly one block, so this reduces to the old per-column behaviour.
+function updateSum(group, col) {
+  const inputs = document.querySelectorAll(
+    '.tc-input[data-group="' + group + '"][data-col="' + col + '"]:not([disabled])');
+  if (!inputs.length) return;
   let total = 0;
   inputs.forEach(inp => { total += parseFloat(inp.value) || 0; });
-  const span = document.getElementById('sum-' + colIdx);
+  const span = document.querySelector(
+    '.sum-display[data-sum-group="' + group + '"][data-sum-col="' + col + '"]');
   if (!span) return;
   span.textContent = total.toFixed(2) + ' %';
-  const ok = Math.abs(total - 100.0) < 0.01;
-  span.style.color = ok ? 'var(--primary)' : 'var(--danger)';
+  span.style.color = Math.abs(total - 100.0) < 0.01 ? 'var(--primary)' : 'var(--danger)';
 }
 
-// init active columns on load
+function refreshAll() {
+  const seen = new Set();
+  document.querySelectorAll('.tc-input:not([disabled])').forEach(inp => {
+    const key = inp.dataset.group + ':' + inp.dataset.col;
+    if (seen.has(key)) return;
+    seen.add(key);
+    updateSum(inp.dataset.group, inp.dataset.col);
+  });
+}
+
 document.querySelectorAll('.tc-input:not([disabled])').forEach(inp => {
-  const cls = [...inp.classList].find(c => c.startsWith('tc-col-'));
-  if (cls) updateSum(parseInt(cls.replace('tc-col-', '')));
+  inp.addEventListener('input', () => updateSum(inp.dataset.group, inp.dataset.col));
 });
+refreshAll();
 
 // divide by 100 before submit so server receives decimals
 document.getElementById('tc-form').addEventListener('submit', function () {

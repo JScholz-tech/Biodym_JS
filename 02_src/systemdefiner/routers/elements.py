@@ -12,6 +12,7 @@ from fastapi.responses import RedirectResponse
 
 from systemdefiner import storage
 from systemdefiner.consistency import _element_key_sites
+from systemdefiner import tc_names
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import ElementHierarchyRule
 
@@ -19,7 +20,10 @@ router = APIRouter()
 
 # Scenario/MC parameter names that embed a 1-based element position: the
 # transformer TC names and the initial-stock fraction names.
-_TC_E_NAME = re.compile(r"TC_E(\d+)_(\d+)_(\d+)")
+# TC names are parsed by tc_names, which knows about the optional _via{pid}
+# suffix. Spelled out here it was anchored without it, so reordering the element
+# list remapped every aggregate TC name and silently left the input-specific
+# ones pointing at the wrong element position.
 _IS_E_NAME = re.compile(r"P(\d+)_IS_E(\d+)_\[%\]\((.*)\)")
 
 
@@ -29,9 +33,9 @@ def _remap_element_positions(name: str, e_map: dict, rename_map: dict) -> str:
     reordered or renamed. Names whose position has no mapping (element
     removed) are returned unchanged — the consistency checker reports them."""
     name = (name or "").strip()
-    m = _TC_E_NAME.fullmatch(name)
-    if m and int(m.group(1)) in e_map:
-        return f"TC_E{e_map[int(m.group(1))]}_{m.group(2)}_{m.group(3)}"
+    remapped = tc_names.remap_element_index(name, e_map)
+    if remapped != name:
+        return remapped
     m = _IS_E_NAME.fullmatch(name)
     if m and int(m.group(2)) in e_map:
         elem = rename_map.get(m.group(3), m.group(3))

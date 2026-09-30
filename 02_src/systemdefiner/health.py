@@ -8,6 +8,7 @@ import math
 
 from systemdefiner.consistency import check_config_consistency
 from systemdefiner.models.config_schema import (
+    TC_ELIGIBLE_LOGICS,
     ProcessLogic,
     StockConfig,
     TCConfig,
@@ -84,7 +85,7 @@ def _model_health(cfg) -> list[dict]:
                 )
 
     # TC-eligible processes with outgoing flows but no TCs (or only empty TC stubs)
-    _tc_elig = {ProcessLogic.splitter, ProcessLogic.transformer, ProcessLogic.dsm, ProcessLogic.dsm_component}
+    _tc_elig = TC_ELIGIBLE_LOGICS
     tc_pids_with_data = {
         tc.process_id for tc in cfg.transfer_coefficients
         if tc.time_series or tc.values  # has actual data, not just an empty stub

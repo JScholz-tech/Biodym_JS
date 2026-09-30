@@ -447,6 +447,33 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                 values[elem_name] = float(row[col])
         return values
 
+    def _via_of(row):
+        """Read the sheet's optional ``Inflow_Process_ID`` as an int, or None."""
+        if "Inflow_Process_ID" not in row.index:
+            return None
+        raw = row.get("Inflow_Process_ID")
+        if pd.isna(raw) or (isinstance(raw, str) and not str(raw).strip()):
+            return None
+        try:
+            return int(float(raw))
+        except (TypeError, ValueError):
+            return None
+
+    def _inflow_id_for(via, pid):
+        """Resolve (source process, owning process) back to an inflow flow ID.
+
+        The TC sheets carry the source *process* of the inflow; the schema field
+        holds the *flow* ID. Ambiguous only when two parallel edges run from
+        ``via`` to ``pid``, which the derived TC name cannot distinguish either
+        — consistency.py reports that topology separately.
+        """
+        if via is None:
+            return ""
+        for fl in out["flows"]:
+            if fl.get("from_process") == via and fl.get("to_process") == pid:
+                return fl.get("id", "")
+        return ""
+
     # ---- Static Transfer Coefficients ----
     static_tc_df = excel_data.get("2_2_static_TCs")
     if static_tc_df is not None and "Process_ID" in static_tc_df.columns and elements:
@@ -463,14 +490,16 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                     continue
                 values = _extract_element_values(row, _tc_elem_indices, elements)
                 if values:
-                    out["transfer_coefficients"].append(
-                        {
-                            "process_id": int(pid),
-                            "flow_id": fid,
-                            "tc_type": "static",
-                            "values": values,
-                        }
-                    )
+                    tc_entry = {
+                        "process_id": int(pid),
+                        "flow_id": fid,
+                        "tc_type": "static",
+                        "values": values,
+                    }
+                    inflow_id = _inflow_id_for(_via_of(row), int(pid))
+                    if inflow_id:
+                        tc_entry["inflow_id"] = inflow_id
+                    out["transfer_coefficients"].append(tc_entry)
 
     # ---- Dynamic Transfer Coefficients ----
     dyn_tc_df = excel_data.get("2_3_dynamic_TCs")
@@ -487,12 +516,23 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             )
             dyn_clean = dyn_clean[dyn_clean["_year"] > 0]
 
-            # Group by (process_id, flow_id) then collect year points
+            # Group by (process_id, flow_id, inflow) then collect year points.
+            # The inflow is part of the key: an input-specific process carries
+            # one series per (inflow, outflow) pair, and grouping without it
+            # would collapse them all to whichever row iloc[0] happened to pick,
+            # silently discarding the rest.
             if "Flow_ID" not in dyn_clean.columns:
                 dyn_clean["Flow_ID"] = ""
             dyn_clean["_fid"] = dyn_clean["Flow_ID"].fillna("").astype(str).str.strip()
+            dyn_clean["_via"] = dyn_clean.apply(_via_of, axis=1)
+            # groupby drops NaN keys, so the aggregate case needs a sentinel.
+            dyn_clean["_via_key"] = dyn_clean["_via"].apply(
+                lambda v: -1 if v is None else int(v)
+            )
 
-            for (pid, fid), grp in dyn_clean.groupby(["_pid", "_fid"]):
+            for (pid, fid, via_key), grp in dyn_clean.groupby(
+                ["_pid", "_fid", "_via_key"]
+            ):
                 if not fid or fid == "nan":
                     continue
                 time_series: list[dict] = []
@@ -503,14 +543,17 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                         time_series.append({"year": int(year), "values": values})
                 if time_series:
                     time_series.sort(key=lambda p: p["year"])
-                    out["transfer_coefficients"].append(
-                        {
-                            "process_id": int(pid),
-                            "flow_id": fid,
-                            "tc_type": "dynamic",
-                            "time_series": time_series,
-                        }
-                    )
+                    tc_entry = {
+                        "process_id": int(pid),
+                        "flow_id": fid,
+                        "tc_type": "dynamic",
+                        "time_series": time_series,
+                    }
+                    via = None if via_key == -1 else int(via_key)
+                    inflow_id = _inflow_id_for(via, int(pid))
+                    if inflow_id:
+                        tc_entry["inflow_id"] = inflow_id
+                    out["transfer_coefficients"].append(tc_entry)
 
     # ---- BOM Assembly ----
     bom_df = excel_data.get("3_3_Definition_BOM_Assembly")

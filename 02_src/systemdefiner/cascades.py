@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 
+from systemdefiner import tc_names
 from systemdefiner.consistency import FLOW_ID_CONVENTION, iter_flow_pointers
 
 
@@ -49,6 +50,12 @@ def _rename_flow_id(cfg, old_id: str, new_id: str) -> None:
     for tc in cfg.transfer_coefficients:
         if tc.flow_id == old_id:
             tc.flow_id = new_id
+        # inflow_id is a flow pointer too. It is handled here rather than
+        # through iter_flow_pointers because that registry is for scalar
+        # blank-able fields, while a TC's purge semantics is "remove the row"
+        # (see consistency.py's module docstring).
+        if tc.inflow_id == old_id:
+            tc.inflow_id = new_id
     for fc in cfg.flow_compositions:
         if fc.flow_id == old_id:
             fc.flow_id = new_id
@@ -85,8 +92,12 @@ def _purge_flow_references(cfg, flow_ids: set) -> None:
     """
     if not flow_ids:
         return
+    # A TC whose *inflow* was purged is as dead as one whose outflow was: it
+    # describes routing for a stream that no longer arrives.
     cfg.transfer_coefficients = [
-        tc for tc in cfg.transfer_coefficients if tc.flow_id not in flow_ids
+        tc
+        for tc in cfg.transfer_coefficients
+        if tc.flow_id not in flow_ids and tc.inflow_id not in flow_ids
     ]
     cfg.flow_compositions = [
         fc for fc in cfg.flow_compositions if fc.flow_id not in flow_ids
@@ -112,10 +123,12 @@ def _purge_flow_references(cfg, flow_ids: set) -> None:
 
 
 # Parameter-name patterns that embed process IDs (scenario mods, MC params).
-# P{pid:02d}_… : DSM / FOMP / LFG / IS names.  TC_E{n}_{from}_{to} and
-# TC_{from}_{to} : per-flow TC names.  TC_Cap_{pid} : FlowCap cap series.
+# P{pid:02d}_… : DSM / FOMP / LFG / IS names.  TC_{from}_{to} : the legacy
+# per-flow TC name.  TC_Cap_{pid} : FlowCap cap series.  The current TC form
+# (TC_E{n}_{from}_{to}[_via{pid}]) is owned by ``tc_names`` -- it grew an
+# optional fourth field, and duplicating the pattern here is how that field
+# would end up handled in one place and not the other.
 _P_PREFIX = re.compile(r"P(\d+)(_.*)")
-_TC_E_PAIR = re.compile(r"TC_E(\d+)_(\d+)_(\d+)")
 _TC_PAIR = re.compile(r"TC_(\d+)_(\d+)")
 _TC_CAP = re.compile(r"TC_Cap_(\d+)")
 
@@ -129,10 +142,14 @@ def _param_name_references_process(name: str, pid: int) -> bool:
     m = _TC_CAP.fullmatch(name)
     if m:
         return int(m.group(1)) == pid
-    m = _TC_E_PAIR.fullmatch(name) or _TC_PAIR.fullmatch(name)
+    if tc_names.parse(name) is not None:
+        # Covers the `via` position too: a process only routed *through* still
+        # has to purge its rows, or they retarget whichever process next reuses
+        # the freed ID.
+        return tc_names.references_process(name, pid)
+    m = _TC_PAIR.fullmatch(name)
     if m:
-        pair = m.groups()[-2:]
-        return int(pair[0]) == pid or int(pair[1]) == pid
+        return int(m.group(1)) == pid or int(m.group(2)) == pid
     return False
 
 
@@ -190,12 +207,11 @@ def _remap_embedded_ids(name: str, id_map: dict) -> str:
     m = _TC_CAP.fullmatch(name)
     if m and int(m.group(1)) in id_map:
         return f"TC_Cap_{id_map[int(m.group(1))]:02d}"
-    m = _TC_E_PAIR.fullmatch(name)
-    if m and int(m.group(2)) in id_map and int(m.group(3)) in id_map:
-        return (
-            f"TC_E{m.group(1)}_{id_map[int(m.group(2))]:02d}"
-            f"_{id_map[int(m.group(3))]:02d}"
-        )
+    if tc_names.parse(name) is not None:
+        # Remaps `via` alongside the endpoints, and refuses a partial rewrite:
+        # renumbering two of three IDs leaves the third pointing at whichever
+        # process inherited the old one, which still parses and still looks fine.
+        return tc_names.remap_processes(name, id_map)
     m = _TC_PAIR.fullmatch(name)
     if m and int(m.group(1)) in id_map and int(m.group(2)) in id_map:
         return f"TC_{id_map[int(m.group(1))]:02d}_{id_map[int(m.group(2))]:02d}"
@@ -259,6 +275,10 @@ def _compact_process_ids(cfg) -> dict:
     for tc in cfg.transfer_coefficients:
         tc.process_id = id_map.get(tc.process_id, tc.process_id)
         tc.flow_id = _rn(tc.flow_id)
+        # inflow_id is a flow ID too, and compaction rewrites flow IDs. Missing
+        # it left an input-specific row pointing at a flow that no longer
+        # exists: the model still solves, that inflow just stops being routed.
+        tc.inflow_id = _rn(tc.inflow_id)
     for fc in cfg.flow_compositions:
         fc.flow_id = _rn(fc.flow_id)
     for fd in cfg.flow_data:

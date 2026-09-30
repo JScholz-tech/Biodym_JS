@@ -30,11 +30,24 @@ CASE_STUDIES_DIR = os.path.join(
 # --------------------------------------------------------------------------
 
 def test_parse_tc_group_key_standard_name():
-    assert _parse_tc_group_key("TC_05_06") == (None, 5)
+    assert _parse_tc_group_key("TC_05_06") == (None, 5, None)
 
 
 def test_parse_tc_group_key_element_specific_name():
-    assert _parse_tc_group_key("TC_E2_11_00") == ("E2", 11)
+    assert _parse_tc_group_key("TC_E2_11_00") == ("E2", 11, None)
+
+
+def test_parse_tc_group_key_carries_the_inflow():
+    """`via` must be part of the key.
+
+    Without it a process's whole inflow x outflow matrix lands in one group and
+    normalisation rescales every coefficient by ~1/n_inflows -- and the
+    "covers N of M outgoing flows" guard cannot catch it, because the group is
+    *larger* than the outflow count rather than smaller.
+    """
+    assert _parse_tc_group_key("TC_E2_11_00_via04") == ("E2", 11, 4)
+    assert _parse_tc_group_key("TC_E1_01_02_via00") == ("E1", 1, 0)
+    assert _parse_tc_group_key("TC_E1_09_27_viaX") is None
 
 
 def test_parse_tc_group_key_garbage_returns_none():
@@ -50,9 +63,32 @@ def test_group_tc_params_by_process():
         "F_00_01": {"distribution": "normal"},  # not a TC — ignored
     }
     groups = _group_tc_params(params)
-    # Keys are (elem_prefix, process_id, window); unwindowed TCs share (None, None)
-    assert set(groups) == {(None, 5, (None, None)), ("E2", 11, (None, None))}
-    assert set(groups[(None, 5, (None, None))]) == {"TC_05_06", "TC_05_07"}
+    # Keys are (elem_prefix, process_id, via, window); unwindowed TCs share
+    # (None, None) and aggregate TCs have via=None.
+    assert set(groups) == {
+        (None, 5, None, (None, None)),
+        ("E2", 11, None, (None, None)),
+    }
+    assert set(groups[(None, 5, None, (None, None))]) == {"TC_05_06", "TC_05_07"}
+
+
+def test_group_tc_params_separates_inflows():
+    """Two inflow rows of one process must not share a group."""
+    params = {
+        "TC_E1_01_02_via00": {"distribution": "normal"},
+        "TC_E1_01_03_via00": {"distribution": "normal"},
+        "TC_E1_01_02_via04": {"distribution": "normal"},
+        "TC_E1_01_03_via04": {"distribution": "normal"},
+    }
+    groups = _group_tc_params(params)
+    assert set(groups) == {
+        ("E1", 1, 0, (None, None)),
+        ("E1", 1, 4, (None, None)),
+    }
+    assert set(groups[("E1", 1, 0, (None, None))]) == {
+        "TC_E1_01_02_via00",
+        "TC_E1_01_03_via00",
+    }
 
 
 def test_group_tc_params_separates_windows():
@@ -65,8 +101,8 @@ def test_group_tc_params_separates_windows():
     }
     groups = _group_tc_params(params)
     assert set(groups) == {
-        (None, 5, (2025, 2030)),
-        (None, 5, (2040, 2050)),
+        (None, 5, None, (2025, 2030)),
+        (None, 5, None, (2040, 2050)),
     }
 
 

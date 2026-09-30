@@ -10,6 +10,9 @@ from fastapi.responses import RedirectResponse
 from systemdefiner import storage
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
+    INPUT_SPECIFIC_LOGICS,
+    SPLITTERISH_LOGICS,
+    TC_ELIGIBLE_LOGICS,
     DynamicTCPoint,
     ProcessLogic,
     TCConfig,
@@ -20,14 +23,127 @@ from systemdefiner.routers.elements import _rules_to_paths
 router = APIRouter()
 
 
+#: Processes this editor can actually edit.
+#:
+#: The input-specific logics use TCs, but as an inflow x outflow matrix that this
+#: editor cannot render — it lays out one column per outflow and nothing else. It
+#: therefore excludes them deliberately: showing the page would let a save
+#: collapse the matrix to a single aggregate row and destroy the per-inflow data.
+#: They are authored in config.yaml until the matrix editor exists, at which
+#: point this becomes plain TC_ELIGIBLE_LOGICS.
+#: The Transformer family: a coefficient per element, rather than one for
+#: material with the composition carried along.
+_TRANSFORMER_LOGICS = frozenset(
+    {ProcessLogic.transformer, ProcessLogic.transformer_input_specific}
+)
+
+
+def _tc_field(flow_id: str, via_pid, elem: str) -> str:
+    """Form field name for one cell of the TC table.
+
+    ``via_pid`` is None for an ordinary process, whose names stay exactly as
+    they were. The double underscore around a purely numeric ``via`` keeps a
+    flow ID that itself ends in ``_via3`` from aliasing another cell.
+
+    These names are only ever *generated* here and read back with an exact
+    ``form.get`` against the same server-known flow IDs -- never parsed. That
+    is what keeps the editor immune to the row-index bug class (see
+    memory/systemdefiner_index_gap_bug.md).
+    """
+    if via_pid is None:
+        return f"tc_{flow_id}_{elem}"
+    return f"tc_{flow_id}__via{via_pid}__{elem}"
+
+
+def _tc_refs_field(flow_id: str, via_pid) -> str:
+    """Form field name for one cell's reference multiselect."""
+    if via_pid is None:
+        return f"refs_{flow_id}"
+    return f"refs_{flow_id}__via{via_pid}"
+
+
+def _tc_groups(cfg, process, pid):
+    """The row groups the TC table is built from.
+
+    An ordinary process has exactly one group: its coefficients are per outflow.
+    An input-specific process has one group per *inflow* -- that is the whole
+    difference, and expressing it this way means both share one code path
+    rather than the editor growing a second mode.
+
+    Each group's coefficients must sum to 1 independently, which is why the
+    sum badge is per group rather than per column.
+    """
+    if process.logic not in INPUT_SPECIFIC_LOGICS:
+        return [{"via_id": "", "via_pid": None, "via_label": "", "via_name": ""}]
+    groups = []
+    for inflow in cfg.flows:
+        if inflow.to_process != pid:
+            continue
+        groups.append(
+            {
+                "via_id": inflow.id,
+                "via_pid": inflow.from_process,
+                "via_label": f"P{inflow.from_process} \u2192 {inflow.id}",
+                "via_name": inflow.name,
+            }
+        )
+    return groups
+
+
+def _tc_rows(cfg, process, pid, outgoing_flows):
+    """Build the editor's groups with their current values filled in."""
+    existing = {
+        (tc.flow_id, tc.inflow_id): tc
+        for tc in cfg.transfer_coefficients
+        if tc.process_id == pid
+    }
+    groups = _tc_groups(cfg, process, pid)
+    for g in groups:
+        rows = []
+        for flow in outgoing_flows:
+            tc = existing.get((flow.id, g["via_id"]))
+            rows.append(
+                {
+                    "flow": flow,
+                    "tc_values": tc.values if tc else {},
+                    "refs": tc.refs if tc else [],
+                }
+            )
+        g["rows"] = rows
+    return groups
+
+
+def _is_editable_here(process) -> bool:
+    """Whether this editor can safely round-trip a process's coefficients.
+
+    Everything TC-eligible qualifies except a *dynamic* input-specific process:
+    the static table handles the inflow x outflow matrix, but the dynamic one
+    addresses its rows by position and cannot carry the extra dimension.
+    """
+    if process.logic not in TC_ELIGIBLE_LOGICS:
+        return False
+    return not (
+        process.logic in INPUT_SPECIFIC_LOGICS
+        and process.tc_config == TCConfig.dynamic
+    )
+
+
 @router.get("/{name}/tcs")
 async def tcs_overview(request: Request, name: str):
     cfg = storage.load_case_study(name)
-    # Only Splitter, Transformer, and DSM processes use TCs in the engine
-    _tc_eligible = {ProcessLogic.splitter, ProcessLogic.transformer, ProcessLogic.dsm, ProcessLogic.dsm_component}
-    tc_processes = [p for p in cfg.processes if p.logic in _tc_eligible]
+    tc_processes = [p for p in cfg.processes if _is_editable_here(p)]
+    # Listed but not editable here. Kept separate rather than simply omitted:
+    # a process the user can see in their model, absent from this page with no
+    # explanation, reads as data loss.
+    matrix_processes = [
+        p
+        for p in cfg.processes
+        if p.logic in TC_ELIGIBLE_LOGICS and not _is_editable_here(p)
+    ]
     return templates.TemplateResponse(
-        request, "tcs.html", _ctx(cfg=cfg, tc_processes=tc_processes)
+        request,
+        "tcs.html",
+        _ctx(cfg=cfg, tc_processes=tc_processes, matrix_processes=matrix_processes),
     )
 
 
@@ -37,6 +153,15 @@ async def tc_edit_form(request: Request, name: str, pid: int):
     process = next((p for p in cfg.processes if p.id == pid), None)
     if not process:
         raise HTTPException(404)
+    if (
+        process.logic in INPUT_SPECIFIC_LOGICS
+        and process.tc_config == TCConfig.dynamic
+    ):
+        # The STATIC editor handles the inflow x outflow matrix (see _tc_groups).
+        # The dynamic one still cannot: its rows are addressed by position, and
+        # adding an inflow dimension on top of that multiplies an existing
+        # row-identity weakness. Dynamic matrices stay YAML-authored.
+        return RedirectResponse(f"/{name}/tcs", status_code=303)
 
     outgoing_flows = [f for f in cfg.flows if f.from_process == pid]
     existing_tcs = {
@@ -62,8 +187,8 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                         "tc_values": pt.values,
                     }
                 )
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
-        is_transformer = process.logic == ProcessLogic.transformer
+        is_splitter = process.logic in SPLITTERISH_LOGICS
+        is_transformer = process.logic in _TRANSFORMER_LOGICS
 
         # Hierarchy consistency data (Transformer only)
         parent_to_children: dict = {}
@@ -119,27 +244,20 @@ async def tc_edit_form(request: Request, name: str, pid: int):
             ),
         )
     else:
-        rows = []
-        for flow in outgoing_flows:
-            tc = existing_tcs.get(flow.id)
-            rows.append(
-                {
-                    "flow": flow,
-                    "tc_values": tc.values if tc else {},
-                }
-            )
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
-        is_transformer = process.logic == ProcessLogic.transformer
+        is_splitter = process.logic in SPLITTERISH_LOGICS
+        is_transformer = process.logic in _TRANSFORMER_LOGICS
         return templates.TemplateResponse(
             request,
             "tc_edit.html",
             _ctx(
                 cfg=cfg,
                 process=process,
-                rows=rows,
+                groups=_tc_rows(cfg, process, pid, outgoing_flows),
                 is_splitter=is_splitter,
                 is_transformer=is_transformer,
-                tc_refs=tc_refs,
+                field_name=_tc_field,
+                refs_field_name=_tc_refs_field,
+                is_input_specific=process.logic in INPUT_SPECIFIC_LOGICS,
             ),
         )
 
@@ -152,6 +270,24 @@ async def tc_save(request: Request, name: str, pid: int):
     process = next((p for p in cfg.processes if p.id == pid), None)
     if not process:
         raise HTTPException(404)
+    if (
+        process.logic in INPUT_SPECIFIC_LOGICS
+        and process.tc_config == TCConfig.dynamic
+    ):
+        # The dynamic branch below rebuilds rows from the outgoing flows alone,
+        # so it would flatten an (inflow x outflow) matrix into one aggregate row
+        # per outflow -- verified destructive: 4 rows became 2, HTTP 303, no
+        # warning. The static branch handles the matrix properly; this one does
+        # not, so it refuses rather than write.
+        raise HTTPException(
+            409,
+            detail=(
+                f"P{pid} uses {process.logic.value} with dynamic TCs. The dynamic "
+                f"editor cannot express an inflow x outflow matrix and saving "
+                f"would discard the per-inflow rows. Edit them in the study's "
+                f"config.yaml, or switch the process to static TCs."
+            ),
+        )
 
     outgoing_flows = [f for f in cfg.flows if f.from_process == pid]
     cfg.transfer_coefficients = [
@@ -228,7 +364,7 @@ async def tc_save(request: Request, name: str, pid: int):
         # material only; Transformer validates the non-material elements (material
         # is derived by the engine). Years not shared by every flow are
         # interpolated, so they're not validated.
-        is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+        is_splitter = process.logic in SPLITTERISH_LOGICS
         validate_elements = elements[:1] if is_splitter else elements[1:]
         proc_tcs = [tc for tc in cfg.transfer_coefficients if tc.process_id == pid]
         year_sets = [set(pt.year for pt in tc.time_series) for tc in proc_tcs]
@@ -298,74 +434,95 @@ async def tc_save(request: Request, name: str, pid: int):
         storage.save_case_study(cfg)
         return RedirectResponse(f"/{name}/tcs", status_code=303)
 
-    # Static TC save
+    # Static TC save.
+    #
+    # One group per inflow for an input-specific process, a single group
+    # otherwise -- see _tc_groups. Every field is read by an exact form.get on a
+    # name this server generated from its own flow IDs, so nothing here depends
+    # on row order or on parsing a field name.
     errors = []
-    for flow in outgoing_flows:
-        values = {}
-        for elem in elements:
-            key = f"tc_{flow.id}_{elem}"
-            raw = form.get(key, "")
-            try:
-                values[elem] = float(raw) if raw else 0.0
-            except ValueError:
-                values[elem] = 0.0
-        refs = [c.strip() for c in form.getlist(f"refs_{flow.id}") if c.strip()]
-        cfg.transfer_coefficients.append(
-            TransferCoefficient(
-                process_id=pid,
-                flow_id=flow.id,
-                tc_type="static",
-                refs=refs,
-                values=values,
-            )
+    is_splitter = process.logic in SPLITTERISH_LOGICS
+    is_input_specific = process.logic in INPUT_SPECIFIC_LOGICS
+    groups = _tc_groups(cfg, process, pid)
+
+    if is_input_specific and not groups:
+        raise HTTPException(
+            409,
+            detail=(
+                f"P{pid} uses {process.logic.value} but has no inflows, so there "
+                f"are no per-inflow coefficients to define. Add an inflow first."
+            ),
         )
+
+    saved = []
+    for g in groups:
+        for flow in outgoing_flows:
+            values = {}
+            for elem in elements:
+                raw = form.get(_tc_field(flow.id, g["via_pid"], elem), "")
+                try:
+                    values[elem] = float(raw) if raw else 0.0
+                except ValueError:
+                    values[elem] = 0.0
+            refs = [
+                c.strip()
+                for c in form.getlist(_tc_refs_field(flow.id, g["via_pid"]))
+                if c.strip()
+            ]
+            saved.append(
+                TransferCoefficient(
+                    process_id=pid,
+                    flow_id=flow.id,
+                    inflow_id=g["via_id"],
+                    tc_type="static",
+                    refs=refs,
+                    values=values,
+                )
+            )
 
     # Splitter/DSM validate the material column; Transformer validates the
     # non-material elements (the engine derives material = sum of WC+DM).
-    is_splitter = process.logic in (ProcessLogic.splitter, ProcessLogic.dsm, ProcessLogic.dsm_component)
+    # For an input-specific process the invariant is per inflow row: each
+    # inflow must be fully routed on its own, and a shortfall in one row cannot
+    # be paid for by a surplus in another.
     validate_elements = elements[:1] if is_splitter else elements[1:]
-    for elem in validate_elements:
-        total = sum(
-            tc.values.get(elem, 0.0)
-            for tc in cfg.transfer_coefficients
-            if tc.process_id == pid
-        )
-        if abs(total - 1.0) > 1e-6:
-            errors.append(f"{elem}: sum = {total:.4f} (must be 1.0)")
+    for g in groups:
+        row = [tc for tc in saved if tc.inflow_id == g["via_id"]]
+        for elem in validate_elements:
+            total = sum(tc.values.get(elem, 0.0) for tc in row)
+            if abs(total - 1.0) > 1e-6:
+                where = f" (inflow {g['via_id']})" if is_input_specific else ""
+                errors.append(f"{elem}{where}: sum = {total:.4f} (must be 1.0)")
 
     if errors:
-        existing_tcs = {
-            tc.flow_id: tc for tc in cfg.transfer_coefficients if tc.process_id == pid
-        }
-        rows = [
-            {
-                "flow": f,
-                "tc_values": existing_tcs.get(
-                    f.id,
-                    TransferCoefficient(
-                        process_id=pid, flow_id=f.id, tc_type="static", values={}
-                    ),
-                ).values,
-            }
-            for f in outgoing_flows
-        ]
-        tc_refs = {
-            f.id: (existing_tcs[f.id].refs if f.id in existing_tcs else [])
-            for f in outgoing_flows
-        }
+        # Re-render with what the user typed, not with what was stored.
+        by_key = {(tc.flow_id, tc.inflow_id): tc for tc in saved}
+        for g in groups:
+            g["rows"] = [
+                {
+                    "flow": f,
+                    "tc_values": by_key[(f.id, g["via_id"])].values,
+                    "refs": by_key[(f.id, g["via_id"])].refs,
+                }
+                for f in outgoing_flows
+            ]
         return templates.TemplateResponse(
             request,
             "tc_edit.html",
             _ctx(
                 cfg=cfg,
                 process=process,
-                rows=rows,
+                groups=groups,
                 errors=errors,
-                tc_refs=tc_refs,
                 is_splitter=is_splitter,
+                is_transformer=process.logic in _TRANSFORMER_LOGICS,
+                field_name=_tc_field,
+                refs_field_name=_tc_refs_field,
+                is_input_specific=is_input_specific,
             ),
             status_code=422,
         )
 
+    cfg.transfer_coefficients.extend(saved)
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/tcs", status_code=303)

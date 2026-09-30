@@ -21,6 +21,12 @@ import warnings
 import numpy as np
 
 
+# system_setup owns flow_tc_map's shape, so its accessors live there rather than
+# being re-spelled here. Safe: system_setup imports only ODYM_Classes and
+# data_loader, neither of which reaches back into the engine (scenario_engine
+# already imports both this module and system_setup).
+import system_setup as _system_setup
+
 # Import other engine components
 from . import dsm_model
 from . import element_utils as _element_utils
@@ -205,6 +211,217 @@ def enhanced_input_validation(input_flows, dsm_processes):
     return total_inflow_sum > 0
 
 
+#: Everything a TC kernel needs that is constant across the whole pass.
+#:
+#: Previously recomputed per flow per solver iteration; the element list and the
+#: hierarchy cannot change mid-solve, so it is built once.
+_TCContext = collections.namedtuple(
+    "_TCContext",
+    "mat_idx other_elements elem_indices params element_hierarchy exhaustive",
+)
+
+
+def _build_tc_context(mfa_system, config):
+    """Assemble the invariant part of the TC calculation."""
+    elements = mfa_system.Elements
+    mat_idx = _element_utils.get_element_index(elements, "material", default=0)
+    element_hierarchy = getattr(config, "Element_Hierarchy", {}) if config else {}
+    if not element_hierarchy:
+        element_hierarchy = getattr(mfa_system, "_element_hierarchy", {})
+    return _TCContext(
+        mat_idx=mat_idx,
+        # All elements but material (WC, DM, CC or Fe, Cu, Al, ...)
+        other_elements=[e for i, e in enumerate(elements) if i != mat_idx],
+        elem_indices={elem: idx for idx, elem in enumerate(elements)},
+        params=mfa_system.ParameterDict,
+        element_hierarchy=element_hierarchy,
+        exhaustive=getattr(mfa_system, "_exhaustive_elements", None) or set(),
+    )
+
+
+def _splitter_kernel(inflow_vector, tc_ids, ctx):
+    """Route material by one coefficient, carrying the inflow's composition.
+
+    The element values are derived as ``outflow_material * (element/material)``
+    of *this* inflow — deliberately not the algebraically equal
+    ``element * tc``. The two differ in the last bits, and the round trip
+    through the division is what makes an input-specific process with a single
+    inflow bit-identical to the aggregate Splitter it replaces.
+    """
+    outflow_vector = np.zeros_like(inflow_vector)
+    param_name = tc_ids.get("material")
+    if param_name and param_name in ctx.params:
+        tc_value = ctx.params[param_name].Values
+        outflow_vector[:, ctx.mat_idx] = inflow_vector[:, ctx.mat_idx] * tc_value
+
+        # Preserve composition for all elements
+        inflow_material = inflow_vector[:, ctx.mat_idx]
+        for element in ctx.other_elements:
+            elem_idx = ctx.elem_indices[element]
+
+            # Calculate fraction: element / material (avoid division by zero)
+            element_fraction = np.divide(
+                inflow_vector[:, elem_idx],
+                inflow_material,
+                out=np.zeros_like(inflow_material),
+                where=inflow_material != 0,
+            )
+
+            # Apply fraction to outflow material
+            outflow_vector[:, elem_idx] = (
+                outflow_vector[:, ctx.mat_idx] * element_fraction
+            )
+    return outflow_vector
+
+
+def _passthrough_kernel(inflow_vector, tc_ids, ctx):
+    """Copy the inflow straight through — no transformation."""
+    return inflow_vector.copy()
+
+
+def _transformer_kernel(inflow_vector, tc_ids, ctx):
+    """Apply a coefficient per element, changing composition.
+
+    Material and the exhaustive parents are *not* set here — they are derived
+    from the children afterwards by ``_derive_hierarchy_inplace``.
+    """
+    outflow_vector = np.zeros_like(inflow_vector)
+    for element in ctx.other_elements:
+        elem_idx = ctx.elem_indices[element]
+
+        # Look for element-specific TC, fallback to material TC
+        param_name = tc_ids.get(element, tc_ids.get("material"))
+
+        if param_name and param_name in ctx.params:
+            tc_value = ctx.params[param_name].Values
+            outflow_vector[:, elem_idx] = inflow_vector[:, elem_idx] * tc_value
+        else:
+            # No TC found, assume passthrough (no change)
+            outflow_vector[:, elem_idx] = inflow_vector[:, elem_idx]
+    return outflow_vector
+
+
+def _derive_hierarchy_inplace(outflow_vector, ctx):
+    """Derive exhaustive parents from their children, then material from the top.
+
+    Runs **once per outflow, after the per-inflow contributions are summed**.
+    That is exact, not an approximation: this pass is a fixed sequence of
+    assignments ``out^p <- sum of out^children``, deepest-first, followed by
+    ``out^material <- sum of top-level elements``. It reads only the outflow
+    vector and the model-global hierarchy, never the inflows or which inflow is
+    being processed, so it is a single linear operator L and
+    ``L(sum_i x_i) == sum_i L(x_i)``.
+    """
+    element_hierarchy = ctx.element_hierarchy
+    elem_indices = ctx.elem_indices
+
+    # Derive EXHAUSTIVE parents from their children rather than from
+    # their own TC. A Transformer applies each element's TC
+    # independently, so a hand-fitted aggregate (parent-level) TC is
+    # free to drift from the components it is supposed to total —
+    # silently, and badly under scenario edits. For a node whose
+    # tracked children are its complete decomposition (declared via
+    # the composition fractions, see system_setup), the parent is
+    # not a free parameter: it MUST equal the sum of its children.
+    # Deepest-first so a parent is summed only after its own
+    # children are final. "material" is handled by the top-level
+    # sum below (it is the depth-0 exhaustive node).
+    if element_hierarchy and ctx.exhaustive:
+        parent_of = {
+            info["name"]: (info.get("parent") or "material")
+            for info in element_hierarchy.values()
+            if info.get("name")
+        }
+        children_of = {}
+        for child, parent in parent_of.items():
+            children_of.setdefault(parent, []).append(child)
+
+        def _depth(name):
+            d, cur = 0, name
+            while True:
+                parent = parent_of.get(cur)
+                if not parent or parent == "material":
+                    return d
+                d, cur = d + 1, parent
+
+        for parent in sorted(
+            (p for p in ctx.exhaustive if p != "material" and p in elem_indices),
+            key=_depth,
+            reverse=True,
+        ):
+            child_idx = [
+                elem_indices[c]
+                for c in children_of.get(parent, [])
+                if c in elem_indices
+            ]
+            if child_idx:
+                outflow_vector[:, elem_indices[parent]] = outflow_vector[
+                    :, child_idx
+                ].sum(axis=1)
+
+    # Recalculate total material as sum of TOP-LEVEL elements only
+    # (excludes hierarchical elements like CC which is % of DM, not material)
+    if element_hierarchy:
+        # Only sum elements with parent='material' or no parent
+        top_level_sum = np.zeros(len(outflow_vector))
+        for elem in ctx.other_elements:
+            # Find element info in hierarchy
+            elem_info = None
+            for eid, info in element_hierarchy.items():
+                if info["name"] == elem:
+                    elem_info = info
+                    break
+
+            # Sum only if it's a top-level element
+            parent = elem_info.get("parent") if elem_info else None
+            if not parent or parent == "material":
+                top_level_sum += outflow_vector[:, elem_indices[elem]]
+
+        outflow_vector[:, ctx.mat_idx] = top_level_sum
+    else:
+        # Fallback: sum all elements (backward compatibility)
+        outflow_vector[:, ctx.mat_idx] = np.sum(outflow_vector[:, 1:], axis=1)
+
+
+#: Process logics whose outflows this module computes, mapped to the kernel that
+#: computes one contribution and whether transfer coefficients are given per
+#: (inflow, outflow) pair rather than per outflow.
+_TC_LOGIC_KIND = {
+    "Splitter": (_splitter_kernel, False),
+    "Transformer": (_transformer_kernel, False),
+    "Pass-through": (_passthrough_kernel, False),
+    "Splitter_InputSpecific": (_splitter_kernel, True),
+    "Transformer_InputSpecific": (_transformer_kernel, True),
+}
+
+
+def _warn_missing_via_row(mfa_system, process_id, via, flow_name):
+    """Report an inflow with no transfer coefficients, once per system.
+
+    Without a row (and with no aggregate row to fall back on) that inflow
+    contributes nothing, so mass entering the process leaves it unaccounted.
+    ``enhanced_input_validation`` cannot catch this — it only checks that *some*
+    inflow is non-zero — and the solver runs the loop up to 30 times, so the
+    warning is deduplicated rather than repeated per iteration.
+    """
+    seen = getattr(mfa_system, "_missing_via_warned", None)
+    if seen is None:
+        seen = set()
+        mfa_system._missing_via_warned = seen
+    key = (process_id, via, flow_name)
+    if key in seen:
+        return
+    seen.add(key)
+    warnings.warn(
+        f"P{process_id} has an input-specific logic but no transfer "
+        f"coefficients for the inflow from P{via} on outflow '{flow_name}' — "
+        f"that inflow contributes nothing to this outflow, so mass is lost. "
+        f"Add a TC row with inflow_id set, or an aggregate row as a fallback.",
+        UserWarning,
+        stacklevel=2,
+    )
+
+
 def _calculate_tc_driven_flows(
     mfa_system,
     special_processes,
@@ -242,6 +459,8 @@ def _calculate_tc_driven_flows(
         True if any flow values were changed during the calculation, False otherwise.
     """
     something_changed = False
+    ctx = _build_tc_context(mfa_system, config)
+    all_via_rows = _system_setup.via_index(flow_tc_map)
     flow_iter = (
         (
             (name, mfa_system.FlowDict[name])
@@ -258,12 +477,18 @@ def _calculate_tc_driven_flows(
             continue
 
         process_logic = process_logic_map.get(flow.P_Start)
-        tc_ids = flow_tc_map.get(flow.Name)
-
-        # Pass-through processes don't need TCs, so allow them even without tc_ids
-        if not process_logic:
+        kind = _TC_LOGIC_KIND.get(process_logic)
+        if kind is None:
             continue
-        if not tc_ids and process_logic != "Pass-through":
+        kernel, input_specific = kind
+
+        tc_ids = flow_tc_map.get(flow.Name)
+        via_rows = all_via_rows.get(flow.Name, {}) if input_specific else {}
+
+        # Pass-through processes don't need TCs, so allow them even without
+        # tc_ids. An input-specific process legitimately has no aggregate row
+        # either — only per-inflow ones — so it must not be skipped here.
+        if not tc_ids and not via_rows and process_logic != "Pass-through":
             continue
 
         input_flows = [
@@ -273,150 +498,38 @@ def _calculate_tc_driven_flows(
             continue
 
         old_values = flow.Values.copy()
-        total_inflow_vector = sum(f.Values for f in input_flows)
-        outflow_vector = np.zeros_like(total_inflow_vector)
 
-        # Get element indices dynamically
-        elements = mfa_system.Elements
-        mat_idx = _element_utils.get_element_index(elements, "material", default=0)
-        other_elements = [
-            e for i, e in enumerate(elements) if i != mat_idx
-        ]  # All other elements (WC, DM, CC or Fe, Cu, Al, etc.)
-        elem_indices = {elem: idx for idx, elem in enumerate(elements)}
-
-        if process_logic in ["Splitter", "Transformer", "Pass-through"]:
-            if process_logic == "Splitter":
-                # Splitter: Preserves composition (element fractions stay the same)
-                param_name = tc_ids.get("material")
-                if param_name and param_name in mfa_system.ParameterDict:
-                    tc_value = mfa_system.ParameterDict[param_name].Values
-                    outflow_vector[:, mat_idx] = (
-                        total_inflow_vector[:, mat_idx] * tc_value
+        if input_specific:
+            # outflow_o = SUM over inflows i of ( inflow_i * TC[i][o] )
+            contributions = []
+            for inflow in input_flows:
+                row = via_rows.get(inflow.P_Start) or tc_ids
+                if not row:
+                    _warn_missing_via_row(
+                        mfa_system, flow.P_Start, inflow.P_Start, flow.Name
                     )
+                    continue
+                contributions.append(kernel(inflow.Values, row, ctx))
+            if not contributions:
+                continue
+            # Seeded from the first contribution rather than accumulated onto a
+            # zero array: with a single inflow the expression is then identical
+            # to the aggregate path, which is what makes the equivalence test
+            # bit-exact.
+            outflow_vector = contributions[0]
+            for contribution in contributions[1:]:
+                outflow_vector += contribution
+        else:
+            outflow_vector = kernel(
+                sum(f.Values for f in input_flows), tc_ids, ctx
+            )
 
-                    # Preserve composition for all elements
-                    inflow_material = total_inflow_vector[:, mat_idx]
+        if kernel is _transformer_kernel:
+            _derive_hierarchy_inplace(outflow_vector, ctx)
 
-                    for element in other_elements:
-                        elem_idx = elem_indices[element]
-
-                        # Calculate fraction: element / material (avoid division by zero)
-                        element_fraction = np.divide(
-                            total_inflow_vector[:, elem_idx],
-                            inflow_material,
-                            out=np.zeros_like(inflow_material),
-                            where=inflow_material != 0,
-                        )
-
-                        # Apply fraction to outflow material
-                        outflow_vector[:, elem_idx] = (
-                            outflow_vector[:, mat_idx] * element_fraction
-                        )
-
-            elif process_logic == "Pass-through":
-                # Pass-through: Copy total inflow directly to outflow (no transformation)
-                outflow_vector = total_inflow_vector.copy()
-
-            elif process_logic == "Transformer":
-                # Transformer: Changes composition (apply TCs to each element independently)
-                for element in other_elements:
-                    elem_idx = elem_indices[element]
-
-                    # Look for element-specific TC, fallback to material TC
-                    param_name = tc_ids.get(element, tc_ids.get("material"))
-
-                    if param_name and param_name in mfa_system.ParameterDict:
-                        tc_value = mfa_system.ParameterDict[param_name].Values
-                        outflow_vector[:, elem_idx] = (
-                            total_inflow_vector[:, elem_idx] * tc_value
-                        )
-                    else:
-                        # No TC found, assume passthrough (no change)
-                        outflow_vector[:, elem_idx] = total_inflow_vector[:, elem_idx]
-
-                # Get element hierarchy (try config first, then mfa_system)
-                element_hierarchy = (
-                    getattr(config, "Element_Hierarchy", {}) if config else {}
-                )
-                if not element_hierarchy:
-                    element_hierarchy = getattr(mfa_system, "_element_hierarchy", {})
-
-                # Derive EXHAUSTIVE parents from their children rather than from
-                # their own TC. A Transformer applies each element's TC
-                # independently, so a hand-fitted aggregate (parent-level) TC is
-                # free to drift from the components it is supposed to total —
-                # silently, and badly under scenario edits. For a node whose
-                # tracked children are its complete decomposition (declared via
-                # the composition fractions, see system_setup), the parent is
-                # not a free parameter: it MUST equal the sum of its children.
-                # Deepest-first so a parent is summed only after its own
-                # children are final. "material" is handled by the top-level
-                # sum below (it is the depth-0 exhaustive node).
-                exhaustive = getattr(mfa_system, "_exhaustive_elements", None) or set()
-                if element_hierarchy and exhaustive:
-                    parent_of = {
-                        info["name"]: (info.get("parent") or "material")
-                        for info in element_hierarchy.values()
-                        if info.get("name")
-                    }
-                    children_of = {}
-                    for child, parent in parent_of.items():
-                        children_of.setdefault(parent, []).append(child)
-
-                    def _depth(name):
-                        d, cur = 0, name
-                        while True:
-                            parent = parent_of.get(cur)
-                            if not parent or parent == "material":
-                                return d
-                            d, cur = d + 1, parent
-
-                    for parent in sorted(
-                        (
-                            p
-                            for p in exhaustive
-                            if p != "material" and p in elem_indices
-                        ),
-                        key=_depth,
-                        reverse=True,
-                    ):
-                        child_idx = [
-                            elem_indices[c]
-                            for c in children_of.get(parent, [])
-                            if c in elem_indices
-                        ]
-                        if child_idx:
-                            outflow_vector[:, elem_indices[parent]] = outflow_vector[
-                                :, child_idx
-                            ].sum(axis=1)
-
-                # Recalculate total material as sum of TOP-LEVEL elements only
-                # (excludes hierarchical elements like CC which is % of DM, not material)
-                if element_hierarchy:
-                    # Only sum elements with parent='material' or no parent
-                    top_level_sum = np.zeros(len(total_inflow_vector))
-                    for elem in other_elements:
-                        # Find element info in hierarchy
-                        elem_info = None
-                        for eid, info in element_hierarchy.items():
-                            if info["name"] == elem:
-                                elem_info = info
-                                break
-
-                        # Sum only if it's a top-level element
-                        parent = elem_info.get("parent") if elem_info else None
-                        if not parent or parent == "material":
-                            elem_idx = elem_indices[elem]
-                            top_level_sum += outflow_vector[:, elem_idx]
-
-                    outflow_vector[:, mat_idx] = top_level_sum
-                else:
-                    # Fallback: sum all elements (backward compatibility)
-                    outflow_vector[:, mat_idx] = np.sum(outflow_vector[:, 1:], axis=1)
-
-            flow.Values = outflow_vector
-            if not np.allclose(old_values, flow.Values):
-                something_changed = True
+        flow.Values = outflow_vector
+        if not np.allclose(old_values, flow.Values):
+            something_changed = True
     return something_changed
 
 

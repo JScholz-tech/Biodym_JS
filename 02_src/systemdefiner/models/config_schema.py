@@ -49,6 +49,49 @@ class ProcessLogic(str, Enum):
     pass_through = "Pass-through"
     flowcap = "FlowCap"
     input_substitution = "Input_Substitution"
+    splitter_input_specific = "Splitter_InputSpecific"
+    transformer_input_specific = "Transformer_InputSpecific"
+
+
+#: Logics whose outflows are driven by transfer coefficients.
+#:
+#: This set was copy-pasted into routers/tcs.py, health.py, scenario_params.py
+#: and consistency.py, and a partial update is the classic way to ship a
+#: half-enabled process logic (the TC page appears but the checker ignores it,
+#: or the reverse). Import it; do not re-spell it.
+TC_ELIGIBLE_LOGICS = frozenset(
+    {
+        ProcessLogic.splitter,
+        ProcessLogic.transformer,
+        ProcessLogic.dsm,
+        ProcessLogic.dsm_component,
+        ProcessLogic.splitter_input_specific,
+        ProcessLogic.transformer_input_specific,
+    }
+)
+
+#: TC-driven logics that route *material* and carry composition along, as
+#: opposed to the Transformer family which applies a coefficient per element.
+#: Decides which elements a sum-to-1 check validates (material only, vs. every
+#: element but material).
+SPLITTERISH_LOGICS = frozenset(
+    {
+        ProcessLogic.splitter,
+        ProcessLogic.dsm,
+        ProcessLogic.dsm_component,
+        ProcessLogic.splitter_input_specific,
+    }
+)
+
+#: Logics whose transfer coefficients are given per (inflow, outflow) pair
+#: rather than per outflow: ``outflow_o = SUM_i inflow_i * TC[i][o]``, with
+#: each inflow's row summing to 1. See 02_src/engine/solver.py.
+INPUT_SPECIFIC_LOGICS = frozenset(
+    {
+        ProcessLogic.splitter_input_specific,
+        ProcessLogic.transformer_input_specific,
+    }
+)
 
 
 class StockConfig(str, Enum):
@@ -207,6 +250,12 @@ class TransferCoefficient(_Referenced):
     A TC given at 2030 (0.3752) and 2035 (0.3678) is 0.37076 in 2033, not
     0.37520. Use ``systemdefiner.consistency.evaluate_tc_at_year()`` rather than
     reading a breakpoint value and assuming it holds.
+
+    ``inflow_id`` is blank for the ordinary case: one coefficient per outflow,
+    applied to the process's summed inflow. On a process with an input-specific
+    logic (see ``INPUT_SPECIFIC_LOGICS``) it names the *inflow* this coefficient
+    applies to, so the process carries one row per (inflow, outflow) pair and
+    each inflow's row sums to 1.
     """
 
     process_id: int
@@ -214,6 +263,7 @@ class TransferCoefficient(_Referenced):
     tc_type: str = "static"  # "static" or "dynamic"
     values: dict[str, float] = {}  # static: element -> fraction
     time_series: list[DynamicTCPoint] = []  # dynamic: linearly interpolated
+    inflow_id: str = ""  # blank => aggregate TC over all inflows
 
 
 class ModelSettings(BaseModel):

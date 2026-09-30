@@ -281,14 +281,21 @@ def _build_flow_composition(all_excel_data, elements):
 
 
 def _reverse_flow_tc_map(flow_tc_map):
-    """Inverts {flow: {element: param}} to {param: (flow, element)}."""
+    """Inverts flow_tc_map to {param: (flow, element, via)}.
+
+    ``flow_tc_map`` has heterogeneous keys (see
+    ``system_setup._create_flow_and_process_maps``): a plain flow ID for an
+    aggregate TC, or a ``(flow_id, via_process_id)`` tuple for an
+    input-specific one. ``via`` is None for the aggregate case.
+    """
     reverse = {}
-    for flow_name, tc_ids in (flow_tc_map or {}).items():
+    for key, tc_ids in (flow_tc_map or {}).items():
         if not isinstance(tc_ids, dict):
             continue
+        flow_name, via = key if isinstance(key, tuple) else (key, None)
         for element, param_name in tc_ids.items():
             if param_name:
-                reverse.setdefault(param_name, (flow_name, element))
+                reverse.setdefault(param_name, (flow_name, element, via))
     return reverse
 
 
@@ -297,8 +304,12 @@ def _build_transfer_coefficients(tc_params, flow_tc_map, time_vector, flow_route
     rows, series = [], {}
     for name, param in sorted((tc_params or {}).items()):
         values = getattr(param, "Values", param)
-        flow_name, element = reverse.get(name, ("", ""))
+        flow_name, element, via = reverse.get(name, ("", "", None))
         route = (flow_route_map or {}).get(flow_name, "")
+        # An input-specific coefficient applies to one inflow, so say which —
+        # otherwise several rows of the appendix look like duplicates of each
+        # other with different numbers.
+        via_note = f" (inflow from P{via} only)" if via is not None else ""
         is_dynamic = isinstance(values, np.ndarray) and values.ndim >= 1
         if is_dynamic:
             symbol = "TC_i(t)" if element in ("", "material") else f"TC_i^{element}(t)"
@@ -315,6 +326,7 @@ def _build_transfer_coefficients(tc_params, flow_tc_map, time_vector, flow_route
             description=("Element-specific transfer coefficient (Transformer)"
                          if element not in ("", "material")
                          else "Transfer coefficient")
+                        + via_note
                         + (" - full series in sheet TC_Time_Series"
                            if is_dynamic else ""),
             ref="§2.2-2.3"))
