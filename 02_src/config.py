@@ -253,6 +253,12 @@ def get_default_config():
         # Fixed-point solver iteration cap (Configuration-sheet row
         # "Solver_Max_Iterations"). Raise for complex cyclic systems.
         "Solver_Max_Iterations": 30,
+        # Fixed-point convergence tolerance (numpy.allclose semantics): a pass
+        # counts as converged when no value moved by more than
+        # atol + rtol * |value|. Configuration-sheet rows "Solver_Rtol" /
+        # "Solver_Atol". Tighten for large recycle loops or benchmarks.
+        "Solver_Rtol": 1e-5,
+        "Solver_Atol": 1e-8,
     }
 
 
@@ -592,6 +598,9 @@ def load_config_from_yaml(yaml_path: str):
         # Solver controls
         "Solver_Strict": bool(model.get("solver_strict", False)),
         "Solver_Max_Iterations": int(model.get("solver_max_iterations", 30)),
+        # float(): PyYAML reads "1e-12" (no decimal point) as a string.
+        "Solver_Rtol": float(model.get("solver_rtol", 1e-5)),
+        "Solver_Atol": float(model.get("solver_atol", 1e-8)),
         "Run_DSM_Calculation": run_dsm,
         "RUN_DSM_CALCULATION": run_dsm,
         "Run_FOMP_Calculation": run_fomp,

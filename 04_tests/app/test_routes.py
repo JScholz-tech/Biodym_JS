@@ -95,6 +95,49 @@ class TestCaseStudyOverview:
         assert cfg.model.solver_strict is True
         assert cfg.model.solver_max_iterations == 60
 
+    def test_update_settings_persists_solver_tolerances(self, client):
+        from systemdefiner import storage
+
+        name = self._create(client)
+        base = {"start_year": 2025, "end_year": 2125}
+        client.post(
+            f"/{name}/settings",
+            data=dict(base, solver_rtol="1e-12", solver_atol="0"),
+            follow_redirects=True,
+        )
+        m = storage.load_case_study(name).model
+        assert (m.solver_rtol, m.solver_atol) == (1e-12, 0.0)
+        # The collapsed <details> summary names the non-default values.
+        html = client.get(f"/{name}").text
+        assert "rtol 1e-12" in html and "atol 0.0" in html
+
+        # Negative or unparseable input keeps the stored value.
+        client.post(
+            f"/{name}/settings",
+            data=dict(base, solver_rtol="-1", solver_atol="abc"),
+            follow_redirects=True,
+        )
+        m = storage.load_case_study(name).model
+        assert (m.solver_rtol, m.solver_atol) == (1e-12, 0.0)
+
+        # A blank field resets to the default.
+        client.post(
+            f"/{name}/settings",
+            data=dict(base, solver_rtol="", solver_atol=""),
+            follow_redirects=True,
+        )
+        m = storage.load_case_study(name).model
+        assert (m.solver_rtol, m.solver_atol) == (1e-5, 1e-8)
+
+        # Omitting the fields entirely (older form) keeps the stored values.
+        client.post(
+            f"/{name}/settings",
+            data=dict(base, solver_rtol="1e-9"),
+            follow_redirects=True,
+        )
+        client.post(f"/{name}/settings", data=base, follow_redirects=True)
+        assert storage.load_case_study(name).model.solver_rtol == 1e-9
+
     def test_update_settings_persists_mc_record_flows(self, client):
         """An unchecked box sends nothing, so the off state has to survive a
         save that mentions the field only by its absence."""
@@ -120,6 +163,9 @@ class TestCaseStudyOverview:
         assert b'name="solver_strict"' in html
         assert b'name="solver_max_iterations"' in html
         assert b'name="mc_record_flows"' in html
+        assert b'name="solver_rtol"' in html
+        assert b'name="solver_atol"' in html
+        assert b"Advanced solver settings" in html
 
 
 # ══════════════════════════════════════════════════════════════════════════════

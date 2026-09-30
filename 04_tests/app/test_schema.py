@@ -82,6 +82,38 @@ class TestModelSettings:
         assert m.start_year == 2000
         assert m.end_year == 2100
 
+    def test_solver_defaults(self):
+        m = ModelSettings()
+        assert m.solver_rtol == 1e-5
+        assert m.solver_atol == 1e-8
+        assert m.solver_strict is False
+        assert m.solver_max_iterations == 30
+
+    def test_solver_tolerance_accepts_scientific_notation(self):
+        m = ModelSettings(solver_rtol="1e-12", solver_atol=0)
+        assert m.solver_rtol == 1e-12
+        assert m.solver_atol == 0.0
+
+    @pytest.mark.parametrize("field", ["solver_rtol", "solver_atol"])
+    @pytest.mark.parametrize("bad", [-1e-6, float("nan"), float("inf")])
+    def test_solver_tolerance_rejects_invalid(self, field, bad):
+        with pytest.raises(ValidationError):
+            ModelSettings(**{field: bad})
+
+    def test_solver_tolerance_yaml_round_trip(self, tmp_path):
+        import yaml
+
+        cfg = CaseStudyConfig(
+            name="tol", model=ModelSettings(solver_rtol=1e-12, solver_atol=0.0)
+        )
+        path = tmp_path / "config.yaml"
+        path.write_text(yaml.safe_dump(cfg.model_dump(mode="json")), encoding="utf-8")
+        restored = CaseStudyConfig.model_validate(
+            yaml.safe_load(path.read_text(encoding="utf-8"))
+        )
+        assert restored.model.solver_rtol == 1e-12
+        assert restored.model.solver_atol == 0.0
+
 
 # ── Process ───────────────────────────────────────────────────────────────────
 

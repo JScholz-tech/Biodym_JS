@@ -44,6 +44,8 @@ In 2_1_Definition_Processes: Process_Logic = 'FlowCap',
 import numpy as np
 import pandas as pd
 
+from .convergence import DEFAULT_ATOL, DEFAULT_RTOL, changed as _changed
+
 
 class _CapParam:
     """Minimal parameter-like object stored in ParameterDict for FlowCap caps.
@@ -283,7 +285,10 @@ def register_cap_parameters(mfa_system, flow_cap_params) -> None:
 # ---------------------------------------------------------------------------
 
 
-def calculate_flow_cap(mfa_system, flow_cap_processes, flow_cap_params):
+def calculate_flow_cap(
+    mfa_system, flow_cap_processes, flow_cap_params,
+    *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL,
+):
     """Apply capacity-limited routing to all FlowCap processes.
 
     Parameters
@@ -339,7 +344,7 @@ def calculate_flow_cap(mfa_system, flow_cap_processes, flow_cap_params):
         if capped_id and capped_id in mfa_system.FlowDict:
             old = mfa_system.FlowDict[capped_id].Values.copy()
             mfa_system.FlowDict[capped_id].Values[:, :] = primary
-            if not np.allclose(old, primary):
+            if _changed(old, primary, rtol, atol):
                 something_changed = True
         else:
             print(
@@ -352,7 +357,7 @@ def calculate_flow_cap(mfa_system, flow_cap_processes, flow_cap_params):
         if overflow_id and overflow_id in mfa_system.FlowDict:
             old = mfa_system.FlowDict[overflow_id].Values.copy()
             mfa_system.FlowDict[overflow_id].Values[:, :] = overflow
-            if not np.allclose(old, overflow):
+            if _changed(old, overflow, rtol, atol):
                 something_changed = True
         elif overflow_id:
             print(

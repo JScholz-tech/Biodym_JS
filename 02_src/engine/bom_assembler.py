@@ -46,6 +46,8 @@ composition constraint (behaves as a pass-through / merger).
 
 import numpy as np
 
+from .convergence import DEFAULT_ATOL, DEFAULT_RTOL, changed as _changed
+
 
 # ---------------------------------------------------------------------------
 # Excel loader
@@ -222,7 +224,8 @@ def _is_nan(val):
 
 
 def calculate_bom_assembly(
-    mfa_system, bom_processes, bom_params, element_hierarchy=None
+    mfa_system, bom_processes, bom_params, element_hierarchy=None,
+    *, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL,
 ):
     """Calculates target-product and residue flows for all BOM_Assembler processes.
 
@@ -311,7 +314,7 @@ def calculate_bom_assembly(
             mfa_system.FlowDict[fid].Values = primary
             total_primary += primary
 
-            if not np.allclose(old_values, primary):
+            if _changed(old_values, primary, rtol, atol):
                 something_changed = True
 
         # --- Residue = inflow − all primary products ---
@@ -327,7 +330,7 @@ def calculate_bom_assembly(
                     continue
                 old_r = mfa_system.FlowDict[rfid].Values.copy()
                 mfa_system.FlowDict[rfid].Values = residue * split
-                if not np.allclose(old_r, mfa_system.FlowDict[rfid].Values):
+                if _changed(old_r, mfa_system.FlowDict[rfid].Values, rtol, atol):
                     something_changed = True
 
     return something_changed

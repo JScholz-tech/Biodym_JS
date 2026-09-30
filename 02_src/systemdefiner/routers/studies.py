@@ -3,6 +3,7 @@ clone, overview, settings. Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Optional
 
@@ -250,6 +251,20 @@ async def update_settings(request: Request, name: str):
     def _bool(key):
         return key in form  # checkbox: present = True, absent = False
 
+    def _tolerance(key, current, default):
+        # Absent (older form) keeps the stored value, blank resets to the
+        # default, anything not a finite number >= 0 keeps the stored value.
+        if key not in form:
+            return current
+        raw = (form.get(key) or "").strip()
+        if not raw:
+            return default
+        try:
+            value = float(raw)
+        except ValueError:
+            return current
+        return value if math.isfinite(value) and value >= 0 else current
+
     cfg.description = form.get("description", cfg.description)
     m.start_year = _int("start_year", m.start_year)
     m.end_year = _int("end_year", m.end_year)
@@ -267,6 +282,8 @@ async def update_settings(request: Request, name: str):
     m.mc_record_flows = _bool("mc_record_flows")
     m.solver_strict = _bool("solver_strict")
     m.solver_max_iterations = _int("solver_max_iterations", m.solver_max_iterations)
+    m.solver_rtol = _tolerance("solver_rtol", m.solver_rtol, 1e-5)
+    m.solver_atol = _tolerance("solver_atol", m.solver_atol, 1e-8)
     m.run_scenario_analysis = _bool("run_scenario_analysis")
     m.selected_scenarios = [
         (form.get(f"scenario_{i}", "") or "").strip()
