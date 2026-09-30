@@ -520,6 +520,44 @@ def apply_dsm_parameter_updates(dsm_params, sampled_params):
     return updated_dsm_params
 
 
+def effective_dsm_split_samples(sampled_params, updated_dsm_params):
+    """Returns the *effective* (post-normalization) value of every sampled DSM split.
+
+    :func:`apply_dsm_parameter_updates` renormalizes inflow and output splits so
+    they sum to 1.0, so the raw draw in ``sampled_params`` is not the value the
+    solver used. Lifetimes are already effective when drawn (bounds are enforced
+    on the draw itself), and FOMP parameters are applied unchanged, so splits are
+    the only DSM/FOMP entries that need this. Reads only — draws nothing.
+
+    Returns
+    -------
+    dict
+        ``{param_name: effective_value}`` for the DSM split parameters that could
+        be resolved; other parameters are absent.
+    """
+    effective = {}
+    for param_name in sampled_params:
+        if "_DSM_" not in param_name or not param_name.startswith("P"):
+            continue
+        try:
+            process_id = int(param_name.split("_")[0][1:])
+            clean = "_".join(param_name.split("_")[1:])
+            clean = clean.replace("_[%]", "").replace("[%]", "")
+            if "_Cat_" not in clean or process_id not in updated_dsm_params:
+                continue
+            base, cat = clean.split("_Cat_")
+            cat_idx = int(cat) - 1
+            proc = updated_dsm_params[process_id]
+            if base == "DSM_Inflow_Split":
+                effective[param_name] = float(proc["inflow_split"][cat_idx])
+            elif base.startswith("DSM_Output_") and base.endswith("_Split"):
+                out_idx = int(base.split("_")[2]) - 1
+                effective[param_name] = float(proc["output_splits"][cat_idx][out_idx])
+        except (ValueError, IndexError, KeyError, TypeError):
+            continue
+    return effective
+
+
 def apply_fomp_parameter_updates(fomp_params, sampled_params):
     """Applies Monte Carlo sampled parameter values to FOMP processes.
 
@@ -1124,6 +1162,13 @@ def _run_single_mc_iteration(
         iteration_results[f"{param}_sample"] = (
             value["value"] if isinstance(value, dict) else value
         )
+    # DSM splits are renormalized inside apply_dsm_parameter_updates, so the raw
+    # draw above is not what the solver used. Record the effective value, as for
+    # TCs — a sensitivity analysis on these columns must see the real inputs.
+    for param, value in effective_dsm_split_samples(
+        sampled_params, updated_dsm_params
+    ).items():
+        iteration_results[f"{param}_sample"] = value
     # Flow draws were NOT recorded, so only TC/DSM/FOMP samples were auditable.
     # That is the wrong half to omit: shared flow uncertainty (a `flow_group`
     # over input flows) is usually the family that makes a paired comparison
