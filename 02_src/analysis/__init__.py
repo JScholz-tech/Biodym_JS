@@ -6,8 +6,20 @@ from .cuf import (
     compute_cuf,
     print_cuf_summary,
 )
+from .sensitivity import (
+    compute_sensitivity,
+    sensitivity_matrix,
+    pairwise_differences,
+    ranking_probability,
+    export_sensitivity_excel,
+)
 
 __all__ = [
+    "compute_sensitivity",
+    "sensitivity_matrix",
+    "pairwise_differences",
+    "ranking_probability",
+    "export_sensitivity_excel",
     "classify_carbon_fate",
     "calculate_cuf_cascade",
     "calculate_cuf_temporal",
