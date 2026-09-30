@@ -761,6 +761,7 @@ if mc_enabled:
             plot_interactive_tornado,
             plot_interactive_mc_paths,
             plot_interactive_mc_stock_comparison,
+            plot_interactive_mc_flow_intervals,
         )
 
         mc_results = run_mc_simulation(
@@ -791,6 +792,10 @@ if mc_enabled:
             plot_interactive_tornado(mc_results)
             plot_interactive_mc_paths(mc_results, mfa_results_baseline)
             plot_interactive_mc_stock_comparison(mc_results, mfa_results_baseline)
+            # Flow bands — only when the study set mc_record_flows; every plot
+            # above describes stocks, which cannot carry a flow-based key figure.
+            if any(str(c).startswith("Q_") for c in mc_results.columns):
+                plot_interactive_mc_flow_intervals(mc_results, mfa_results_baseline)
 
     except Exception as e:
         print(f"{Icons.WARNING} Monte Carlo simulation failed: {e}")

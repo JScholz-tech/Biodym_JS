@@ -1360,3 +1360,293 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
     metric_dd.observe(_draw, names="value")
     display(VBox([metric_dd, out]))
     _draw()
+
+
+def _discover_flow_columns(mc_results_df, elements):
+    """Map ``Q_<flow_id>_<element>`` result columns to (flow_id, element).
+
+    A flow ID contains underscores of its own (``F_00_01``), and so may an
+    element (``Ash_content``), so the column name is split by matching a
+    **known element suffix** rather than on the separator.
+
+    Parameters
+    ----------
+    mc_results_df : pd.DataFrame
+        Monte Carlo results carrying ``Q_`` columns (written only when
+        ``mc_record_flows`` was set for the run).
+    elements : sequence of str
+        The model's element names.
+
+    Returns
+    -------
+    dict
+        ``{(flow_id, element): column_name}``. Empty when the run recorded no
+        flows, which is the default.
+    """
+    # Longest first: "TOC" must not be matched as "C" if both exist.
+    ordered = sorted(elements, key=len, reverse=True)
+    found = {}
+    for col in mc_results_df.columns:
+        if not col.startswith("Q_") or col.endswith("_timeseries"):
+            continue
+        for element in ordered:
+            suffix = f"_{element}"
+            if col.endswith(suffix):
+                flow_id = col[2 : -len(suffix)]
+                if flow_id:
+                    found[(flow_id, element)] = col
+                break
+    return found
+
+
+def _elements_from_mc_columns(mc_results_df, mfa_system_results=None):
+    """Best available element list for interpreting MC result columns.
+
+    Prefers the solved system. Falls back to the stock columns of the frame
+    itself, which are named ``S_<process_id>_<element>`` with an integer
+    process ID — so everything after the second underscore is the element,
+    ``Ash_content`` included.
+    """
+    if mfa_system_results is not None and getattr(mfa_system_results, "Elements", None):
+        return list(mfa_system_results.Elements)
+    return sorted(
+        {
+            col.split("_", 2)[2]
+            for col in mc_results_df.columns
+            if col.startswith("S_")
+            and len(col.split("_")) >= 3
+            and not col.endswith("_timeseries")
+            and not col.endswith("_sample")
+        }
+    )
+
+
+def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
+    """Ranked uncertainty intervals for the recorded flows, one row per flow.
+
+    The Monte Carlo plots elsewhere in this module describe *stocks*. A stock
+    cannot express a cascade factor, a resource efficiency or a material quota
+    — those are sums over internal flows — so this view reads the
+    ``Q_<flow_id>_<element>`` columns that ``mc_record_flows`` records and
+    shows, per flow and for the chosen element:
+
+    * the median as a dot,
+    * the 5th-95th percentile range as a horizontal bar,
+    * the deterministic final-year value as a diamond, when a solved system
+      is supplied.
+
+    Flows are ranked by median, largest at the top, and the list is capped so
+    a 200-flow study stays readable.
+
+    Parameters
+    ----------
+    mc_results_df : pd.DataFrame
+        Monte Carlo results. Requires ``Q_`` columns, i.e. a run with
+        ``mc_record_flows`` switched on; says so and returns otherwise.
+    mfa_system_results : odym.MFAsystem, optional
+        Solved system, used for process names in the flow labels and for the
+        deterministic overlay.
+
+    Notes
+    -----
+    Values are final-year, matching the stock plots. The percentile band is
+    the spread across iterations, not a confidence interval on a mean.
+    """
+    if mc_results_df is None or mc_results_df.empty:
+        print("No Monte Carlo results to plot.")
+        return
+
+    elements = _elements_from_mc_columns(mc_results_df, mfa_system_results)
+    flow_columns = _discover_flow_columns(mc_results_df, elements) if elements else {}
+
+    if not flow_columns:
+        print(
+            "No recorded flows in these Monte Carlo results.\n"
+            "Switch 'Record Flows in Monte Carlo' on for the study "
+            "(YAML: mc_record_flows: true) and run again — without it only "
+            "stocks carry an uncertainty band."
+        )
+        return
+
+    # Keep the model's own element order, so the view opens on 'material'
+    # rather than on whatever sorts first ('Ash_content').
+    recorded = {element for _, element in flow_columns}
+    recorded_elements = [e for e in elements if e in recorded] or sorted(recorded)
+    flow_ids = sorted({flow_id for flow_id, _ in flow_columns})
+
+    process_name_map = {}
+    if mfa_system_results is not None and hasattr(mfa_system_results, "ProcessList"):
+        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
+
+    flow_dict = getattr(mfa_system_results, "FlowDict", {}) or {}
+
+    def _flow_label(flow_id):
+        """'<source> to <target> (<flow id>)' when the system is known."""
+        flow = flow_dict.get(flow_id)
+        if flow is None:
+            return flow_id
+        src = process_name_map.get(flow.P_Start, f"P{flow.P_Start}")
+        dst = process_name_map.get(flow.P_End, f"P{flow.P_End}")
+        return f"{src} → {dst} ({flow_id})"
+
+    def _deterministic(flow_id, element):
+        """Final-year value of the solved run, or None."""
+        flow = flow_dict.get(flow_id)
+        values = getattr(flow, "Values", None)
+        if values is None:
+            return None
+        try:
+            return float(values[-1, list(mfa_system_results.Elements).index(element)])
+        except (IndexError, ValueError, TypeError):
+            return None
+
+    max_slider_max = max(5, min(40, len(flow_ids)))
+    element_dropdown = Dropdown(
+        options=recorded_elements,
+        value=recorded_elements[0],
+        description="Element:",
+    )
+    top_n_dropdown = Dropdown(
+        options=[n for n in (10, 20, 30, 40, 60) if n <= max_slider_max]
+        or [max_slider_max],
+        value=min(20, max_slider_max),
+        description="Show top:",
+    )
+    fig_widget = go.FigureWidget()
+
+    def update_plot(change=None):
+        element = element_dropdown.value
+        top_n = top_n_dropdown.value
+        scale, _unit = get_mass_display()
+        element_color = get_element_color(element)
+
+        rows = []
+        for flow_id in flow_ids:
+            column = flow_columns.get((flow_id, element))
+            if column is None:
+                continue
+            series = mc_results_df[column].dropna()
+            if series.empty:
+                continue
+            rows.append(
+                {
+                    "flow_id": flow_id,
+                    "label": _flow_label(flow_id),
+                    "p05": float(np.percentile(series, 5)) * scale,
+                    "median": float(np.median(series)) * scale,
+                    "p95": float(np.percentile(series, 95)) * scale,
+                }
+            )
+
+        rows.sort(key=lambda r: r["median"])
+        rows = rows[-top_n:]  # largest flows end up at the top of the chart
+
+        with fig_widget.batch_update():
+            fig_widget.data = []
+            if not rows:
+                fig_widget.update_layout(
+                    title_text=f"No recorded flow carries element {element}"
+                )
+                return
+
+            labels = [r["label"] for r in rows]
+            medians = [r["median"] for r in rows]
+
+            fig_widget.add_trace(
+                go.Scatter(
+                    x=medians,
+                    y=labels,
+                    mode="markers",
+                    name="Median (P5-P95)",
+                    marker=dict(size=10, color=element_color),
+                    error_x=dict(
+                        type="data",
+                        symmetric=False,
+                        array=[r["p95"] - r["median"] for r in rows],
+                        arrayminus=[r["median"] - r["p05"] for r in rows],
+                        color=BIOYM_COLORS["dark"],
+                        thickness=1.5,
+                        width=6,
+                    ),
+                    customdata=[[r["p05"], r["p95"]] for r in rows],
+                    hovertemplate=(
+                        "%{y}<br>median %{x:.3g}"
+                        "<br>P5 %{customdata[0]:.3g} · P95 %{customdata[1]:.3g}"
+                        "<extra></extra>"
+                    ),
+                )
+            )
+
+            det_x, det_y = [], []
+            for row in rows:
+                value = _deterministic(row["flow_id"], element)
+                if value is not None:
+                    det_x.append(value * scale)
+                    det_y.append(row["label"])
+            if det_x:
+                fig_widget.add_trace(
+                    go.Scatter(
+                        x=det_x,
+                        y=det_y,
+                        mode="markers",
+                        name="Deterministic",
+                        marker=dict(
+                            symbol="diamond",
+                            size=9,
+                            color=BIOYM_COLORS["dark"],
+                            line=dict(width=1, color="white"),
+                        ),
+                        hovertemplate="%{y}<br>deterministic %{x:.3g}<extra></extra>",
+                    )
+                )
+
+            shown = len(rows)
+            total = len({fid for fid, el in flow_columns if el == element})
+            title = f"Flow Uncertainty, Final Year ({element.upper()})"
+            if shown < total:
+                title += f" — {shown} largest of {total}"
+
+            layout_config = get_publication_layout(
+                size="large",
+                show_grid=True,
+                custom_title=title,
+                x_title=y_label(element.upper()),
+                y_title="Flow",
+            )
+            apply_theme(layout_config)
+            layout_config["xaxis"].pop("range", None)
+            layout_config["yaxis"].pop("range", None)
+            layout_config["yaxis"]["automargin"] = True
+            layout_config["showlegend"] = True
+            fig_widget.update_layout(**layout_config)
+
+    element_dropdown.observe(update_plot, names="value")
+    top_n_dropdown.observe(update_plot, names="value")
+
+    export_btn = Button(
+        description="Export PNG/SVG",
+        button_style="success",
+        icon="download",
+        layout=Layout(width="160px"),
+    )
+
+    def _do_export(b):
+        try:
+            name = f"mc_flow_intervals_{element_dropdown.value}".replace(" ", "_")
+            paths = export_figure(
+                fig_widget,
+                name,
+                formats=["png", "svg"],
+                quality="publication",
+                size="large",
+            )
+            print(f"✅ Exported: {', '.join(paths)}")
+        except Exception as e:
+            print(f"❌ Export failed: {e}")
+
+    export_btn.on_click(_do_export)
+
+    update_plot()
+
+    controls = HBox([element_dropdown, top_n_dropdown, export_btn])
+    display(VBox([controls, fig_widget]))
