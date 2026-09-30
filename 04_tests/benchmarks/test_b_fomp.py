@@ -267,16 +267,9 @@ def test_finding_fomp_outflow_reaches_downstream_splitter(run_variant):
     assert an.max_rel_error(res.flow("F_04_02"), res.flow("F_01_02")) <= RTOL
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "solver._calculate_fomp_flows skips a FOMP process unless ALL its inflows "
-        "are non-zero (`all(np.any(f.Values != 0) ...)`): one all-zero inflow "
-        "(placeholder flow, scenario/MC setting it to 0) silently drops the decay "
-        "of every other inflow -- outflows and stock stay 0."
-    ),
-)
 def test_finding_fomp_runs_with_an_all_zero_second_inflow(run_variant):
+    """One all-zero inflow must not switch FOMP off. (Was: FOMP ran only if
+    ALL inflows were non-zero, so outflows and stock stayed 0.)"""
     def zero_second_inflow(cfg):
         cfg["flows"].append(
             {

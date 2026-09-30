@@ -130,3 +130,21 @@ def test_lfg_outflow_reaches_downstream_splitter(run_variant):
     res = run_variant(T13, mutate_yaml=mutate)
     assert res.flow("F_01_04").sum() > 0
     assert an.max_rel_error(res.flow(out["id"]), res.flow("F_01_04")) <= RTOL
+
+
+# ---------------------------------------------------------------------------
+# One all-zero inflow must not switch the handler off
+# ---------------------------------------------------------------------------
+def test_lfg_runs_with_an_all_zero_second_inflow(run_variant):
+    baseline = run_variant(T13)
+    res = run_variant(T13, mutate_yaml=lambda c: _add_zero_inflow(c, "F_00_01", 1))
+    for fid in ("F_01_02", "F_01_03", "F_01_04"):
+        assert baseline.flow(fid).sum() > 0
+        assert an.max_rel_error(res.flow(fid), baseline.flow(fid)) <= RTOL
+
+
+def test_dsm_runs_with_an_all_zero_second_inflow(run_variant):
+    baseline = run_variant(T04)
+    res = run_variant(T04, mutate_yaml=lambda c: _add_zero_inflow(c, "F_00_01", 1))
+    assert an.max_rel_error(res.stock(1), baseline.stock(1)) <= RTOL
+    assert an.max_rel_error(res.flow("F_01_03"), baseline.flow("F_01_03")) <= RTOL
