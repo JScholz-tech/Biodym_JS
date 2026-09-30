@@ -689,10 +689,12 @@ def _calculate_fomp_flows(
         ):
             continue
 
+        # Every outflow of the FOMP process is written by the FOMP model
+        # (carbon + environmental outflow). Compare all of them: a process
+        # downstream of a FOMP outflow is evaluated in the TC pass *before*
+        # FOMP runs, so the solver must re-iterate whenever FOMP moves one.
         fomp_outflows = [
-            f
-            for f in mfa_system.FlowDict.values()
-            if f.P_Start == process_id and hasattr(f, "_fomp_protected")
+            f for f in mfa_system.FlowDict.values() if f.P_Start == process_id
         ]
         old_fomp_out_values = {f.Name: f.Values.copy() for f in fomp_outflows}
 
@@ -756,12 +758,11 @@ def _calculate_fomp_flows(
             "decay_tc_recalcitrant": proc_pool_data["decay_tc_recalcitrant"],
         }
 
-        for out_flow in fomp_outflows:
-            if out_flow.Name in old_fomp_out_values and _changed(
-                old_fomp_out_values[out_flow.Name], out_flow.Values, rtol, atol
-            ):
-                something_changed = True
-                break
+        if any(
+            _changed(old_fomp_out_values[f.Name], f.Values, rtol, atol)
+            for f in fomp_outflows
+        ):
+            something_changed = True
     return something_changed, fomp_details
 
 
