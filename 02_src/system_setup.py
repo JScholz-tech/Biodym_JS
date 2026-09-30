@@ -1277,6 +1277,10 @@ def define_flows_and_parameters(mfa_system, all_excel_data, debug_mode=False):
     flow_tc_map, process_logic_map = _create_flow_and_process_maps(
         mfa_system, all_excel_data, debug_mode=debug_mode
     )
+    # BioDYM extension (like _element_hierarchy): lets result checks that only
+    # receive the system (scenario_engine.check_mass_balance) tell boundary
+    # processes such as Input_Substitution from internal ones.
+    mfa_system._process_logic_map = process_logic_map
 
     # ODYM compliance: Check system consistency with error handling
     try:

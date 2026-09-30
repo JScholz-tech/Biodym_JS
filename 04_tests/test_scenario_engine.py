@@ -150,3 +150,48 @@ def test_check_mass_balance_with_id_gap_counts_all_flows():
     )
     df = check_mass_balance(leaky, label="gap-leaky")
     assert (df["Status"] == "WARN").any(), df.to_string()
+
+
+# --------------------------------------------------------------------------
+# check_mass_balance — Input_Substitution is a system boundary (T17: P0 is
+# Input_Substitution; its residual/virgin supply has no inflow by design and
+# must not be reported as a ~50 Mg "imbalance" in scenario runs)
+# --------------------------------------------------------------------------
+
+def _solved_t17():
+    yaml_path = os.path.join(
+        CASE_STUDIES_DIR, "T17_Input_Substitution", "config.yaml"
+    )
+    from golden_utils import build_case_study_yaml
+    from engine import solver
+
+    parts = build_case_study_yaml(yaml_path)
+    mfa_system, _, solver_info = solver.run_mfa_calculation(
+        parts["mfa_system"],
+        parts["dsm_params"],
+        parts["fomp_params"],
+        parts["config_obj"],
+        flow_tc_map=parts["flow_tc_map"],
+        process_logic_map=parts["process_logic_map"],
+        lfg_params=parts["lfg_params"],
+        bom_params=parts["bom_params"],
+        flow_cap_params=parts["flow_cap_params"],
+        substitution_params=parts["substitution_params"],
+    )
+    assert solver_info.get("converged") is True
+    assert "Input_Substitution" in parts["process_logic_map"].values()
+    return mfa_system, parts["process_logic_map"]
+
+
+def test_check_mass_balance_excludes_input_substitution_explicit_map():
+    mfa_system, logic_map = _solved_t17()
+    df = check_mass_balance(mfa_system, label="T17", process_logic_map=logic_map)
+    assert (df["Status"] == "PASS").all(), df.to_string()
+
+
+def test_check_mass_balance_excludes_input_substitution_by_default():
+    """The workflow/dashboard call it without a logic map: the map stored on
+    the system at setup must be used."""
+    mfa_system, _ = _solved_t17()
+    df = check_mass_balance(mfa_system, label="T17")
+    assert (df["Status"] == "PASS").all(), df.to_string()

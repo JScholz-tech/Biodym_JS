@@ -221,19 +221,14 @@ def test_b2_fomp_constant_inflow(run_variant, label, k_l, k_r, expected_dev, dev
 
 
 # ---------------------------------------------------------------------------
-# Engine findings made while building B1/B2 (pinned as strict xfails: they
-# turn into a failure -- XPASS -- once the engine is fixed; drop the marker then)
+# Engine findings made while building B1/B2 (were strict xfails; fixed on
+# fix/fomp-solver-coupling and kept as regression tests)
 # ---------------------------------------------------------------------------
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "solver._calculate_fomp_flows detects a change only on outflows carrying "
-        "a `_fomp_protected` attribute, which nothing sets: fomp_changed is always "
-        "False. A process downstream of a FOMP outflow is evaluated (from zeros) "
-        "before FOMP runs in pass 1, and the solver then stops after 1 iteration."
-    ),
-)
 def test_finding_fomp_outflow_reaches_downstream_splitter(run_variant):
+    """A Splitter behind a FOMP outflow receives the FOMP output. (Was: FOMP
+    change detection looked only at outflows carrying a `_fomp_protected`
+    attribute nothing set, so the solver stopped after pass 1 with the
+    Splitter still at 0.)"""
     def downstream_splitter(cfg):
         cfg["processes"].append(
             {
@@ -272,16 +267,9 @@ def test_finding_fomp_outflow_reaches_downstream_splitter(run_variant):
     assert an.max_rel_error(res.flow("F_04_02"), res.flow("F_01_02")) <= RTOL
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "solver._calculate_fomp_flows skips a FOMP process unless ALL its inflows "
-        "are non-zero (`all(np.any(f.Values != 0) ...)`): one all-zero inflow "
-        "(placeholder flow, scenario/MC setting it to 0) silently drops the decay "
-        "of every other inflow -- outflows and stock stay 0."
-    ),
-)
 def test_finding_fomp_runs_with_an_all_zero_second_inflow(run_variant):
+    """One all-zero inflow must not switch FOMP off. (Was: FOMP ran only if
+    ALL inflows were non-zero, so outflows and stock stayed 0.)"""
     def zero_second_inflow(cfg):
         cfg["flows"].append(
             {

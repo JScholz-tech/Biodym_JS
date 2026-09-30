@@ -599,17 +599,28 @@ def _calculate_dsm_flows(
         if not is_ready:
             continue
 
-        outflow_flow_name = next(
-            (f.Name for f in mfa_system.FlowDict.values() if f.P_Start == process_id),
-            None,
-        )
-        if not outflow_flow_name:
+        outflow_names = [
+            f.Name for f in mfa_system.FlowDict.values() if f.P_Start == process_id
+        ]
+        if not outflow_names:
             continue
-
-        old_out_values = mfa_system.FlowDict[outflow_flow_name].Values.copy()
 
         is_component_dsm = process_logic_map.get(process_id) == "DSM_Component"
         component_params = dsm_params[process_id].get("components", [])
+
+        # Change detection covers every flow the DSM writes: all outflows (not
+        # just the first -- its TC may be 0) plus DSM_Component spare-part
+        # flows, whose inflow side starts at another process.
+        watched = set(outflow_names)
+        if is_component_dsm:
+            for comp in component_params:
+                for key in ("sparepart_outflow", "sparepart_inflow"):
+                    fid = comp.get(key)
+                    if fid and fid in mfa_system.FlowDict:
+                        watched.add(fid)
+        old_out_values = {
+            fid: mfa_system.FlowDict[fid].Values.copy() for fid in watched
+        }
 
         if is_component_dsm and component_params:
             mfa_system, dsm_details_single_run = dsm_model.calculate_dynamic_stock_component(
@@ -624,12 +635,19 @@ def _calculate_dsm_flows(
             )
         dsm_details.update(dsm_details_single_run)
 
-        if _changed(
-            old_out_values, mfa_system.FlowDict[outflow_flow_name].Values,
-            rtol, atol,
+        if any(
+            _changed(old, mfa_system.FlowDict[fid].Values, rtol, atol)
+            for fid, old in old_out_values.items()
         ):
             something_changed = True
     return something_changed, dsm_details
+
+
+def _mean_positive(values):
+    """Mean of the positive entries (nan when there are none) -- for log lines
+    only; avoids numpy's "Mean of empty slice" RuntimeWarning."""
+    positive = values[values > 0]
+    return float(np.mean(positive)) if positive.size else float("nan")
 
 
 def _calculate_fomp_flows(
@@ -684,15 +702,20 @@ def _calculate_fomp_flows(
         inflows_to_fomp = [
             f for f in mfa_system.FlowDict.values() if f.P_End == process_id
         ]
-        if not (
-            inflows_to_fomp and all(np.any(f.Values != 0) for f in inflows_to_fomp)
-        ):
+        # Run whenever the process has inflows: one all-zero inflow (placeholder,
+        # scenario/MC setting it to 0) must not switch off the decay of the
+        # others. A process whose inflows are all zero yields zero outflows and
+        # stock (FOMP pools always start empty) -- running it also clears
+        # values left from an earlier pass in which the inflow was non-zero.
+        if not inflows_to_fomp:
             continue
 
+        # Every outflow of the FOMP process is written by the FOMP model
+        # (carbon + environmental outflow). Compare all of them: a process
+        # downstream of a FOMP outflow is evaluated in the TC pass *before*
+        # FOMP runs, so the solver must re-iterate whenever FOMP moves one.
         fomp_outflows = [
-            f
-            for f in mfa_system.FlowDict.values()
-            if f.P_Start == process_id and hasattr(f, "_fomp_protected")
+            f for f in mfa_system.FlowDict.values() if f.P_Start == process_id
         ]
         old_fomp_out_values = {f.Name: f.Values.copy() for f in fomp_outflows}
 
@@ -719,13 +742,17 @@ def _calculate_fomp_flows(
             where=total_inflow_values[:, material_idx] != 0,
         )
 
-        print(f"   FOMP Process {process_id} - Input Flow Composition:")
-        print(
-            f"     DM fraction: {np.mean(dm_fraction[dm_fraction > 0]):.3f} (range: {np.min(dm_fraction):.3f} - {np.max(dm_fraction):.3f})"
-        )
-        print(
-            f"     {_tc_name} fraction: {np.mean(cc_fraction[cc_fraction > 0]):.3f} (range: {np.min(cc_fraction):.3f} - {np.max(cc_fraction):.3f})"
-        )
+        has_inflow = bool(np.any(total_inflow_values[:, material_idx] != 0))
+        if has_inflow:
+            print(f"   FOMP Process {process_id} - Input Flow Composition:")
+            print(
+                f"     DM fraction: {_mean_positive(dm_fraction):.3f} (range: {np.min(dm_fraction):.3f} - {np.max(dm_fraction):.3f})"
+            )
+            print(
+                f"     {_tc_name} fraction: {_mean_positive(cc_fraction):.3f} (range: {np.min(cc_fraction):.3f} - {np.max(cc_fraction):.3f})"
+            )
+        else:
+            print(f"   FOMP Process {process_id}: all inflows are zero -> zero outflows.")
 
         # Build composition dictionary — use the actual element name ("TC" or "CC")
         # so callers can look up carbon content by element name consistently.
@@ -740,9 +767,10 @@ def _calculate_fomp_flows(
                 where=total_inflow_values[:, material_idx] != 0,
             )
             composition["WC"] = wc_fraction
-            print(
-                f"     WC fraction: {np.mean(wc_fraction[wc_fraction > 0]):.3f} (range: {np.min(wc_fraction):.3f} - {np.max(wc_fraction):.3f})"
-            )
+            if has_inflow:
+                print(
+                    f"     WC fraction: {_mean_positive(wc_fraction):.3f} (range: {np.min(wc_fraction):.3f} - {np.max(wc_fraction):.3f})"
+                )
 
         mfa_system, proc_pool_data = fomp_model.calculate_fomp(
             mfa_system, {process_id: fomp_params[process_id]}, composition
@@ -756,12 +784,11 @@ def _calculate_fomp_flows(
             "decay_tc_recalcitrant": proc_pool_data["decay_tc_recalcitrant"],
         }
 
-        for out_flow in fomp_outflows:
-            if out_flow.Name in old_fomp_out_values and _changed(
-                old_fomp_out_values[out_flow.Name], out_flow.Values, rtol, atol
-            ):
-                something_changed = True
-                break
+        if any(
+            _changed(old_fomp_out_values[f.Name], f.Values, rtol, atol)
+            for f in fomp_outflows
+        ):
+            something_changed = True
     return something_changed, fomp_details
 
 
@@ -798,7 +825,10 @@ def _calculate_lfg_flows(
         inflows_to_lfg = [
             f for f in mfa_system.FlowDict.values() if f.P_End == process_id
         ]
-        if not (inflows_to_lfg and all(np.any(f.Values != 0) for f in inflows_to_lfg)):
+        # Run whenever the process has inflows (same rule as FOMP): one all-zero
+        # inflow must not switch off gas generation from the others. All-zero
+        # inflows yield zero outputs (no initial stocks are passed to LFG).
+        if not inflows_to_lfg:
             continue
 
         # Capture current outflow values for change detection
