@@ -9,7 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.5.0] - 2026-10-01
+
+Robustness release. Adds input-specific transfer coefficients, Monte Carlo
+inside scenarios, and input validation that stops invalid Monte Carlo
+definitions before a run starts. **Fixes several silent defects** in the solver
+and the Monte Carlo engine (see *Fixed*); anyone using FOMP or DSM processes
+with downstream processes, `operation: multiply` on DSM lifetimes, or
+Input_Substitution in the workflow notebook should re-run.
+
 ### Added
+- Engine: **input-specific transfer coefficients**, two new process logics
+  `Splitter_InputSpecific` and `Transformer_InputSpecific`: one TC per
+  (inflow, outflow) pair instead of one per outflow, for pools fed from
+  sources of different origin (the STAN capability). SystemDefiner edits them
+  as an inflow × outflow matrix, cascades rename/purge them with the flows,
+  and Monte Carlo normalises each inflow's TC group separately. Tutorial
+  **T31_Input_Specific_TCs** with golden reference.
+- Monte Carlo **inside scenarios, paired against the baseline**
+  (identity-keyed RNG substreams), so scenario effects carry an uncertainty
+  band in which the shared input uncertainty cancels. Per-scenario MC flag and
+  lever uncertainty in the schema and the SystemDefiner; Dashboard "Scenario
+  Effects" tab; workflow §4.1b. Tutorial **T30_MC_Scenarios**.
 - Monte Carlo: **opt-in recording of every flow per element**, switched on with
   `mc_record_flows` (SystemDefiner checkbox "Record Flows in Monte Carlo",
   Configuration-sheet row `MC_Record_Flows`). An MC run previously stored drawn
@@ -27,6 +50,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flows × elements × years × iterations, and the series are Python lists. A
   76-year study at 1000 iterations reaches gigabytes, so the run warns above
   10 million recorded values. Golden references are unaffected.
+- Plotting: `plot_interactive_mc_flow_intervals` — median and P5–P95 band per
+  flow from the recorded `Q_` columns, ranked by uncertainty.
+- Solver: **configurable convergence tolerance** `solver_rtol` (default 1e-5)
+  and `solver_atol` (default 1e-8), in YAML `model:`, the Configuration sheet
+  (`Solver_Rtol` / `Solver_Atol`) and the SystemDefiner's new collapsible
+  "Advanced solver settings" block (with max iterations and strict mode).
+  Every module in the fixed-point loop uses the same values; `solver_info`
+  reports them. Defaults equal numpy's previous implicit values, so results are
+  unchanged. Tighten them for large recycle loops.
+- Monte Carlo **input validation at load time**, one rule set shared by the
+  loaders, an engine pre-flight check and the SystemDefiner health report:
+  reversed or degenerate uniform, triangular mode outside [min, max], negative
+  std, reversed truncation/clip ranges, invalid lognormal parameters, unknown
+  distributions, operations a parameter type does not support. All invalid rows
+  are reported in one error before the first iteration (previously numpy failed
+  mid-run). Warnings for a `set` row whose band excludes the model's baseline
+  and for TC groups whose MC rows cover only some outflows (normalisation is
+  skipped for those).
+- SystemDefiner health check: **implied child/parent ratio on Transformer
+  outflows** (e.g. C/DM) — warns above 0.95, errors above 1.0 — catching
+  allocations that pass every mass balance.
+- Tutorial **T32_Circular_Flows**: a single recycling loop and two coupled
+  loops closed within the year by the fixed-point solver, with closed-form
+  expected values and a golden reference.
+- Global **sensitivity analysis** separate from uncertainty analysis:
+  `analysis.sensitivity.compute_sensitivity()` ranks sampled MC inputs per
+  output by PRCC, with Spearman ρ as a cross-check, p-values and ranks;
+  `pairwise_differences()` and `ranking_probability()` for per-run pathway
+  differences and the probability that a ranking holds;
+  `export_sensitivity_excel()`. Uses the existing MC draws, no extra runs.
+- Dashboard: **"✅ Checks" tab** (mass balance per process and element with a
+  pass/fail table, element-hierarchy check, Graphviz system chart, data
+  summary), **"💾 Export to Excel" button** (results, parameter overview, KPIs,
+  scenario and MC results, optional Sankey files) and an MC summary tab.
+- Tests: analytical **benchmark suite** `04_tests/benchmarks/` — FOMP and DSM
+  against independent numpy/scipy closed forms, ODYM and ODYM's published known
+  results (B1–B5); the solver's loop closure against I/(1−r) and (I − A)⁻¹·u,
+  and the one-step-lag workaround's error (B6–B8). Static
+  `test_notebook_parity.py` keeps core functions in both notebooks.
+
+### Changed
+- `plot_interactive_tornado` plots **signed PRCC** by default instead of
+  |Pearson|; Spearman and Pearson remain selectable. New
+  `plot_sensitivity_heatmap`.
+- Monte Carlo: `operation: multiply` on DSM and FOMP constants now means
+  factor × baseline; `add` on them is rejected. `replace` is treated as `set`.
+- Scenarios: up to six selected scenarios (was four).
+- Workflow notebook gains the Input_Substitution and scenario-comparison plots
+  that were Dashboard-only.
+
+### Fixed
+- Solver: **processes downstream of a FOMP outflow kept zero values** — FOMP
+  output changes never triggered another pass (a Splitter behind T06 lost
+  20 Mg C). DSM change detection compared only the first outflow, with the same
+  effect behind any other outflow. Both now re-iterate.
+- Solver: one all-zero inflow (placeholder, or a scenario/MC setting a flow to
+  0) **switched a FOMP or LFG process off entirely**.
+- Monte Carlo: `operation: multiply` on `P##_DSM_Lifetime_*` used the factor
+  (~1.0) as the lifetime in years; validation printed "ERROR" and the run
+  continued. Unknown MC flow IDs, previously printed and ignored, now stop the
+  run. Sampling the FOMP recalcitrant fraction (fixed at 1 − f_labile by the
+  engine, so the draw was discarded) is now an error.
+- Monte Carlo: DSM split samples are recorded as the renormalised values the
+  solver used, not the raw draws.
+- Workflow notebook: **Input_Substitution parameters were loaded but never
+  passed** to the solver, scenario runs or Monte Carlo, so Input_Substitution
+  studies ran without their substitution logic in the workflow (the Dashboard
+  was correct).
+- Scenario mass-balance check treats Input_Substitution processes as system
+  boundaries (false ~50 Mg warning in T17); the engine counts Input_Substitution
+  as a boundary in the MC/KPI/export boundary tests.
+- Scenarios: every selected scenario is read, not only the first nine; a
+  scenario lever that breaks a splitter's mass balance is caught.
+- SystemDefiner: lognormal MC parameters read in log space in the health
+  checks; scenario/MC window-safety consistency rules; the T14 tutorial's broken
+  scenario; TC editing on input-specific processes refused rather than hidden;
+  a process keeps its own logic on its edit form.
+- Plotting: the composition chart no longer merges flows that share a name.
+
+### Documented conventions
+- FOMP adds the annual inflow as a start-of-year pulse (the common FOD
+  convention): stocks are k/(eᵏ − 1) of the continuous-inflow solution in every
+  year (−2.48 % at k = 0.05, −0.125 % at k = 0.0025).
+- DSM `LogNormal` follows ODYM's parameterisation, σ² = ln(1 + Mean²/Std²): the
+  mean is kept, but the effective standard deviation is Mean²/Std (T04's
+  "LogNormal 20/5" has std 80 yr, median 4.85 yr). Pinned by a test.
 
 ---
 

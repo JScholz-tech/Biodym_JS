@@ -337,7 +337,7 @@ pytest 04_tests/test_solver.py
 
 If you use BioDYM in your research, please cite:
 
-> Scholz, J. (2026). *BioDYM: Material Flow Analysis for Bio-based Systems* (v1.4.1).
+> Scholz, J. (2026). *BioDYM: Material Flow Analysis for Bio-based Systems* (v1.5.0).
 > Zenodo. https://doi.org/10.5281/zenodo.20825809
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20825809.svg)](https://doi.org/10.5281/zenodo.20825809)
