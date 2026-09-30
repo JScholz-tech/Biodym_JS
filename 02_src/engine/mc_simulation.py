@@ -14,6 +14,7 @@ import zlib
 
 from . import solver
 import data_loader
+import mc_validation
 from utils import BOUNDARY_PROCESS_LOGICS, sample_parameters
 
 
@@ -143,7 +144,6 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
     ]
 
     # Extract process IDs from all TC params and check once per process
-    checked_processes = set()
     for _, row in tc_params.iterrows():
         tc_name = row["Parameter_Name"]
         # Extract process ID from TC name
@@ -163,35 +163,8 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                     f"⚠️ WARNING: {tc_name} conflicts with dynamic TCs in process {process_id}"
                 )
 
-            # Check multi-output processes only once per process_id
-            if process_id not in checked_processes:
-                checked_processes.add(process_id)
-                process_flows = [
-                    f for f in mfa_system.FlowDict.values() if f.P_Start == process_id
-                ]
-                if len(process_flows) > 1:
-                    # Count TCs for this process (both standard and element-specific formats)
-                    process_tcs = set()
-                    for p in tc_params["Parameter_Name"]:
-                        p_parts = p.split("_")
-                        try:
-                            if p_parts[1].startswith("E") and len(p_parts) >= 4:
-                                if int(p_parts[2]) == process_id:
-                                    # Element-specific: extract destination to identify unique flows
-                                    process_tcs.add(f"F_{process_id}_{p_parts[3]}")
-                            elif int(p_parts[1]) == process_id:
-                                process_tcs.add(f"F_{p_parts[1]}_{p_parts[2]}")
-                        except (ValueError, IndexError):
-                            pass
-
-                    flow_names = {f.Name for f in process_flows}
-                    if process_tcs and not flow_names.issubset(process_tcs):
-                        missing = flow_names - process_tcs
-                        if missing:
-                            warnings.append(
-                                f"⚠️ WARNING: Process {process_id} has {len(process_flows)} outputs "
-                                f"but MC only covers flows {process_tcs}. Missing: {sorted(missing)}"
-                            )
+            # Outflow coverage of the TC group: mc_validation.tc_coverage_issues
+            # (appended at the end of this function).
 
         except (ValueError, IndexError):
             warnings.append(f"⚠️ WARNING: Could not parse process ID from {tc_name}")
@@ -263,11 +236,7 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
             if not grp:
                 continue
             if not pname.startswith("F_"):
-                warnings.append(
-                    f"   ERROR: '{pname}' — MC_Flow_Group is only valid for F_... flow entries. "
-                    f"Remove MC_Flow_Group for this parameter."
-                )
-                continue
+                continue  # error raised via mc_validation.operation_issues
             # Group by (name, time-window) so different windows of the same flow are validated separately
             _window = (defn.get("start_year"), defn.get("end_year"))
             flow_group_registry.setdefault((grp, _window), []).append(pname)
@@ -281,13 +250,7 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                 )
                 continue
 
-            # Check consistent operation across group members
-            ops = {uncertainty_params[m].get("operation", "multiply") for m in members}
-            if len(ops) > 1:
-                warnings.append(
-                    f"   ERROR: MC_Flow_Group '{grp}'{_win_str} — members have inconsistent MC_Operation "
-                    f"values {ops}. All group members must use the same operation."
-                )
+            # Inconsistent operations: raised via mc_validation.flow_group_issues.
 
             # Check consistent distribution type across group members
             dists = {uncertainty_params[m]["distribution"] for m in members}
@@ -304,8 +267,12 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                 )
 
     # --- Operator and year-bound validation per parameter type ---
+    # The ERROR rules (operation per parameter kind, windows on DSM/FOMP,
+    # flow groups on non-flows, recalcitrant rows) live in mc_validation and
+    # RAISE at the end of this function. They used to be printed as "ERROR"
+    # while the run continued — a 'multiply' on a DSM lifetime then used the
+    # factor (~1.0) as the lifetime in years. Only the advisory warnings stay.
     if uncertainty_params:
-        valid_ops = {"set", "multiply", "add"}
         dynamic_tc_names = set()
         for pname, param in mfa_system.ParameterDict.items():
             vals = getattr(param, "Values", None)
@@ -313,57 +280,26 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                 dynamic_tc_names.add(pname)
 
         for pname, defn in uncertainty_params.items():
-            op = defn.get("operation")
-            has_start = "start_year" in defn
-            has_end = "end_year" in defn
-            has_window = has_start or has_end
-
-            if pname.startswith("F_"):
-                if op and op not in valid_ops:
-                    warnings.append(
-                        f"   ERROR: '{pname}' — unknown Operation '{op}'. "
-                        f"Must be one of: set, multiply, add."
-                    )
-
-            elif pname.startswith("TC_"):
-                if op and op not in ("set",):
-                    warnings.append(
-                        f"   ERROR: '{pname}' — Operation '{op}' is not valid for TC parameters. "
-                        f"TC parameters are always sampled as absolute values (implicit 'set'). "
-                        f"Remove the Operation field or set it to 'set'."
-                    )
-                # A windowed TC may be keyed as TC_x::N; check the real name.
-                base_tc = defn.get("tc_id", pname)
-                if has_window and base_tc not in dynamic_tc_names:
-                    warnings.append(
-                        f"   WARNING: '{base_tc}' — start_year/end_year specified, but this TC "
-                        f"does not appear to be a dynamic (time-series) TC. "
-                        f"Year windowing only applies to dynamic TCs; the window will be ignored."
-                    )
-                # Absurdly large std on a fraction is almost certainly a
-                # data-entry error (e.g. a percent value entered as 5 not 0.05).
-                std = defn.get("std")
-                if std is not None and std > 1.0:
-                    warnings.append(
-                        f"   WARNING: '{base_tc}' — StdDev={std:g} is very large for a "
-                        f"transfer coefficient (fractions live in [0, 1]). "
-                        f"Did you mean {std / 100:g}? Draws will mostly fall outside [0, 1]."
-                    )
-
-            else:
-                # DSM or FOMP parameter
-                if op and op not in ("set",):
-                    warnings.append(
-                        f"   ERROR: '{pname}' — Operation '{op}' is not valid for DSM/FOMP parameters. "
-                        f"These parameters are always sampled as absolute values (implicit 'set'). "
-                        f"Remove the Operation field or set it to 'set'."
-                    )
-                if has_window:
-                    warnings.append(
-                        f"   ERROR: '{pname}' — start_year/end_year is not applicable to "
-                        f"DSM/FOMP parameters (they are time-invariant constants). "
-                        f"Remove the year columns for this entry."
-                    )
+            if not pname.startswith("TC_"):
+                continue
+            has_window = "start_year" in defn or "end_year" in defn
+            # A windowed TC may be keyed as TC_x::N; check the real name.
+            base_tc = defn.get("tc_id", pname)
+            if has_window and base_tc not in dynamic_tc_names:
+                warnings.append(
+                    f"   WARNING: '{base_tc}' — start_year/end_year specified, but this TC "
+                    f"does not appear to be a dynamic (time-series) TC. "
+                    f"Year windowing only applies to dynamic TCs; the window will be ignored."
+                )
+            # Absurdly large std on a fraction is almost certainly a
+            # data-entry error (e.g. a percent value entered as 5 not 0.05).
+            std = defn.get("std")
+            if std is not None and std > 1.0:
+                warnings.append(
+                    f"   WARNING: '{base_tc}' — StdDev={std:g} is very large for a "
+                    f"transfer coefficient (fractions live in [0, 1]). "
+                    f"Did you mean {std / 100:g}? Draws will mostly fall outside [0, 1]."
+                )
 
     # --- Overlapping-window check for multi-window TCs ---
     # The same TC may appear in several rows, one per year window. Overlapping
@@ -393,10 +329,160 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                         f"In the overlap the later-defined window wins."
                     )
 
+    # --- Shared rules (mc_validation): errors raise, warnings are reported ---
+    if uncertainty_params:
+        issues = mc_validation.definitions_issues(uncertainty_params)
+        issues += mc_validation.tc_coverage_issues(
+            [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
+            _outflows_by_process(mfa_system),
+            process_names={p.ID: p.Name for p in mfa_system.ProcessList},
+        )
+        mc_validation.raise_if_errors(issues)
+        warnings.extend(f"   WARNING: {i.message}" for i in mc_validation.warnings_(issues))
+
     return validated_params, warnings
 
 
-def apply_dsm_parameter_updates(dsm_params, sampled_params):
+def _outflows_by_process(mfa_system):
+    """``{process_id: [(flow_id, to_process), ...]}`` from an ODYM system."""
+    out: dict = {}
+    for fid, flow in mfa_system.FlowDict.items():
+        out.setdefault(flow.P_Start, []).append((fid, getattr(flow, "P_End", None)))
+    for flows in out.values():
+        flows.sort(key=lambda t: str(t[0]))
+    return out
+
+
+def _dsm_slot(param_name):
+    """``(process_id, param_base, category_idx, output_idx)`` for a DSM name, else None."""
+    try:
+        process_id = int(param_name.split("_")[0][1:])
+        clean = "_".join(param_name.split("_")[1:]).replace("_[%]", "").replace("[%]", "")
+        if "_Cat_" not in clean:
+            return None
+        param_base, cat = clean.split("_Cat_")
+        output_idx = None
+        if param_base.startswith("DSM_Output_") and param_base.endswith("_Split"):
+            output_idx = int(param_base.split("_")[2]) - 1
+        return process_id, param_base, int(cat) - 1, output_idx
+    except (ValueError, IndexError):
+        return None
+
+
+def _engine_baseline(name, mfa_system, dsm_params, fomp_params):
+    """The model's deterministic value of an MC parameter, or None.
+
+    None also when the value is not a single number (a dynamic TC, a flow
+    series) — the band/multiply rules then have nothing to compare against.
+    """
+    kind = mc_validation.classify_parameter(name)
+    try:
+        if kind == "dsm":
+            slot = _dsm_slot(name)
+            if slot is None or slot[0] not in (dsm_params or {}):
+                return None
+            pid, base, cat, out_idx = slot
+            p = dsm_params[pid]
+            lt = p.get("lifetimes", {})
+            seq = {
+                "DSM_Lifetime_Mean": lt.get("Mean"),
+                "DSM_Lifetime_StdDev": lt.get("StdDev"),
+                "DSM_Lifetime_Shape": lt.get("Shape"),
+                "DSM_Lifetime_Scale": lt.get("Scale"),
+                "DSM_Inflow_Split": p.get("inflow_split"),
+            }.get(base)
+            if out_idx is not None:
+                cats = p.get("output_splits") or []
+                seq = cats[cat] if cat < len(cats) else None
+                cat = out_idx
+            if seq is None or cat >= len(seq) or seq[cat] is None:
+                return None
+            v = float(seq[cat])
+            return None if np.isnan(v) else v
+        if kind == "fomp":
+            pid = int(name[1:].split("_")[0])
+            v = (fomp_params or {}).get(pid, {}).get(name.split("_", 1)[1])
+            return None if v is None else float(v)
+        if kind in ("tc", "other"):
+            param = mfa_system.ParameterDict.get(name)
+            if param is None or getattr(param, "Values", None) is None:
+                return None
+            vals = np.atleast_1d(np.asarray(param.Values, dtype=float))
+            if vals.size == 0 or not np.allclose(vals, vals.flat[0]):
+                return None
+            return float(vals.flat[0])
+    except (TypeError, ValueError, IndexError, KeyError, AttributeError):
+        return None
+    return None
+
+
+def preflight_validate(
+    uncertainty_params, mfa_system, dsm_params, fomp_params, process_logic_map=None
+):
+    """Model-aware MC checks, run once before the first iteration.
+
+    Complements the row rules the loaders already enforce with the ones that
+    need the model: a ``multiply`` on a DSM/FOMP constant must have a baseline
+    to scale, a ``set`` row's band should contain the baseline, and a TC group
+    should cover every outflow of its process. Errors raise ONE ValueError
+    listing every bad row; warnings are printed. The row rules are re-checked
+    too (errors only — the loader already printed their warnings), so a caller
+    that built ``uncertainty_params`` by hand is covered.
+
+    Returns the list of model-aware warnings (``mc_validation.MCIssue``).
+    """
+    if not uncertainty_params:
+        return []
+    issues = mc_validation.definitions_issues(uncertainty_params)
+    context: list = []
+    for key, defn in uncertainty_params.items():
+        real = mc_validation.base_name(key, defn)
+        baseline = _engine_baseline(real, mfa_system, dsm_params, fomp_params)
+        iss = mc_validation.multiply_baseline_issue(
+            key, defn, baseline is not None and baseline != 0.0
+        )
+        if iss is not None:
+            context.append(iss)
+        iss = mc_validation.baseline_band_issue(key, defn, baseline)
+        if iss is not None:
+            context.append(iss)
+
+    logic = process_logic_map or {}
+    self_normalising = {
+        pid for pid, lg in logic.items() if str(lg) in ("DSM", "DSM_Component")
+    }
+    context += mc_validation.tc_coverage_issues(
+        [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
+        _outflows_by_process(mfa_system),
+        skip_processes=self_normalising,
+        process_names={p.ID: p.Name for p in getattr(mfa_system, "ProcessList", [])},
+    )
+    mc_validation.raise_if_errors(issues + context)
+    mc_validation.print_warnings(context)
+    return mc_validation.warnings_(context)
+
+
+def _resolve_constant_draw(param_name, drawn, baseline, uncertainty_params):
+    """The value a DSM/FOMP constant takes for one draw.
+
+    ``set`` (the default): the draw IS the value. ``multiply``: the draw is a
+    factor on the baseline (the scenario-modified value when MC runs inside a
+    scenario). Before this existed a 'multiply' row used the factor itself, so
+    a lifetime of 20 years became ~1.0 years with no error.
+    """
+    defn = (uncertainty_params or {}).get(param_name) or {}
+    op = mc_validation.normalise_operation(defn.get("operation"))
+    if op != "multiply":
+        return drawn
+    if baseline is None:
+        raise ValueError(
+            f"MC {param_name}: 'multiply' needs a baseline value to scale, but "
+            f"the model has none for this parameter. Use 'set' instead."
+        )
+    return float(baseline) * drawn
+
+
+def apply_dsm_parameter_updates(dsm_params, sampled_params, uncertainty_params=None):
     """Applies Monte Carlo sampled parameter values to DSM processes.
 
     Parameters
@@ -405,6 +491,9 @@ def apply_dsm_parameter_updates(dsm_params, sampled_params):
         The original DSM parameters dictionary, keyed by process ID.
     sampled_params : dict
         A dictionary of parameter values sampled for a single MC iteration.
+    uncertainty_params : dict, optional
+        The uncertainty definitions. Needed only to honour ``operation:
+        multiply`` (factor x baseline); without it every draw is absolute.
 
     Returns
     -------
@@ -449,6 +538,12 @@ def apply_dsm_parameter_updates(dsm_params, sampled_params):
             parts = param_name_clean.split("_Cat_")
             param_base = parts[0]  # e.g., "DSM_Lifetime_Mean"
             category_idx = int(parts[1]) - 1  # Convert to 0-based index
+
+            # 'multiply' rows carry a factor: resolve it against the baseline.
+            baseline = _engine_baseline(param_name, None, dsm_params, None)
+            sampled_value = _resolve_constant_draw(
+                param_name, sampled_value, baseline, uncertainty_params
+            )
 
             # Map parameter to DSM structure and apply sampled value
             if param_base == "DSM_Lifetime_Mean":
@@ -558,7 +653,7 @@ def effective_dsm_split_samples(sampled_params, updated_dsm_params):
     return effective
 
 
-def apply_fomp_parameter_updates(fomp_params, sampled_params):
+def apply_fomp_parameter_updates(fomp_params, sampled_params, uncertainty_params=None):
     """Applies Monte Carlo sampled parameter values to FOMP processes.
 
     Parameters
@@ -567,6 +662,9 @@ def apply_fomp_parameter_updates(fomp_params, sampled_params):
         The original FOMP parameters dictionary, keyed by process ID.
     sampled_params : dict
         A dictionary of parameter values sampled for a single MC iteration.
+    uncertainty_params : dict, optional
+        The uncertainty definitions. Needed only to honour ``operation:
+        multiply`` (factor x baseline); without it every draw is absolute.
 
     Returns
     -------
@@ -589,7 +687,14 @@ def apply_fomp_parameter_updates(fomp_params, sampled_params):
 
                 # Apply the sampled value to the correct process and parameter
                 if process_id in updated_fomp_params:
-                    updated_fomp_params[process_id][base_param_name] = sampled_value
+                    updated_fomp_params[process_id][base_param_name] = (
+                        _resolve_constant_draw(
+                            param_name,
+                            sampled_value,
+                            fomp_params[process_id].get(base_param_name),
+                            uncertainty_params,
+                        )
+                    )
                 else:
                     print(
                         f"⚠️ WARNING: Process {process_id} not found in FOMP parameters for {param_name}"
@@ -1030,10 +1135,14 @@ def _run_single_mc_iteration(
     tc_updates = {k: v for k, v in sampled_params.items() if not k.startswith("F_")}
 
     # --- 3b. Apply DSM parameter updates ---
-    updated_dsm_params = apply_dsm_parameter_updates(dsm_params, sampled_params)
+    updated_dsm_params = apply_dsm_parameter_updates(
+        dsm_params, sampled_params, uncertainty_params
+    )
 
     # --- 3b2. Apply FOMP parameter updates ---
-    updated_fomp_params = apply_fomp_parameter_updates(fomp_params, sampled_params)
+    updated_fomp_params = apply_fomp_parameter_updates(
+        fomp_params, sampled_params, uncertainty_params
+    )
 
     # --- 3b3. Build flow updates from F_... entries ---
     # List of (flow_id, spec) tuples — allows multiple windowed specs for the same flow
@@ -1571,6 +1680,11 @@ def run_mc_simulation(
         print("\n[MC] No uncertainty parameters defined. Skipping simulation.")
         return None
 
+    # Model-aware checks; raises before the first iteration on any error.
+    preflight_validate(
+        uncertainty_params, mfa_system_setup, dsm_params, fomp_params, process_logic_map
+    )
+
     print(f"\n[MC] Running Monte Carlo simulation with {n_iterations} iterations...")
     if seed is not None:
         print(f"[MC] RNG seed: {seed} (set 'MC_Seed' in the configuration to change)")
@@ -1616,17 +1730,15 @@ def run_mc_simulation(
         if _flow_id not in known_flows:
             missing_flows.append(_flow_id)
     if missing_flows:
-        print(
-            "\n[MC] ERROR: The following flow IDs in MC_Parameter_ID were not found in the"
+        # Used to be printed as "ERROR" while the run went ahead with no
+        # uncertainty on these flows.
+        raise ValueError(
+            "The following flow IDs in MC_Parameter_ID were not found in the "
+            "model's FlowDict, so the MC run would produce NO uncertainty for "
+            "them. Check that MC_Parameter_ID exactly matches the Flow_ID in "
+            f"'1_2_Data_Flows'. Missing: {missing_flows}. "
+            f"Available flows: {sorted(known_flows)}"
         )
-        print(
-            "     model's FlowDict. The MC run will produce NO uncertainty for these flows."
-        )
-        print(
-            "     Check that MC_Parameter_ID exactly matches the Flow_ID in '1_2_Data_Flows'."
-        )
-        print(f"     Missing: {missing_flows}")
-        print(f"     Available flows: {sorted(known_flows)}")
 
     # --- 1c. Pre-flight check: every parameter name must be classifiable ---
     # Consumers identify parameters purely by naming convention (TC_..., F_...,

@@ -195,6 +195,16 @@ def run_paired_mc_analysis(
             "scenario lever uncertainty (if any) will vary."
         )
         uncertainty_params = {}
+    else:
+        # Same model-aware checks as run_mc_simulation: raise before the
+        # first iteration rather than failing (or silently mis-applying) in it.
+        _mc.preflight_validate(
+            uncertainty_params,
+            mfa_system_configured,
+            dsm_params,
+            fomp_params,
+            process_logic_map,
+        )
 
     n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)
     tc_info_map = _mc.build_tc_info_map(mfa_system_configured, flow_tc_map)

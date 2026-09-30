@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 from typing import Iterator
 
+import mc_validation
 from systemdefiner import tc_names
 from systemdefiner.models.config_schema import (
     INPUT_SPECIFIC_LOGICS,
@@ -850,4 +851,371 @@ def check_config_consistency(cfg) -> list[dict]:
                 )
                 break
 
+    # ── Silent defects that pass every mass balance ──────────────────────────
+    issues.extend(transformer_ratio_issues(cfg))
+    issues.extend(mc_parameter_issues(cfg))
+
     return issues
+
+
+# ── Transformer child/parent ratio ───────────────────────────────────────────
+#: A child element may carry at most all of its parent (C ≤ DM). Above this
+#: fraction an outflow is flagged as "almost pure child"; above 1.0 it carries
+#: more child than parent, which is physically impossible.
+RATIO_WARN = 0.95
+RATIO_ERROR = 1.0
+_RATIO_TOL = 1e-9
+
+#: Logics whose outflows inherit the inflow's element composition unchanged
+#: (at most mixed across inflows). A Transformer changes it; FOMP/LFG/BOM/
+#: Input_Substitution outflows are unknown unless given explicitly.
+_COMPOSITION_PRESERVING = SPLITTERISH_LOGICS | {
+    ProcessLogic.pass_through,
+    ProcessLogic.flowcap,
+    ProcessLogic.output,
+}
+_TRANSFORMERS = (ProcessLogic.transformer, ProcessLogic.transformer_input_specific)
+
+
+def _tc_ratio_range(tc, child, parent, years):
+    """``(min, max, worst_year)`` of TC_child / TC_parent over ``years``.
+
+    Returns ``None`` when either coefficient is missing. A zero parent with a
+    non-zero child is an infinite ratio (the child leaves without its parent).
+    """
+    vals = []
+    for y in years:
+        c = evaluate_tc_at_year(tc, child, y)
+        p = evaluate_tc_at_year(tc, parent, y)
+        if c is None or p is None:
+            return None
+        if p <= 0:
+            vals.append((0.0 if c <= 0 else float("inf"), y))
+        else:
+            vals.append((c / p, y))
+    if not vals:
+        return None
+    lo = min(v for v, _ in vals)
+    hi, worst = max(vals, key=lambda t: t[0])
+    return lo, hi, worst
+
+
+def _tc_years(cfg, tc) -> list[int]:
+    """Years at which a (piecewise-linear) TC ratio can reach its extremes.
+
+    The ratio of two linear pieces is monotone on each piece, so its extremes
+    sit at breakpoints (values are held flat outside them).
+    """
+    years = {cfg.model.start_year}
+    if tc is not None and getattr(tc, "tc_type", "static") == "dynamic":
+        years.update(int(pt.year) for pt in tc.time_series)
+    return sorted(years)
+
+
+def transformer_ratio_issues(cfg) -> list[dict]:
+    """Implied child/parent ratio on every Transformer outflow.
+
+    Every element column of a Transformer can sum to 1 while an outflow still
+    carries more of a child than of its parent: the outflow's ratio is
+    ``φ_in^e · TC_e / TC_p(e)`` (``φ`` = parent-relative composition of the
+    inflow). ``JIE_Wheat_Straw_AD`` P9 pyrolysis gas sits at C/DM 0.99987 —
+    right by luck of its inflow (C/DM 0.45); a feedstock at 0.486 gives 1.08.
+
+    The inflow composition comes from the study itself: explicit flow
+    compositions, carried unchanged through splitter-like processes and
+    transformed through upstream Transformers. With several inflows the
+    mixture's ratio lies between theirs, so the check uses the highest (worst
+    case); with dynamic TCs it checks every breakpoint year. Pairs whose parent
+    is the root element are skipped (material is re-derived from its children).
+    Warns above 0.95 when the Transformer concentrates the child (a pure-carbon
+    stream passing through unchanged is not a defect), errors above 1.0.
+    Outflows whose inflow composition cannot be derived are not checked.
+    """
+    issues: list[dict] = []
+    elements = list(cfg.model.elements)
+    if not elements:
+        return issues
+    root = elements[0]
+    parent_of: dict[str, str] = {}
+    for rule in cfg.element_hierarchy:
+        for child in rule.children:
+            parent_of.setdefault(child, rule.parent)
+    pairs = [
+        (c, p) for c, p in parent_of.items()
+        if p != root and c in elements and p in elements
+    ]
+    if not pairs:
+        return issues
+
+    proc_by_id = {p.id: p for p in cfg.processes}
+    flow_by_id = {f.id: f for f in cfg.flows}
+    inflows: dict[int, list] = {}
+    outflows: dict[int, list] = {}
+    for f in cfg.flows:
+        inflows.setdefault(f.to_process, []).append(f)
+        outflows.setdefault(f.from_process, []).append(f)
+    tcs_by = {}
+    for tc in cfg.transfer_coefficients:
+        tcs_by[(tc.process_id, tc.flow_id, tc.inflow_id or "")] = tc
+
+    # Parent-relative composition per flow and child: a (lo, hi) interval.
+    comp: dict[str, dict[str, tuple]] = {}
+    explicit = set()
+    for fc in cfg.flow_compositions:
+        if fc.flow_id in flow_by_id:
+            comp[fc.flow_id] = {
+                c: (float(fc.values[c]),) * 2 for c, _p in pairs if c in fc.values
+            }
+            explicit.add(fc.flow_id)
+
+    def _inflow_interval(pid, child, only=None):
+        ivs = []
+        for f in inflows.get(pid, []):
+            if only is not None and f.id not in only:
+                continue
+            iv = comp.get(f.id, {}).get(child)
+            if iv is None:
+                return None  # one unknown inflow makes the mixture unknown
+            ivs.append(iv)
+        if not ivs:
+            return None
+        return (min(i[0] for i in ivs), max(i[1] for i in ivs))
+
+    def _row_tc(pid, fid, inflow_id):
+        tc = tcs_by.get((pid, fid, inflow_id))
+        if tc is None and inflow_id:
+            tc = tcs_by.get((pid, fid, ""))  # aggregate fallback
+        return tc
+
+    def _rows(proc):
+        if proc.logic == ProcessLogic.transformer_input_specific:
+            return [f.id for f in inflows.get(proc.id, [])]
+        return [""]
+
+    def _transformed(proc, fid, child, parent):
+        """Per inflow row: ``(implied_hi, phi_in_hi, worst_year, row, implied_lo,
+        phi_in_lo, ratio_hi)`` for one outflow."""
+        out = []
+        for row in _rows(proc):
+            tc = _row_tc(proc.id, fid, row)
+            if tc is None:
+                return None
+            rr = _tc_ratio_range(tc, child, parent, _tc_years(cfg, tc))
+            src = _inflow_interval(proc.id, child, {row} if row else None)
+            if rr is None or src is None:
+                return None
+            hi = src[1] * rr[1] if src[1] > 0 else 0.0
+            lo = src[0] * rr[0] if src[0] > 0 else 0.0
+            out.append((hi, src[1], rr[2], row, lo, src[0], rr[1]))
+        return out
+
+    # Propagate downstream. Each sweep resolves at least one more hop of an
+    # acyclic chain; a loop simply stays unknown.
+    for _ in range(len(cfg.processes) + 1):
+        changed = False
+        for pid, outs in outflows.items():
+            proc = proc_by_id.get(pid)
+            if proc is None:
+                continue
+            for f in outs:
+                if f.id in explicit:
+                    continue
+                new: dict[str, tuple] = {}
+                for child, parent in pairs:
+                    iv = None
+                    if proc.logic in _COMPOSITION_PRESERVING:
+                        iv = _inflow_interval(pid, child)
+                    elif proc.logic in _TRANSFORMERS:
+                        parts = _transformed(proc, f.id, child, parent)
+                        if parts and all(p[0] != float("inf") for p in parts):
+                            iv = (min(p[4] for p in parts), max(p[0] for p in parts))
+                    if iv is not None:
+                        new[child] = iv
+                if new and comp.get(f.id) != new:
+                    comp[f.id] = new
+                    changed = True
+        if not changed:
+            break
+
+    # Check every Transformer outflow.
+    for proc in cfg.processes:
+        if proc.logic not in _TRANSFORMERS:
+            continue
+        for f in outflows.get(proc.id, []):
+            for child, parent in pairs:
+                parts = _transformed(proc, f.id, child, parent)
+                if not parts:
+                    continue
+                implied, phi_in, year, row, _lo, phi_lo, r_hi = max(
+                    parts, key=lambda p: p[0]
+                )
+                # With several inflows the mixture's ratio lies between theirs;
+                # `definite` is the outflow ratio at the LEAST child-rich
+                # inflow, i.e. what is exceeded whatever the mix.
+                definite = phi_lo * r_hi if phi_lo > 0 else 0.0
+                tc = _row_tc(proc.id, f.id, row)
+                dynamic = getattr(tc, "tc_type", "static") == "dynamic"
+                where = f" (inflow {row})" if row else ""
+                when = f" in {year}" if dynamic else ""
+                shown = "∞" if implied == float("inf") else f"{implied:.5f}"
+                mixed = phi_lo < phi_in - _RATIO_TOL
+                phi_s = f"{phi_lo:.4f}–{phi_in:.4f}" if mixed else f"{phi_in:.4f}"
+                base = (
+                    f"P{proc.id} {proc.name}: outflow {f.id}{where} carries "
+                    f"{child}/{parent} {'up to ' if mixed else '= '}{shown}{when} "
+                    f"(inflow {child}/{parent} {phi_s} × TC_{child}/TC_{parent})"
+                )
+                if definite > RATIO_ERROR + _RATIO_TOL:
+                    issues.append({"level": "error", "message": (
+                        f"{base} — more {child} than {parent}, which is physically "
+                        f"impossible. Every TC column still sums to 1, so the mass "
+                        f"balance does not catch it: fix the {parent} allocation "
+                        f"across this process's outflows."
+                    )})
+                elif implied > RATIO_ERROR + _RATIO_TOL:
+                    issues.append({"level": "warn", "message": (
+                        f"{base} — above 1.0 (more {child} than {parent}) unless "
+                        f"the inflows mix towards the {child}-poorer end. The mix "
+                        f"depends on the flow magnitudes, so check the solved "
+                        f"flow; better, fix the {parent} allocation across this "
+                        f"process's outflows."
+                    )})
+                elif implied > RATIO_WARN and implied > phi_in + _RATIO_TOL:
+                    issues.append({"level": "warn", "message": (
+                        f"{base} — the outflow is almost pure {child}. It stays "
+                        f"within the bound only because of this inflow's "
+                        f"composition; a slightly {child}-richer feedstock would "
+                        f"push it above 1.0. Check the {parent} allocation across "
+                        f"the outflows."
+                    )})
+    return issues
+
+
+# ── Monte Carlo rows (shared rules: mc_validation) ───────────────────────────
+
+_FOMP_FIELDS = {
+    "Inflow_fraction_f (Labile pool)": "f_labile",
+    "decay_k1 (Labile pool)": "k_labile",
+    "decay_k2 (Recalcitrant pool)": "k_recalcitrant",
+}
+_DSM_FIELDS = {
+    "DSM_Lifetime_Mean": "lifetime_mean",
+    "DSM_Lifetime_StdDev": "lifetime_std",
+    "DSM_Lifetime_Shape": "lifetime_shape",
+    "DSM_Lifetime_Scale": "lifetime_scale",
+    "DSM_Inflow_Split": "inflow_split",
+}
+_DSM_NAME = re.compile(r"^P(\d+)_(DSM_\w+?)_Cat_(\d+)$")
+
+
+def _mc_baseline(cfg, name: str):
+    """``(resolvable, value)`` — the config's deterministic value of an MC parameter.
+
+    ``resolvable`` is False when this side cannot tell (flows, DSM output
+    splits, unknown names): the rules that need a baseline are then skipped
+    rather than guessed. ``value`` is None for a dynamic TC or an empty field.
+    Mirrors ``engine.mc_simulation._engine_baseline`` on the config side.
+    """
+    kind = mc_validation.classify_parameter(name)
+    procs = {p.id: p for p in cfg.processes}
+    if kind == "tc":
+        parsed = tc_names.parse(name)
+        if parsed is None or not (1 <= parsed.element_index <= len(cfg.model.elements)):
+            return False, None
+        elem = cfg.model.elements[parsed.element_index - 1]
+        flows = {f.id: f for f in cfg.flows}
+        for tc in cfg.transfer_coefficients:
+            fl = flows.get(tc.flow_id)
+            if tc.process_id != parsed.from_process or fl is None:
+                continue
+            if fl.to_process != parsed.to_process:
+                continue
+            inflow = flows.get(tc.inflow_id) if tc.inflow_id else None
+            via = inflow.from_process if inflow is not None else None
+            if via != parsed.via:
+                continue
+            if getattr(tc, "tc_type", "static") == "dynamic":
+                return True, None
+            return True, tc.values.get(elem)
+        return False, None
+    if kind == "dsm":
+        m = _DSM_NAME.match(name)
+        if not m or m.group(2) not in _DSM_FIELDS:
+            return False, None
+        proc = procs.get(int(m.group(1)))
+        cat = int(m.group(3)) - 1
+        if proc is None or not proc.dsm or not (0 <= cat < len(proc.dsm.categories)):
+            return True, None
+        return True, getattr(proc.dsm.categories[cat], _DSM_FIELDS[m.group(2)])
+    if kind == "fomp":
+        try:
+            pid = int(name[1:].split("_")[0])
+        except ValueError:
+            return False, None
+        field = _FOMP_FIELDS.get(name.split("_", 1)[1])
+        if field is None:
+            return False, None
+        proc = procs.get(pid)
+        if proc is None or not proc.fomp:
+            return True, None
+        return True, getattr(proc.fomp, field)
+    return False, None
+
+
+def mc_parameter_issues(cfg) -> list[dict]:
+    """The MC row rules of ``mc_validation``, applied to the config.
+
+    The same rules the engine enforces at load time — reversed ranges, bad
+    triangular/normal/lognormal parameters, unknown distributions, sampled
+    recalcitrant fractions, 'multiply' without a baseline, a ``set`` band that
+    excludes the model's own value, partial TC-group coverage — so the user
+    sees them here instead of as a failed run. Disabled rows are skipped: the
+    engine ignores them.
+    """
+    rows: dict[str, dict] = {}
+    found: list = []
+    seen: dict[str, int] = {}
+    for mp in cfg.mc_parameters:
+        pid = (mp.parameter_id or "").strip()
+        if not pid or not mp.enabled:
+            continue
+        defn = {
+            "distribution": mp.distribution,
+            "mean": mp.mean, "std": mp.std, "min": mp.min, "max": mp.max,
+            "mode": mp.mode, "operation": mp.operation,
+            "start_year": mp.start_year, "end_year": mp.end_year,
+            "flow_group": mp.flow_group,
+        }
+        defn = {k: v for k, v in defn.items() if v not in (None, "")}
+        n = seen.get(pid, 0)
+        seen[pid] = n + 1
+        key = pid if n == 0 else f"{pid}::{n}"
+        defn["tc_id" if pid.startswith("TC_") else "flow_id"] = pid
+        rows[key] = defn
+
+        found.extend(mc_validation.row_issues(key, defn))
+        resolvable, baseline = _mc_baseline(cfg, pid)
+        if resolvable:
+            iss = mc_validation.multiply_baseline_issue(
+                key, defn, baseline is not None and baseline != 0
+            )
+            if iss is not None:
+                found.append(iss)
+        iss = mc_validation.baseline_band_issue(key, defn, baseline)
+        if iss is not None:
+            found.append(iss)
+
+    found.extend(mc_validation.flow_group_issues(rows))
+    outflows: dict[int, list] = {}
+    for f in cfg.flows:
+        outflows.setdefault(f.from_process, []).append((f.id, f.to_process))
+    found.extend(mc_validation.tc_coverage_issues(
+        [(k, d) for k, d in rows.items() if k.startswith("TC_")],
+        outflows,
+        skip_processes={
+            p.id for p in cfg.processes
+            if p.logic in (ProcessLogic.dsm, ProcessLogic.dsm_component)
+        },
+        process_names={p.id: p.name for p in cfg.processes},
+    ))
+    return [{"level": i.level, "message": i.message} for i in found]
