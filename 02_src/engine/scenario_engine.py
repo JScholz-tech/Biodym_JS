@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Tuple
 from . import solver
 import data_loader
 import system_setup
+from utils import BOUNDARY_PROCESS_LOGICS
 
 
 def run_scenario_analysis(
@@ -598,7 +599,11 @@ def _run_single_scenario(
         )
 
         print(f"✅ Scenario '{scenario_name}' calculation completed successfully!")
-        check_mass_balance(mfa_results_scenario, label=scenario_name)
+        check_mass_balance(
+            mfa_results_scenario,
+            label=scenario_name,
+            process_logic_map=process_logic_map,
+        )
         return mfa_results_scenario
 
     except Exception as e:
@@ -719,12 +724,19 @@ def export_scenario_results(
         print(f"❌ ERROR: Scenario export failed: {e}")
 
 
-def check_mass_balance(mfa_system_results, label: str = "System") -> pd.DataFrame:
+def check_mass_balance(
+    mfa_system_results, label: str = "System", process_logic_map=None
+) -> pd.DataFrame:
     """Checks mass balance for a solved MFA system and returns error summary.
 
     Computes (inflows - outflows - dS) for each process and element over all
     years, excluding system boundary processes. Returns a DataFrame with the
     maximum absolute error per element.
+
+    Boundary processes are those whose logic is in
+    ``utils.BOUNDARY_PROCESS_LOGICS`` (Input, Output, Input_Substitution --
+    the same rule the MC, KPI and export code use), plus any process that
+    looks like a pure source or sink.
 
     Parameters
     ----------
@@ -732,6 +744,10 @@ def check_mass_balance(mfa_system_results, label: str = "System") -> pd.DataFram
         The solved MFA system object.
     label : str, optional
         Label for this check (e.g. scenario name). Defaults to "System".
+    process_logic_map : dict, optional
+        ``{process_id: logic}``. Defaults to the map stored on the system at
+        setup (``mfa_system._process_logic_map``); without either, only the
+        source/sink heuristic applies.
 
     Returns
     -------
@@ -778,10 +794,17 @@ def check_mass_balance(mfa_system_results, label: str = "System") -> pd.DataFram
     balance_matrix = total_inflows - total_outflows - total_ds
 
     # Identify boundary processes (and ID gaps, which have no data) to exclude
+    if process_logic_map is None:
+        process_logic_map = getattr(mfa_system_results, "_process_logic_map", None)
+    boundary_by_logic = {
+        pid
+        for pid, logic in (process_logic_map or {}).items()
+        if logic in BOUNDARY_PROCESS_LOGICS
+    }
     boundary_mask = np.zeros(id_capacity, dtype=bool)
     existing_ids = {p.ID for p in mfa_system_results.ProcessList}
     for p_idx in range(id_capacity):
-        if p_idx not in existing_ids:
+        if p_idx not in existing_ids or p_idx in boundary_by_logic:
             boundary_mask[p_idx] = True
             continue
         avg_in = np.mean(total_inflows[:, p_idx, :])
