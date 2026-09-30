@@ -233,13 +233,86 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
     display(VBox([controls, fig_widget]))
 
 
-def plot_interactive_tornado(mc_results_df):
-    """Creates an interactive tornado plot for sensitivity analysis.
+_SENSITIVITY_AXIS_LABELS = {
+    "prcc": "PRCC (partial rank correlation)",
+    "spearman": "Spearman rank correlation ρ",
+    "pearson": "Pearson correlation r",
+}
 
-    This function visualizes the sensitivity of an output variable to various
-    input parameters using a tornado plot. It calculates the absolute correlation
-    between each input parameter and the selected output variable, displaying
-    them in descending order of influence.
+
+def _check_sensitivity_method(method):
+    method = str(method).lower()
+    if method not in _SENSITIVITY_AXIS_LABELS:
+        raise ValueError(
+            f"method must be one of {list(_SENSITIVITY_AXIS_LABELS)}, got {method!r}"
+        )
+    return method
+
+
+def _sensitivity_table(mc_results_df, output_var, method):
+    """One output's coefficients from analysis.sensitivity (quiet)."""
+    from analysis.sensitivity import compute_sensitivity
+
+    return compute_sensitivity(
+        mc_results_df, outputs=[output_var], method=(method,), verbose=False
+    )
+
+
+def _tornado_figure(table, output_var, method, fig=None):
+    """Signed coefficient bars, largest |coefficient| on top.
+
+    ``fig`` may be a ``go.FigureWidget`` to update in place; a new
+    ``go.Figure`` is returned otherwise.
+    """
+    data = table.dropna(subset=[method])
+    data = data.reindex(data[method].abs().sort_values(ascending=True).index)
+    labels = [
+        f"{p} (+{len(a.split(', '))})" if a else p
+        for p, a in zip(data["parameter"], data["aliases"].fillna(""))
+    ]
+    colors = [
+        BIOYM_COLORS["primary"] if v >= 0 else BIOYM_COLORS["secondary"]
+        for v in data[method]
+    ]
+    fig = fig if fig is not None else go.Figure()
+    fig.data = []
+    fig.add_trace(
+        go.Bar(
+            y=labels,
+            x=data[method].to_numpy(),
+            orientation="h",
+            marker_color=colors,
+            opacity=0.8,
+            customdata=data[[f"{method}_p", "n"]].to_numpy(),
+            hovertemplate=(
+                "%{y}<br>coefficient = %{x:.3f}<br>"
+                "p = %{customdata[0]:.2g}<br>n = %{customdata[1]}<extra></extra>"
+            ),
+        )
+    )
+    layout_config = get_publication_layout(
+        size="large",
+        show_grid=True,
+        custom_title=f"Sensitivity ({method.upper()}): {output_var}",
+        x_title=_SENSITIVITY_AXIS_LABELS[method],
+        y_title="Input Parameter",
+    )
+    apply_theme(layout_config)
+    layout_config["xaxis"]["range"] = [-1.05, 1.05]
+    layout_config["height"] = 200 + len(data) * 25  # data-driven override
+    layout_config["margin"]["l"] = 150  # Adjust left margin for long labels
+    fig.update_layout(**layout_config)
+    return fig
+
+
+def plot_interactive_tornado(mc_results_df, method="prcc"):
+    """Creates an interactive tornado plot for global sensitivity analysis.
+
+    Ranks the sampled inputs (``*_sample`` columns) by their influence on the
+    selected output, using :func:`analysis.sensitivity.compute_sensitivity`.
+    Bars show the **signed** coefficient (blue positive, pink negative),
+    largest magnitude on top. Flow-group members that share one draw (and
+    other exact rank-aliases) collapse onto one bar, labelled ``(+m)``.
 
     Parameters
     ----------
@@ -247,16 +320,21 @@ def plot_interactive_tornado(mc_results_df):
         DataFrame containing the detailed Monte Carlo simulation results.
         Expected columns include output variables (e.g., 'S_X_ELEMENT') and
         parameter samples (e.g., 'param_name_sample').
+    method : {"prcc", "spearman", "pearson"}
+        Initial coefficient (also selectable in the widget). Default PRCC:
+        monotonic influence of each input with the others held fixed.
+        Spearman is the unconditioned rank cross-check; Pearson (linear) is
+        what earlier versions plotted, kept for comparison.
 
     Notes
     -----
-    The plot is interactive, allowing the user to select the output variable
-    for which to perform the sensitivity analysis. The plot is styled for
-    publication quality, with a clear title and axis labels.
+    PRCC ranks monotonic influence; it does not apportion variance or capture
+    interactions. See :mod:`analysis.sensitivity` for the full limitations.
     """
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
         return
+    method = _check_sensitivity_method(method)
 
     output_vars = sorted(
         [
@@ -275,45 +353,38 @@ def plot_interactive_tornado(mc_results_df):
 
     # --- Create Widgets ---
     output_dropdown = Dropdown(options=output_vars, description="Output Variable:")
+    method_dropdown = Dropdown(
+        options=[("PRCC", "prcc"), ("Spearman", "spearman"), ("Pearson", "pearson")],
+        value=method,
+        description="Method:",
+        layout=Layout(width="220px"),
+    )
     fig_widget = go.FigureWidget()
+    message = Output()
 
     def update_plot(change):
-        """Callback to update the plot when the dropdown value changes."""
+        """Callback to update the plot when a dropdown value changes."""
         output_var = output_dropdown.value
-        with np.errstate(invalid="ignore"):
-            correlations = mc_results_df[param_vars].corrwith(mc_results_df[output_var])
-        correlations = correlations.dropna()
-        sorted_correlations = correlations.abs().sort_values(ascending=True)
-
-        with fig_widget.batch_update():
+        m = method_dropdown.value
+        message.clear_output()
+        try:
+            table = _sensitivity_table(mc_results_df, output_var, m)
+        except ValueError as e:
             fig_widget.data = []
-            fig_widget.add_trace(
-                go.Bar(
-                    y=sorted_correlations.index,
-                    x=sorted_correlations.values,
-                    orientation="h",
-                    marker_color=BIOYM_COLORS["primary"],
-                    opacity=0.8,
-                )
-            )
-
-            # Apply publication layout
-            layout_config = get_publication_layout(
-                size="large",
-                show_grid=True,
-                custom_title=f"Sensitivity Analysis: {output_var}",
-                x_title="Absolute Correlation",
-                y_title="Input Parameter",
-            )
-            apply_theme(layout_config)
-            layout_config["xaxis"].pop("range", None)
-            layout_config["xaxis"]["tickformat"] = ","
-            layout_config["height"] = 200 + len(param_vars) * 25  # data-driven override
-            layout_config["margin"]["l"] = 150  # Adjust left margin for long labels
-            fig_widget.update_layout(**layout_config)
+            with message:
+                print(f"Sensitivity not available: {e}")
+            return
+        if table.empty:
+            fig_widget.data = []
+            with message:
+                print(f"{output_var} does not vary across the runs — nothing to rank.")
+            return
+        with fig_widget.batch_update():
+            _tornado_figure(table, output_var, m, fig=fig_widget)
 
     # --- Link Widgets and Display ---
     output_dropdown.observe(update_plot, names="value")
+    method_dropdown.observe(update_plot, names="value")
 
     export_btn = Button(
         description="Export PNG/SVG",
@@ -324,7 +395,9 @@ def plot_interactive_tornado(mc_results_df):
 
     def _do_export(b):
         try:
-            name = f"mc_tornado_{output_dropdown.value}".replace(" ", "_")
+            name = (
+                f"mc_tornado_{method_dropdown.value}_{output_dropdown.value}"
+            ).replace(" ", "_")
             paths = export_figure(
                 fig_widget,
                 name,
@@ -340,8 +413,94 @@ def plot_interactive_tornado(mc_results_df):
 
     update_plot(None)  # Initial plot
 
-    controls = HBox([output_dropdown, export_btn])
-    display(VBox([controls, fig_widget]))
+    controls = HBox([output_dropdown, method_dropdown, export_btn])
+    display(VBox([controls, message, fig_widget]))
+
+
+def plot_sensitivity_heatmap(
+    mc_results_df, outputs=None, method="prcc", parameters=None, show=False
+):
+    """Heatmap of a sensitivity coefficient: parameters (rows) × outputs (columns).
+
+    Parameters
+    ----------
+    mc_results_df : pd.DataFrame
+        Either detailed MC results (the table is computed here via
+        :func:`analysis.sensitivity.compute_sensitivity`) or an already
+        computed sensitivity table (has ``output`` and ``parameter`` columns).
+    outputs : list or dict, optional
+        Passed to ``compute_sensitivity`` (default: final-year ``S_*`` stocks).
+    method : {"prcc", "spearman", "pearson"}
+        Coefficient to show (must be a column when a table is passed).
+    parameters : list, optional
+        Passed to ``compute_sensitivity``.
+    show : bool
+        Call ``fig.show()`` before returning.
+
+    Returns
+    -------
+    plotly.graph_objects.Figure or None
+        ``None`` when there is nothing to plot.
+    """
+    from analysis.sensitivity import compute_sensitivity, sensitivity_matrix
+
+    method = _check_sensitivity_method(method)
+    if mc_results_df is None or len(mc_results_df) == 0:
+        print("No Monte Carlo results to plot.")
+        return None
+    if {"output", "parameter"}.issubset(mc_results_df.columns):
+        table = mc_results_df
+        if method not in table.columns:
+            raise ValueError(f"The sensitivity table carries no {method!r} column.")
+    else:
+        table = compute_sensitivity(
+            mc_results_df,
+            outputs=outputs,
+            method=(method,),
+            parameters=parameters,
+            verbose=False,
+        )
+    if table.empty:
+        print("No varying output — nothing to plot.")
+        return None
+
+    matrix = sensitivity_matrix(table, method)
+    # Most influential parameter (max |coefficient| over outputs) on top.
+    matrix = matrix.loc[matrix.abs().max(axis=1).sort_values(ascending=True).index]
+    z = matrix.to_numpy(dtype=float)
+    text = [[f"{v:.2f}" if np.isfinite(v) else "" for v in row] for row in z]
+
+    fig = go.Figure(
+        go.Heatmap(
+            z=z,
+            x=[str(c) for c in matrix.columns],
+            y=[str(i) for i in matrix.index],
+            zmin=-1,
+            zmax=1,
+            colorscale="RdBu",
+            reversescale=True,
+            text=text,
+            texttemplate="%{text}",
+            colorbar=dict(title=method.upper()),
+            hovertemplate="%{y} → %{x}<br>%{z:.3f}<extra></extra>",
+        )
+    )
+    layout_config = get_publication_layout(
+        size="large",
+        show_grid=False,
+        custom_title=f"Sensitivity matrix — {_SENSITIVITY_AXIS_LABELS[method]}",
+        x_title="Output",
+        y_title="Input Parameter",
+    )
+    apply_theme(layout_config)
+    layout_config["xaxis"].pop("range", None)
+    layout_config["yaxis"].pop("range", None)
+    layout_config["height"] = 250 + len(matrix.index) * 28
+    layout_config["margin"]["l"] = 180
+    fig.update_layout(**layout_config)
+    if show:
+        fig.show()
+    return fig
 
 
 def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):

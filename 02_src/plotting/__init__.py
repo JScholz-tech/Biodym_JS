@@ -47,6 +47,7 @@ from .validation import (
 from .monte_carlo import (
     plot_interactive_mc_histogram,
     plot_interactive_tornado,
+    plot_sensitivity_heatmap,
     plot_interactive_mc_paths,
     plot_interactive_mc_stock_comparison,
     plot_interactive_mc_multiple_histograms,
@@ -119,6 +120,7 @@ __all__ = [
     "plot_dynamic_process_balance",
     "plot_interactive_mc_histogram",
     "plot_interactive_tornado",
+    "plot_sensitivity_heatmap",
     "plot_interactive_mc_paths",
     "plot_interactive_mc_stock_comparison",
     "plot_interactive_mc_multiple_histograms",
