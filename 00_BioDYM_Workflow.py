@@ -339,6 +339,7 @@ fomp_params = _params["fomp"]
 lfg_params = _params["lfg"]
 flow_cap_params = _params["flow_cap"]
 bom_params = _params["bom"]
+substitution_params = _params["substitution"]
 data_loader.register_flow_cap_parameters(mfa_system_configured, flow_cap_params)
 
 # Filter fomp_params and lfg_params against process_logic_map so the Excel
@@ -370,6 +371,7 @@ mfa_results_baseline, dsm_details_baseline, solver_info_baseline = solver.run_mf
     lfg_params=lfg_params,
     bom_params=bom_params,
     flow_cap_params=flow_cap_params,
+    substitution_params=substitution_params,
 )
 fomp_details_baseline = solver_info_baseline.get("fomp_details", {})
 print(format_success("Baseline calculation completed successfully!"))
@@ -388,20 +390,27 @@ display_system_summary(
 # ## 2.3 Mass Balance Verification
 
 print(format_header("MASS BALANCE VERIFICATION (BASELINE)", level=2))
+# Input_Substitution processes are boundary-like (their virgin share has no
+# inflow by design) and are excluded like the system boundary, marked "*".
 plotting.plot_total_mass_balance_error(
     mfa_results_baseline,
     dsm_params=dsm_params,
     fomp_params=fomp_params,
+    lfg_params=lfg_params,
+    substitution_params=substitution_params,
 )
 plotting.plot_optimized_mass_balance_error(
     mfa_results_baseline,
     dsm_params=dsm_params,
     fomp_params=fomp_params,
+    lfg_params=lfg_params,
+    substitution_params=substitution_params,
 )
 plotting.plot_dynamic_process_balance(
     mfa_results_baseline,
     dsm_params=dsm_params,
     fomp_params=fomp_params,
+    lfg_params=lfg_params,
 )
 
 # ## 2.4 System Flow Diagram (Graphviz)
@@ -577,6 +586,18 @@ if bom_params:
 else:
     print(f"   {Icons.INFO} No BOM Assembler processes found - skipping BOM analysis")
 
+# ### 3.2.5 Input_Substitution Analysis
+#
+# For all Input_Substitution processes (skipped automatically when none are configured):
+# - Demand target, raw supply, and the consumed (secondary) / residual (virgin) /
+#   surplus split per process and element over time
+# - Substitution rate (consumed / target, %) of every process in one year
+if substitution_params:
+    plotting.plot_input_substitution_dynamics(mfa_results_baseline, substitution_params)
+    plotting.plot_input_substitution_rate(mfa_results_baseline, substitution_params)
+else:
+    print(f"   {Icons.INFO} No Input_Substitution processes found - skipping substitution analysis")
+
 
 # # 4. Scenario & Uncertainty Manager
 
@@ -601,6 +622,7 @@ all_scenario_results, scenario_definitions = scenario_engine.run_scenario_analys
     lfg_params=lfg_params,
     bom_params=bom_params,
     flow_cap_params=flow_cap_params,
+    substitution_params=substitution_params,
     scenario_definitions=_scenario_defs_preloaded,
 )
 
@@ -610,12 +632,18 @@ scenario_engine.check_mass_balance(mfa_results_baseline, label="Baseline")
 for sc_name, sc_result in all_scenario_results.items():
     scenario_engine.check_mass_balance(sc_result, label=sc_name)
 
-# Generate visualizations if scenarios were run
+# Scenario comparison plots — the same three the Dashboard's Scenarios tab shows:
+# key-metric comparison, flow dynamics and stock dynamics, baseline vs. scenarios.
 if all_scenario_results:
-    scenario_engine.generate_scenario_comparison_visualizations(
-        baseline_results=mfa_results_baseline,
-        all_scenario_results=all_scenario_results,
-        scenario_definitions=scenario_definitions,
+    print(format_header("SCENARIO COMPARISON", level=2))
+    plotting.plot_multi_scenario_comparison(
+        mfa_results_baseline, all_scenario_results, scenario_definitions
+    )
+    plotting.plot_scenario_flow_dynamics(
+        mfa_results_baseline, all_scenario_results, scenario_definitions
+    )
+    plotting.plot_scenario_stock_dynamics(
+        mfa_results_baseline, all_scenario_results, scenario_definitions
     )
 
     # Mass balance error plots for each scenario
@@ -626,6 +654,7 @@ if all_scenario_results:
             sc_result,
             enable_export=True,
             export_filename=f"mass_balance_scenario_{sc_name}",
+            substitution_params=substitution_params,
         )
 
     # Export scenario results
@@ -656,6 +685,7 @@ paired_mc_results = scenario_engine.run_paired_mc_analysis(
     lfg_params=lfg_params,
     bom_params=bom_params,
     flow_cap_params=flow_cap_params,
+    substitution_params=substitution_params,
     scenario_definitions=_scenario_defs_preloaded,
 )
 
@@ -775,6 +805,7 @@ if mc_enabled:
             lfg_params=lfg_params,
             bom_params=bom_params,
             flow_cap_params=flow_cap_params,
+            substitution_params=substitution_params,
         )
 
         if mc_results is not None and not mc_results.empty:
@@ -837,6 +868,13 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
             display(
                 mc_dashboard.style_mass_balance_per_element(mb_report["per_element"])
             )
+
+# ## 4.3 Sensitivity Analysis
+#
+# *Placeholder — WP-E phase 2.* The PRCC sensitivity table and PRCC tornado
+# (`02_src/analysis/sensitivity.py`) land here and in the Dashboard's
+# 🌪️ Sensitivity tab together. Until then, the Pearson tornado in §4.2.3 is the
+# sensitivity view.
 
 # # 5. Data Export
 
