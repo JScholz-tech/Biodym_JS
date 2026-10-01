@@ -8,6 +8,7 @@ loader or the pre-flight check — i.e. before a single iteration is solved.
 from __future__ import annotations
 
 import os
+import re
 from types import SimpleNamespace
 
 import numpy as np
@@ -390,9 +391,12 @@ def test_fomp_baseline_outside_band_warns(capsys):
 # ── Tutorials stay clean ─────────────────────────────────────────────────────
 
 
+# Tutorials only (the golden-suite glob T##_*): private study folders that
+# happen to sit in a checkout are not shipped and may legitimately be invalid.
 @pytest.mark.parametrize("study", sorted(
     d for d in os.listdir(CASE_STUDIES)
-    if os.path.isfile(os.path.join(CASE_STUDIES, d, "config.yaml"))
+    if re.match(r"T\d\d_", d)
+    and os.path.isfile(os.path.join(CASE_STUDIES, d, "config.yaml"))
 ))
 def test_tutorials_pass_mc_validation(study, capsys):
     parts = build_case_study_yaml(os.path.join(CASE_STUDIES, study, "config.yaml"))
