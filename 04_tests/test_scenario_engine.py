@@ -195,3 +195,14 @@ def test_check_mass_balance_excludes_input_substitution_by_default():
     mfa_system, _ = _solved_t17()
     df = check_mass_balance(mfa_system, label="T17")
     assert (df["Status"] == "PASS").all(), df.to_string()
+
+
+def test_check_mass_balance_all_boundary_system_passes():
+    """T11 is Input -> Output only: once both logics count as boundary there is
+    no internal process left. That is a pass, not a reduction over an empty
+    array (the workflow crashed on it)."""
+    yaml_path = os.path.join(CASE_STUDIES_DIR, "T11_Monte_Carlo", "config.yaml")
+    mfa_system, _, _ = run_case_study_yaml(yaml_path)
+    df = check_mass_balance(mfa_system, label="T11")
+    assert (df["Status"] == "PASS").all(), df.to_string()
+    assert (df["Max_Abs_Error_Mg"] == 0.0).all()

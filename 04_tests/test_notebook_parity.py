@@ -47,7 +47,14 @@ CORE_FUNCTIONS = {
     "compute_mc_summary_stats": "MC summary statistics table",
     "compute_mc_mass_balance_report": "mass balance across MC iterations",
     "compute_paired_scenario_stats": "paired scenario effects",
-    "plot_interactive_tornado": "sensitivity view (switches to PRCC in WP-E phase 2)",
+    # ── Sensitivity (§4.3 / Dashboard MC 🌪️ Sensitivity tab) ─────────────
+    "plot_interactive_tornado": "PRCC tornado",
+    "compute_sensitivity": "PRCC + Spearman table (which inputs drive the spread)",
+    "style_sensitivity_table": "same table styling incl. p > 0.05 flag",
+    "plot_sensitivity_heatmap": "parameters × outputs PRCC heatmap",
+    "pairwise_differences": "pathway comparison: per-run differences",
+    "ranking_probability": "pathway comparison: probability the ranking holds",
+    "export_sensitivity_excel": "sensitivity workbook (mc/sensitivity.xlsx)",
     # ── Results plots that used to be Dashboard-only ─────────────────────
     "plot_input_substitution_dynamics": "Input_Substitution split over time",
     "plot_input_substitution_rate": "Input_Substitution rate per process",

@@ -532,3 +532,40 @@ def style_paired_scenario_stats(paired_stats_df):
             "iterations in which the effect kept its direction."
         )
     )
+
+
+def style_sensitivity_table(sens_df, p_threshold=0.05):
+    """Style an ``analysis.sensitivity.compute_sensitivity`` table for display.
+
+    Coefficients get a diverging background, p-values above ``p_threshold``
+    are greyed out, and a ``flag`` column marks rows whose PRCC (or first
+    method) is not significant — a monotonic influence that the run size
+    cannot distinguish from zero.
+    """
+    df = sens_df.copy()
+    methods = [m for m in ("prcc", "spearman", "pearson") if m in df.columns]
+    head = methods[0] if methods else None
+    if head:
+        df["flag"] = [
+            f"p > {p_threshold:g}" if pd.notna(p) and p > p_threshold else ""
+            for p in df[f"{head}_p"]
+        ]
+    fmt = {m: "{:+.3f}" for m in methods}
+    fmt.update({f"{m}_p": "{:.3g}" for m in methods})
+    styler = df.style.format(fmt, na_rep="–").hide(axis="index")
+    if methods:
+        styler = styler.background_gradient(
+            cmap="RdBu", vmin=-1, vmax=1, subset=methods
+        )
+        for m in methods:
+            styler = styler.map(
+                lambda v: "color:#999" if pd.notna(v) and v > p_threshold else "",
+                subset=[f"{m}_p"],
+            )
+        styler = styler.map(
+            lambda v: "color:#b00;font-weight:bold" if v else "", subset=["flag"]
+        )
+    return styler.set_caption(
+        "Global sensitivity — "
+        + ", ".join(m.upper() if m == "prcc" else m.capitalize() for m in methods)
+    )

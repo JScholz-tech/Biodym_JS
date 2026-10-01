@@ -775,7 +775,7 @@ if mc_enabled:
 # Runs the simulation, exports results to `01_data/02_output/mc/mc_results.xlsx`,
 # and shows four interactive views:
 # - **Multiple histograms** — distributions for several stocks
-# - **Tornado** — parameter sensitivity ranking
+# - **Box plot** — stock distributions side by side
 # - **Simulation paths** — all MC trajectories
 # - **Stock comparison** — several stock distributions in one plot
 
@@ -788,7 +788,6 @@ if mc_enabled:
         from plotting.monte_carlo import (
             plot_interactive_mc_multiple_histograms,
             plot_interactive_mc_boxplot,
-            plot_interactive_tornado,
             plot_interactive_mc_paths,
             plot_interactive_mc_stock_comparison,
             plot_interactive_mc_flow_intervals,
@@ -820,7 +819,6 @@ if mc_enabled:
 
             plot_interactive_mc_multiple_histograms(mc_results, mfa_results_baseline)
             plot_interactive_mc_boxplot(mc_results, mfa_results_baseline)
-            plot_interactive_tornado(mc_results)
             plot_interactive_mc_paths(mc_results, mfa_results_baseline)
             plot_interactive_mc_stock_comparison(mc_results, mfa_results_baseline)
             # Flow bands — only when the study set mc_record_flows; every plot
@@ -871,10 +869,93 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 
 # ## 4.3 Sensitivity Analysis
 #
-# *Placeholder — WP-E phase 2.* The PRCC sensitivity table and PRCC tornado
-# (`02_src/analysis/sensitivity.py`) land here and in the Dashboard's
-# 🌪️ Sensitivity tab together. Until then, the Pearson tornado in §4.2.3 is the
-# sensitivity view.
+# **Uncertainty** (§4.2) answers *how uncertain* an output is. **Sensitivity**
+# answers *which sampled inputs drive* that spread. The headline measure is the
+# **PRCC** (partial rank correlation coefficient): the monotonic influence of one
+# input with all other inputs held fixed, with Spearman ρ as a cross-check. PRCC
+# is *not* a share of variance — no apportioning, no interactions.
+#
+# Inputs whose ranks are perfectly correlated (flow-group members sharing one
+# draw, two-member TC groups) are collapsed into one row; the others are listed
+# in `aliases`. PRCC needs more runs than inputs (n ≥ k + 2). Rows flagged
+# `p > 0.05` cannot be told apart from zero at this run size.
+#
+# Runs on the MC results of §4.2.3 (for a paired scenario run: its baseline);
+# skipped when MC is disabled. Writes `01_data/02_output/mc/sensitivity.xlsx`.
+
+# ─── Sensitivity configuration ───────────────────────────────────────────────
+# Outputs to analyse. None = every final-year stock (S_*), plus the recorded
+# flow columns (Q_*) when SENS_INCLUDE_FLOWS is True. Or a list / {label: column}.
+SENS_OUTPUTS = None
+SENS_INCLUDE_FLOWS = True
+SENS_P_THRESHOLD = 0.05
+
+# Pathway comparison: two or more outputs of the SAME run, e.g.
+# {"Cascading": "S_3_TC", "Incineration": "S_5_TC"}. None = skip.
+PATHWAY_OUTPUTS = None
+# ─────────────────────────────────────────────────────────────────────────────
+
+sensitivity_table = pathway_summary = pathway_ranking = None
+
+if mc_results is not None and not mc_results.empty:
+    from analysis.sensitivity import (
+        compute_sensitivity,
+        default_output_columns,
+        export_sensitivity_excel,
+        pairwise_differences,
+        ranking_probability,
+    )
+    from plotting.monte_carlo import plot_interactive_tornado, plot_sensitivity_heatmap
+
+    print(format_header("SENSITIVITY ANALYSIS (PRCC)", level=2))
+    _sens_outputs = SENS_OUTPUTS
+    if _sens_outputs is None:
+        _sens_outputs = default_output_columns(mc_results)
+        if SENS_INCLUDE_FLOWS:
+            _sens_outputs += [
+                c for c in mc_results.columns
+                if str(c).startswith("Q_") and not str(c).endswith("_timeseries")
+                and pd.api.types.is_numeric_dtype(mc_results[c])
+            ]
+    try:
+        sensitivity_table = compute_sensitivity(mc_results, outputs=_sens_outputs)
+        display(mc_dashboard.style_sensitivity_table(sensitivity_table, SENS_P_THRESHOLD))
+        _heatmap = plot_sensitivity_heatmap(sensitivity_table, method="prcc")
+        if _heatmap is not None:
+            _heatmap.show()
+        plot_interactive_tornado(mc_results, method="prcc")
+    except ValueError as e:
+        # e.g. fewer runs than inputs + 2 — PRCC is undefined, not an error
+        print(f"{Icons.WARNING} Sensitivity not computed: {e}")
+
+    if PATHWAY_OUTPUTS:
+        print(format_header("PATHWAY COMPARISON", level=2))
+        try:
+            _, pathway_summary = pairwise_differences(mc_results, PATHWAY_OUTPUTS)
+            display(pathway_summary.style.format(
+                {c: "{:,.3g}" for c in ("mean", "median", "p2_5", "p97_5")}
+                | {"p_positive": "{:.1%}"}
+            ).hide(axis="index").set_caption("Per-run differences a − b"))
+            pathway_ranking = ranking_probability(mc_results, PATHWAY_OUTPUTS)
+            print(
+                f"Ranking by median: {' > '.join(pathway_ranking['ranking'])} — holds in "
+                f"{pathway_ranking['probability']:.1%} of {pathway_ranking['n']} runs"
+            )
+            display(pathway_ranking["adjacent"].style.format({"p_a_beats_b": "{:.1%}"})
+                    .hide(axis="index").set_caption("Adjacent pairs: P(a > b)"))
+        except ValueError as e:
+            print(f"{Icons.WARNING} Pathway comparison not computed: {e}")
+
+    if sensitivity_table is not None:
+        sensitivity_path = "01_data/02_output/mc/sensitivity.xlsx"
+        export_sensitivity_excel(
+            sensitivity_table, sensitivity_path,
+            pairwise_summary=pathway_summary, ranking=pathway_ranking,
+            source=str(yaml_config_file or input_file),
+        )
+        print(format_success(f"Sensitivity workbook exported to: {sensitivity_path}"))
+else:
+    print(f"{Icons.INFO} No Monte Carlo results - skipping sensitivity analysis.")
 
 # # 5. Data Export
 
