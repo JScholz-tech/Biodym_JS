@@ -832,8 +832,10 @@ def check_mass_balance(
     all_pass = True
     for e_idx, element in enumerate(element_items):
         errors = internal_balance[:, :, e_idx]
-        max_abs = np.max(np.abs(errors))
-        sum_abs = np.sum(np.abs(errors))
+        # errors is empty when every process is a boundary (e.g. T11: Input ->
+        # Output only) — nothing internal to balance, which is a pass.
+        max_abs = float(np.max(np.abs(errors))) if errors.size else 0.0
+        sum_abs = float(np.sum(np.abs(errors)))
         # Tolerance: error < 1e-6 Mg is considered negligible
         status = "PASS" if max_abs < 1e-6 else "WARN"
         if status == "WARN":
