@@ -534,21 +534,46 @@ def check_config_consistency(cfg) -> list[dict]:
     # 2040. For `replace`/`add` that is merely order-dependent; for `multiply`
     # the factors compound — 0.8826 × 0.813 = 0.7176, a −28.2% change where
     # −18.7% was intended.
-    def _check_window_overlaps(rows, label):
-        """rows: [(display_index, name, operation, window)] for ONE parameter."""
+    def _check_window_overlaps(rows, label, zwei_quellen_erlaubt=False):
+        """rows: [(display_index, name, operation, window, group, signature)].
+
+        Two overlapping ``multiply`` entries compound. For scenarios that is
+        always an error. For Monte Carlo it is a legitimate modelling pattern —
+        a per-flow uncertainty times a factor drawn once for a whole group, as
+        in a harvest statistic at +/-5 % times the m3 -> Mg conversion. The
+        product is then the intended compound uncertainty, not a duplicate row.
+        What stays an error there is what cannot be told apart from a forgotten
+        copy: the same group twice, or two entries with an identical
+        distribution and identical parameters.
+        """
         for i in range(len(rows)):
             for j in range(i + 1, len(rows)):
-                (i1, nm, op1, w1), (i2, _, op2, w2) = rows[i], rows[j]
+                (i1, nm, op1, w1, g1, s1), (i2, _, op2, w2, g2, s2) = rows[i], rows[j]
                 if not _windows_overlap(w1, w2):
                     continue
                 shared = _fmt_window(_overlap_years(w1, w2))
                 if "multiply" in (op1, op2):
-                    err(
-                        f"{label} '{nm}': entries {i1} ({op1}, {_fmt_window(w1)}) "
-                        f"and {i2} ({op2}, {_fmt_window(w2)}) overlap in {shared} "
-                        f"— year bounds are inclusive, so a 'multiply' applies "
-                        f"twice there and the factors compound."
-                    )
+                    dublette = (g1 is not None and g1 == g2) or s1 == s2
+                    if zwei_quellen_erlaubt and not dublette:
+                        quellen = " and ".join(
+                            f"{idx} ({'group ' + repr(g) if g else 'per entry'})"
+                            for idx, g in ((i1, g1), (i2, g2))
+                        )
+                        warn(
+                            f"{label} '{nm}': entries {quellen} overlap in "
+                            f"{shared} and their factors compound — read as two "
+                            f"independent uncertainty sources. If that is not "
+                            f"intended, drop one entry or give them "
+                            f"non-overlapping year ranges."
+                        )
+                    else:
+                        err(
+                            f"{label} '{nm}': entries {i1} ({op1}, "
+                            f"{_fmt_window(w1)}) and {i2} ({op2}, "
+                            f"{_fmt_window(w2)}) overlap in {shared} — year "
+                            f"bounds are inclusive, so a 'multiply' applies "
+                            f"twice there and the factors compound."
+                        )
                 else:
                     warn(
                         f"{label} '{nm}': entries {i1} ({op1}, {_fmt_window(w1)}) "
@@ -564,7 +589,8 @@ def check_config_consistency(cfg) -> list[dict]:
             if not nm:
                 continue
             by_param.setdefault(nm, []).append(
-                (i, nm, mod.operation or "replace", _window(mod.start_year, mod.end_year))
+                (i, nm, mod.operation or "replace",
+                 _window(mod.start_year, mod.end_year), None, None)
             )
         for nm, rows in by_param.items():
             if len(rows) > 1:
@@ -576,11 +602,14 @@ def check_config_consistency(cfg) -> list[dict]:
         if not nm or not mp.enabled:
             continue
         _mc_by_param.setdefault(nm, []).append(
-            (i, nm, mp.operation or "set", _window(mp.start_year, mp.end_year))
+            (i, nm, mp.operation or "set", _window(mp.start_year, mp.end_year),
+             (getattr(mp, "flow_group", "") or "").strip() or None,
+             (mp.distribution, mp.mean, mp.std, mp.min, mp.max, mp.mode))
         )
     for nm, rows in _mc_by_param.items():
         if len(rows) > 1:
-            _check_window_overlaps(rows, "MC parameter")
+            _check_window_overlaps(rows, "MC parameter",
+                                   zwei_quellen_erlaubt=True)
 
     # ── R7: a parameter driven by both a scenario and Monte Carlo ────────────
     # Composition order is: scenario modifications are baked into the system at

@@ -172,6 +172,63 @@ def test_r1_also_covers_mc_parameter_windows():
     assert _matching(_errors(cfg), "MC parameter", "TC_E1_01_02", "compound")
 
 
+def test_r1_two_mc_groups_on_one_flow_compound_on_purpose():
+    """A statistic and a unit conversion on the same flow: compounding is wanted.
+
+    `Wood_BB_STAN` draws the harvest statistic (+/-5 %) and the m3 -> Mg
+    conversion as two groups over the same 29 flows. Both multiply and both
+    span all years, which the rule used to report as 29 errors although the
+    product is the intended compound uncertainty.
+    """
+    cfg = _splitter_cfg()
+    cfg.mc_parameters = [
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.05, operation="multiply", flow_group="statistik"),
+        McParameter(parameter_id="TC_E1_01_02", distribution="triangular", mean=1.0,
+                    std=0.05, operation="multiply", flow_group="umrechnung"),
+    ]
+    assert not _matching(_errors(cfg), "MC parameter", "TC_E1_01_02")
+    assert _matching(_warns(cfg), "MC parameter", "statistik", "umrechnung", "compound")
+
+
+def test_r1_same_mc_group_twice_stays_an_error():
+    """Same group twice is a duplicate row, not a second uncertainty source."""
+    cfg = _splitter_cfg()
+    cfg.mc_parameters = [
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.05, operation="multiply", flow_group="statistik"),
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.05, operation="multiply", flow_group="statistik"),
+    ]
+    assert _matching(_errors(cfg), "MC parameter", "TC_E1_01_02", "compound")
+
+
+def test_r1_per_flow_entry_times_a_group_factor_is_allowed():
+    """The pattern of the eight import flows: own spread x shared conversion."""
+    cfg = _splitter_cfg()
+    cfg.mc_parameters = [
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.10, operation="multiply"),
+        McParameter(parameter_id="TC_E1_01_02", distribution="triangular", min=0.89,
+                    max=1.03, mode=1.0, operation="multiply",
+                    flow_group="umrechnung"),
+    ]
+    assert not _matching(_errors(cfg), "MC parameter", "TC_E1_01_02")
+    assert _matching(_warns(cfg), "MC parameter", "compound")
+
+
+def test_r1_identical_mc_rows_stay_an_error():
+    """Same distribution, same parameters, no group — a forgotten copy."""
+    cfg = _splitter_cfg()
+    cfg.mc_parameters = [
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.05, operation="multiply"),
+        McParameter(parameter_id="TC_E1_01_02", distribution="normal", mean=1.0,
+                    std=0.05, operation="multiply"),
+    ]
+    assert _matching(_errors(cfg), "MC parameter", "TC_E1_01_02", "compound")
+
+
 def test_r1_ignores_disabled_mc_rows():
     cfg = _splitter_cfg()
     cfg.mc_parameters = [
