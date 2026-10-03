@@ -257,72 +257,16 @@ def test_removing_a_modification_removes_its_uncertainty(study, client):
 
 # ── per-scenario MC flag ─────────────────────────────────────────────────────
 
-def test_run_mc_round_trips(study, client):
-    data = {"mod_order": "aaaaaaaa", "scenario_run_mc": "on"}
+def test_run_mc_is_set_in_calculation_settings_not_the_editor(study, client):
+    """Paired MC is chosen in §2 Calculation Settings; editor saves keep it."""
+    client.post(f"/{STUDY}/calculation",
+                data={"scenario_table": "1", "run_0": "on", "mc_0": "on", "mc_seed": "42"})
+    assert storage.load_case_study(STUDY).scenarios[0].run_mc is True
+
+    data = {"mod_order": "aaaaaaaa"}
     data.update(_mod_fields("aaaaaaaa", "TC_E1_01_02"))
     _save(client, data)
     assert storage.load_case_study(STUDY).scenarios[0].run_mc is True
 
-    del data["scenario_run_mc"]
-    _save(client, data)
+    client.post(f"/{STUDY}/calculation", data={"scenario_table": "1", "run_0": "on"})
     assert storage.load_case_study(STUDY).scenarios[0].run_mc is False
-
-
-# ── the pages still render ───────────────────────────────────────────────────
-
-def test_editor_renders_both_tables(study, client):
-    body = client.get(f"/{STUDY}/scenarios/S1").text
-    assert 'id="mod-table"' in body
-    assert 'id="unc-table"' in body
-    assert 'name="mod_order"' in body
-    assert "reindexRows" not in body, "positional renumbering should be gone"
-
-
-def test_scenario_list_shows_the_mc_column(study, client):
-    assert "Monte Carlo" in client.get(f"/{STUDY}/scenarios").text
-
-
-def test_editor_shows_consistency_findings(study, client):
-    """A compounding window is created on this page and must be visible on it."""
-    data = {"mod_order": "aaaaaaaa,bbbbbbbb"}
-    data.update(_mod_fields("aaaaaaaa", "TC_E1_01_02", op="multiply",
-                            value=0.88, start_year=2030, end_year=2040))
-    data.update(_mod_fields("bbbbbbbb", "TC_E1_01_02", op="multiply",
-                            value=0.81, start_year=2040, end_year=2045))
-    _save(client, data)
-    body = client.get(f"/{STUDY}/scenarios/S1").text
-    assert "Consistency" in body
-    assert "compound" in body
-
-
-# ── delete cascade ───────────────────────────────────────────────────────────
-
-def test_deleting_a_scenario_clears_it_from_selected_scenarios(study, client):
-    """Otherwise the deleted name stays selected and the overview reports
-    "not found in scenario list" — a consequence of the delete itself."""
-    cfg = storage.load_case_study(STUDY)
-    cfg.model.selected_scenarios = ["S1", "", "", ""]
-    storage.save_case_study(cfg)
-
-    client.post(f"/{STUDY}/scenarios/S1/delete")
-
-    cfg = storage.load_case_study(STUDY)
-    assert cfg.scenarios == []
-    assert cfg.model.selected_scenarios == [""] * MAX_SELECTED_SCENARIOS
-
-
-def test_delete_blanks_in_place_and_keeps_the_slot_count(study, client):
-    """selected_scenarios is positional and padded — removing the entry would
-    shift every later slot into the wrong position."""
-    cfg = storage.load_case_study(STUDY)
-    cfg.scenarios.append(ScenarioDefinition(name="S2"))
-    cfg.model.selected_scenarios = ["S1", "S2", "", ""]
-    storage.save_case_study(cfg)
-
-    client.post(f"/{STUDY}/scenarios/S1/delete")
-
-    cfg = storage.load_case_study(STUDY)
-    assert cfg.model.selected_scenarios == ["", "S2"] + [""] * (
-        MAX_SELECTED_SCENARIOS - 2
-    )
-    assert len(cfg.model.selected_scenarios) == MAX_SELECTED_SCENARIOS

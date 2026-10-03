@@ -1,11 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}Flow Data — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <strong>Flow Data</strong>
-{% endblock %}
 
 {% block content %}
 <h1>Input Flow Time Series</h1>

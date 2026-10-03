@@ -22,6 +22,7 @@ templates.env.globals["study_has_diagram"] = (
 
 # Two-level study tab bar (see nav.py).
 templates.env.globals["study_nav"] = nav.study_nav
+templates.env.globals["process_tabs"] = nav.process_tabs
 
 # The logo is inlined (not an <img>) so it takes the top bar's text colour.
 _LOGO_SVG = (_HERE / "static" / "biodym-logo.svg").read_text(encoding="utf-8")

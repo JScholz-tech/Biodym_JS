@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}Initial Stock P{{ process.id }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/processes">Processes</a> <span>/</span>
-  <strong>Initial Stock P{{ process.id }} {{ process.name }}</strong>
-{% endblock %}
 
 {% block content %}
-<h1>Initial Stock — P{{ process.id }} {{ process.name }}</h1>
+{% set active_tab = "initial_stock" %}{% include "_process_header.html" %}
 
 <div class="card" style="margin-bottom:1.25rem">
   <p class="muted" style="margin:0">

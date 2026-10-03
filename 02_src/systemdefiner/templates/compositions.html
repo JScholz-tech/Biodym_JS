@@ -1,11 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}Flow Compositions — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <strong>Flow Compositions</strong>
-{% endblock %}
 
 {% block content %}
 <style>

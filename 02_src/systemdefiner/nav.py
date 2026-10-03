@@ -39,11 +39,11 @@ class Section:
 
 SECTIONS: list[Section] = [
     Section(1, "general", "General System Configuration", "General", [
-        Page("general", "General", "#section-1"),
+        Page("general", "General", "/general", ("/diagram",)),
         Page("elements", "Elements & Hierarchy", "/elements", ("/hierarchy",)),
     ]),
     Section(2, "calculation", "Calculation Settings", "Calculation", [
-        Page("calculation", "Calculation Settings", "#section-1"),
+        Page("calculation", "Calculation Settings", "/calculation"),
     ]),
     Section(3, "processes", "Process Definition", "Processes", [
         Page("processes", "Processes", "/processes", ("/bom", "/initial_stock")),
@@ -59,7 +59,7 @@ SECTIONS: list[Section] = [
         Page("mc", "MC Parameters", "/mc_parameters"),
     ]),
     Section(6, "indicators", "Indicator Frameworks", "Indicators", [
-        Page("indicators", "Indicator Frameworks", None),
+        Page("indicators", "Indicator Frameworks", "/indicators"),
     ]),
     Section(7, "references", "Reference Manager", "References", [
         Page("references", "References", "/references"),
@@ -116,3 +116,37 @@ def study_nav(study: str, url_path: str) -> dict:
         # Second row only where the active section has several pages.
         "subtabs": current["pages"] if current and len(current["pages"]) > 1 else [],
     }
+
+
+def process_tabs(cfg, process) -> list[dict]:
+    """Tabs shown on every per-process page, only where they apply.
+
+    Parameters always; Transfer Coefficients for TC-driven logics that the TC
+    editor can open (dynamic input-specific matrices stay YAML-authored); BOM
+    for BOM_Assembler; Initial Stock for the two initial-stock configurations.
+    """
+    from systemdefiner.models.config_schema import (
+        INPUT_SPECIFIC_LOGICS,
+        TC_ELIGIBLE_LOGICS,
+        ProcessLogic,
+        StockConfig,
+        TCConfig,
+    )
+
+    base = f"/{cfg.name}"
+    tabs = [{"key": "params", "label": "Parameters",
+             "href": f"{base}/processes/{process.id}/edit"}]
+    has_outflows = any(f.from_process == process.id for f in cfg.flows)
+    tc_editable = process.logic in TC_ELIGIBLE_LOGICS and not (
+        process.logic in INPUT_SPECIFIC_LOGICS and process.tc_config == TCConfig.dynamic
+    )
+    if tc_editable and has_outflows:
+        tabs.append({"key": "tcs", "label": "Transfer Coefficients",
+                     "href": f"{base}/tcs/{process.id}"})
+    if process.logic == ProcessLogic.bom_assembler:
+        tabs.append({"key": "bom", "label": "BOM",
+                     "href": f"{base}/bom/{process.id}"})
+    if process.stock in (StockConfig.initial_stock_cohort, StockConfig.initial_stock_decay):
+        tabs.append({"key": "initial_stock", "label": "Initial Stock",
+                     "href": f"{base}/initial_stock/{process.id}"})
+    return tabs

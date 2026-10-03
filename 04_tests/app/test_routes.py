@@ -108,7 +108,7 @@ class TestCaseStudyOverview:
         m = storage.load_case_study(name).model
         assert (m.solver_rtol, m.solver_atol) == (1e-12, 0.0)
         # The collapsed <details> summary names the non-default values.
-        html = client.get(f"/{name}").text
+        html = client.get(f"/{name}/calculation").text
         assert "rtol 1e-12" in html and "atol 0.0" in html
 
         # Negative or unparseable input keeps the stored value.
@@ -158,14 +158,14 @@ class TestCaseStudyOverview:
 
     def test_settings_form_exposes_new_fields(self, client):
         name = self._create(client)
-        html = client.get(f"/{name}").content
+        html = client.get(f"/{name}/calculation").content
         assert b'name="mc_seed"' in html
         assert b'name="solver_strict"' in html
         assert b'name="solver_max_iterations"' in html
         assert b'name="mc_record_flows"' in html
         assert b'name="solver_rtol"' in html
         assert b'name="solver_atol"' in html
-        assert b"Advanced solver settings" in html
+        assert b"<summary>Solver" in html
 
 
 # ══════════════════════════════════════════════════════════════════════════════

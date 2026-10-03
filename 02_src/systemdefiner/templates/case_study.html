@@ -1,575 +1,62 @@
 {% extends "base.html" %}
-{% block title %}{{ cfg.name }} — bioDYM-SD{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span> <strong>{{ cfg.name }}</strong>
-{% endblock %}
+{% block title %}{{ cfg.name }} — bioDYM SystemDefiner{% endblock %}
 
 {% block content %}
-<h1>{{ cfg.name }}</h1>
-
-{# ── Jinja helpers for section 4 counts ───────────────────────────────── #}
-{% set dsm_count  = cfg.processes | selectattr("dsm")     | list | length %}
-{% set fomp_count = cfg.processes | selectattr("fomp")    | list | length %}
-{% set lfg_count  = cfg.processes | selectattr("lfg")     | list | length %}
-{% set fc_count   = cfg.processes | selectattr("flowcap") | list | length %}
-{% set is_count   = cfg.processes | selectattr("input_substitution") | list | length %}
-{% set bom_count  = cfg.bom_assembly | list | length %}
-{% set adv_any    = dsm_count + fomp_count + lfg_count + fc_count + is_count + bom_count %}
-
-{# ── Model diagram (shown in the header band on every page) ────────────── #}
-<div class="card" style="margin-bottom:1.25rem">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-    <div>
-      <strong>Model diagram</strong>
-      <div class="muted" style="font-size:0.85rem">
-        Upload an image (e.g. a draw.io PNG export). It appears at the top of every page in this study.
-      </div>
-    </div>
-    <div class="btn-row" style="align-items:center">
-      <form method="post" action="/{{ cfg.name }}/diagram" enctype="multipart/form-data"
-            style="display:flex;gap:0.5rem;align-items:center">
-        <input type="file" name="file"
-               accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp" required>
-        <button type="submit" class="btn btn-secondary btn-sm">Upload</button>
-      </form>
-      {% if study_has_diagram(cfg.name) %}
-      <form method="post" action="/{{ cfg.name }}/diagram/delete"
-            onsubmit="return confirm('Remove the diagram?')" style="display:inline">
-        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
-      </form>
-      {% endif %}
-    </div>
-  </div>
-</div>
-
-{# ── Model health check ─────────────────────────────────────────────────── #}
 {% set health_errors = health | selectattr('level', 'equalto', 'error') | list %}
 {% set health_warns  = health | selectattr('level', 'equalto', 'warn')  | list %}
-{% if health %}
-<details class="card" open
-         style="margin-bottom:1.25rem;border-left:4px solid {{ 'var(--danger)' if health_errors else '#e07b20' }}">
-  <summary style="cursor:pointer;font-weight:700">
-    Model health — {{ health_errors | length }} error{{ '' if health_errors | length == 1 else 's' }},
-    {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}
-  </summary>
-  <div style="padding-top:0.75rem">
-    {% for issue in health %}
-    <div class="alert {{ 'alert-err' if issue.level == 'error' else 'alert-warn' }}"
-         style="font-size:0.85rem;margin-bottom:0.5rem">
-      {{ '⛔' if issue.level == 'error' else '⚠' }} {{ issue.message }}
-    </div>
-    {% endfor %}
-  </div>
-</details>
-{% else %}
-<div class="alert alert-ok" style="margin-bottom:1.25rem">✓ Model health: all checks passed.</div>
-{% endif %}
 
-{# ── §1 Model Configuration ────────────────────────────────────────────── #}
-<details class="card" data-section="1" style="padding:0;margin-bottom:1.25rem" open>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">1</span>
-    <span style="font-size:1.05rem;font-weight:700">Model Configuration</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">Timeframe · Element hierarchy · Calculation settings</span>
-  </summary>
-  <div style="padding:1.25rem">
-
-    <form method="post" action="/{{ cfg.name }}/settings">
-      <div class="field" style="margin-bottom:1rem">
-        <label>Description <span class="muted" style="font-weight:400;font-size:0.8rem">— Markdown supported (headings, lists, links, <code>**bold**</code>)</span></label>
-        <textarea name="description" rows="6"
-                  placeholder="Describe this study — e.g. tutorial notes shown below the diagram on every page. Markdown is rendered."
-                  style="width:100%;resize:vertical;font-family:inherit;font-size:0.9rem">{{ cfg.description }}</textarea>
-      </div>
-      <div class="field" style="margin-bottom:1rem">
-        <label>Sankey title <span class="muted" style="font-weight:400;font-size:0.8rem">— shown on the Sankey diagram; blank uses the study name</span></label>
-        <input type="text" name="sankey_title" value="{{ cfg.model.sankey_title }}"
-               placeholder="{{ cfg.name }}" style="width:100%">
-      </div>
-      <div class="form-grid">
-        <div class="field">
-          <label>Start Year</label>
-          <input type="number" name="start_year" value="{{ cfg.model.start_year }}" min="1900" max="2200">
-        </div>
-        <div class="field">
-          <label>End Year</label>
-          <input type="number" name="end_year" value="{{ cfg.model.end_year }}" min="1900" max="2200">
-        </div>
-        <div class="field">
-          <label>Unit of Measurement</label>
-          <select name="unit_of_measurement">
-            {% set cur_uom = cfg.model.unit_of_measurement %}
-            {% for value, label in uom_options %}
-            <option value="{{ value }}" {% if value == cur_uom %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-            {% if cur_uom and cur_uom not in (uom_options | map(attribute=0) | list) %}
-            <option value="{{ cur_uom }}" selected>{{ cur_uom }} (custom)</option>
-            {% endif %}
-          </select>
-        </div>
-        <div class="field">
-          <label>MC Iterations</label>
-          <input type="number" name="mc_iterations" value="{{ cfg.model.mc_iterations }}" min="1" max="100000">
-        </div>
-        <div class="field">
-          <label title="Integer for reproducible runs, or 'random' for a fresh seed each run">MC Seed</label>
-          <input type="text" name="mc_seed" value="{{ cfg.model.mc_seed }}" placeholder="42 or random">
-        </div>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:0.75rem">
-        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="run_dsm_calculation" {% if cfg.model.run_dsm_calculation %}checked{% endif %}>
-          Run DSM Calculation
-        </label>
-        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="run_fomp_calculation" {% if cfg.model.run_fomp_calculation %}checked{% endif %}>
-          Run FOMP Calculation
-        </label>
-        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="run_monte_carlo" {% if cfg.model.run_monte_carlo %}checked{% endif %}>
-          Run Monte Carlo
-        </label>
-        <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="run_scenario_analysis" {% if cfg.model.run_scenario_analysis %}checked{% endif %}>
-          Run Scenario Analysis
-        </label>
-        <label title="Store every flow per element in every Monte Carlo iteration (Q_<flow>_<element> columns) — the only way a flow-based key figure gets an uncertainty band. Costs memory: flows x elements x years x iterations."
-               style="display:flex;align-items:center;gap:0.4rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="mc_record_flows" {% if cfg.model.mc_record_flows %}checked{% endif %}>
-          Record Flows in Monte Carlo
-        </label>
-      </div>
-
-      {# ── Advanced solver settings (collapsed; non-default values shown in the summary) ── #}
-      {% set sm = cfg.model %}
-      {% set solver_nondefault = [] %}
-      {% if sm.solver_max_iterations != 30 %}{% set _ = solver_nondefault.append('max iterations ' ~ sm.solver_max_iterations) %}{% endif %}
-      {% if sm.solver_rtol != 1e-5 %}{% set _ = solver_nondefault.append('rtol ' ~ sm.solver_rtol) %}{% endif %}
-      {% if sm.solver_atol != 1e-8 %}{% set _ = solver_nondefault.append('atol ' ~ sm.solver_atol) %}{% endif %}
-      {% if sm.solver_strict %}{% set _ = solver_nondefault.append('strict') %}{% endif %}
-      <details style="margin-top:0.75rem;border:1px solid var(--border);border-radius:var(--radius);padding:0.5rem 0.75rem">
-        <summary style="cursor:pointer;font-size:0.93rem;font-weight:600;user-select:none">
-          Advanced solver settings
-          <span class="muted" style="font-weight:400;font-size:0.85rem">—
-            {% if solver_nondefault %}{{ solver_nondefault | join(' · ') }}{% else %}defaults{% endif %}
-          </span>
-        </summary>
-        <div class="form-grid" style="margin-top:0.75rem">
-          <div class="field">
-            <label title="Fixed-point iteration cap; raise for complex cyclic systems">Solver Max Iterations</label>
-            <input type="number" name="solver_max_iterations" value="{{ sm.solver_max_iterations }}" min="1" max="1000">
-            <div class="muted" style="font-size:0.8rem">Passes before the solver gives up. Default 30; raise for recycle loops or a tight tolerance.</div>
-          </div>
-          <div class="field">
-            <label title="Relative convergence tolerance (numpy.allclose rtol)">Relative tolerance (rtol)</label>
-            <input type="text" inputmode="decimal" name="solver_rtol" value="{{ sm.solver_rtol }}"
-                   pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-05">
-            <div class="muted" style="font-size:0.8rem">Converged when no value moves more than atol + rtol·|value| per pass. Default 1e-05; tighten (e.g. 1e-10) for large recycle loops or analytical benchmarks. Blank = default.</div>
-          </div>
-          <div class="field">
-            <label title="Absolute convergence tolerance (numpy.allclose atol), in the model unit">Absolute tolerance (atol)</label>
-            <input type="text" inputmode="decimal" name="solver_atol" value="{{ sm.solver_atol }}"
-                   pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-08">
-            <div class="muted" style="font-size:0.8rem">Floor for values near zero, in {{ sm.unit_of_measurement or 'model units' }}. Default 1e-08; set 0 to rely on rtol alone. Blank = default.</div>
-          </div>
-        </div>
-        <label title="Raise an error instead of a warning when the solver does not converge"
-               style="display:flex;align-items:center;gap:0.4rem;margin-top:0.5rem;font-size:0.93rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)">
-          <input type="checkbox" name="solver_strict" {% if sm.solver_strict %}checked{% endif %}>
-          Strict Solver (fail on non-convergence)
-        </label>
-        <div class="muted" style="font-size:0.8rem">Off by default (warn and continue). Turn on for batch runs and benchmarks where an unconverged result must not pass silently.</div>
-      </details>
-
-      <div style="margin-top:0.75rem">
-        <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.2rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.03em">
-          Scenarios to run (up to 4)
-        </label>
-        <div class="muted" style="font-size:0.83rem;margin-bottom:0.5rem">
-          Choose from scenarios defined in the Scenario Manager (section 5 below).
-          <a href="/{{ cfg.name }}/scenarios">+ Manage scenarios</a>
-        </div>
-        {% if cfg.scenarios %}
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
-          {% for i in range(cfg.model.selected_scenarios | length) %}
-          {% set cur = cfg.model.selected_scenarios[i] if cfg.model.selected_scenarios | length > i else '' %}
-          <select name="scenario_{{ i }}">
-            <option value="">— none —</option>
-            {% for s in cfg.scenarios %}
-            <option value="{{ s.name }}" {% if s.name == cur %}selected{% endif %}>{{ s.name }}</option>
-            {% endfor %}
-            {# preserve a previously-selected name that is no longer defined #}
-            {% if cur and not (cfg.scenarios | selectattr("name", "equalto", cur) | list) %}
-            <option value="{{ cur }}" selected>{{ cur }} (not defined)</option>
-            {% endif %}
-          </select>
-          {% endfor %}
-        </div>
-        {% else %}
-        <div class="alert alert-warn" style="font-size:0.85rem;margin:0">
-          No scenarios defined yet —
-          <a href="/{{ cfg.name }}/scenarios">create one in the Scenario Manager</a>,
-          then select it here.
-        </div>
-        {% endif %}
-      </div>
-
-      <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem">
-        <button type="submit" class="btn btn-primary">Save Settings</button>
-        <span class="muted" style="font-size:0.85rem">
-          Elements ({{ cfg.model.elements | length }}):
-          {% for e in cfg.model.elements %}<span class="tag" style="margin-right:0.2rem">{{ e }}</span>{% endfor %}
-          — <a href="/{{ cfg.name }}/elements">edit elements &amp; hierarchy</a>
-        </span>
-      </div>
-    </form>
-
-    {# Elements & Hierarchy tile #}
-    <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border)">
-      <div style="display:grid;grid-template-columns:1fr;max-width:300px">
-        <div>
-          <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Elements &amp; Hierarchy</div>
-          <div style="font-size:1.8rem;font-weight:700">{{ cfg.model.elements | length }}
-            <span style="font-size:1rem;font-weight:400;color:var(--muted)">elem / {{ cfg.element_hierarchy | length }} rules</span>
-          </div>
-          <a href="/{{ cfg.name }}/elements" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Edit</a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</details>
-
-{# ── §2 Processes & Stocks ─────────────────────────────────────────────── #}
-<details class="card" data-section="2" style="padding:0;margin-bottom:1.25rem" open>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">2</span>
-    <span style="font-size:1.05rem;font-weight:700">Processes &amp; Stocks</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">Process logic · Transfer coefficients · Stocks</span>
-  </summary>
-  <div style="padding:1.25rem">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Processes</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.processes | length }}</div>
-        <a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      </div>
-
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Transfer Coefficients</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.transfer_coefficients | length }}</div>
-        <a href="/{{ cfg.name }}/tcs" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      </div>
-
-    </div>
-  </div>
-</details>
-
-{# ── §3 Flows & Input Data ─────────────────────────────────────────────── #}
-<details class="card" data-section="3" style="padding:0;margin-bottom:1.25rem" open>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">3</span>
-    <span style="font-size:1.05rem;font-weight:700">Flows &amp; Input Data</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">Flows · Compositions · Dynamic quantities</span>
-  </summary>
-  <div style="padding:1.25rem">
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
-
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Flows</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.flows | length }}</div>
-        <a href="/{{ cfg.name }}/flows" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      </div>
-
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Flow Compositions</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.flow_compositions | length }}</div>
-        <a href="/{{ cfg.name }}/compositions" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Edit</a>
-      </div>
-
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Flow Data</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.flow_data | length }}
-          <span style="font-size:1rem;font-weight:400;color:var(--muted)">input flows</span>
-        </div>
-        <a href="/{{ cfg.name }}/flow_data" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Edit</a>
-      </div>
-
-    </div>
-  </div>
-</details>
-
-{# ── §4 Advanced Models ────────────────────────────────────────────────── #}
-<details class="card" data-section="4" style="padding:0;margin-bottom:1.25rem"
-         {% if adv_any > 0 %}open{% endif %}>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">4</span>
-    <span style="font-size:1.05rem;font-weight:700">Advanced Models</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">DSM · FOMP · LFG · FlowCap · Input_Substitution · BOM Assembly</span>
-  </summary>
-  <div style="padding:1.25rem">
-
-    {# Module summary rows #}
-    <table style="width:auto;min-width:380px;margin-bottom:1rem">
-      <thead>
-        <tr>
-          <th style="padding:0.35rem 0.75rem;font-size:0.8rem">Module</th>
-          <th style="padding:0.35rem 0.75rem;font-size:0.8rem">Active processes</th>
-          <th style="padding:0.35rem 0.75rem;font-size:0.8rem"></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>DSM</strong> <span class="muted" style="font-size:0.8rem">Dynamic Stock Model</span></td>
-          <td style="text-align:center">
-            {% if dsm_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ dsm_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-        <tr>
-          <td><strong>FOMP</strong> <span class="muted" style="font-size:0.8rem">First-Order Multiphasic Decay</span></td>
-          <td style="text-align:center">
-            {% if fomp_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ fomp_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-        <tr>
-          <td><strong>LFG</strong> <span class="muted" style="font-size:0.8rem">Landfill Gas (UNFCCC N-pool)</span></td>
-          <td style="text-align:center">
-            {% if lfg_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ lfg_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-        <tr>
-          <td><strong>FlowCap</strong> <span class="muted" style="font-size:0.8rem">Capacity-limited routing</span></td>
-          <td style="text-align:center">
-            {% if fc_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ fc_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-        <tr>
-          <td><strong>Input_Substitution</strong> <span class="muted" style="font-size:0.8rem">Demand substitution (secondary/recycled)</span></td>
-          <td style="text-align:center">
-            {% if is_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ is_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-        <tr>
-          <td><strong>BOM</strong> <span class="muted" style="font-size:0.8rem">Bill-of-Materials Assembler</span></td>
-          <td style="text-align:center">
-            {% if bom_count > 0 %}
-            <span style="font-weight:700;font-size:1.1rem">{{ bom_count }}</span>
-            {% else %}
-            <span class="muted">—</span>
-            {% endif %}
-          </td>
-          <td><a href="/{{ cfg.name }}/processes" class="btn btn-secondary btn-sm">→ Processes</a></td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="muted" style="font-size:0.85rem;margin-bottom:1rem">
-      DSM, FOMP, LFG, FlowCap, Input_Substitution and BOM Assembler parameters are configured individually per process via the Processes page.
-    </p>
-
-  </div>
-</details>
-
-{# ── §5 Scenario & Uncertainty Management ─────────────────────────────── #}
-<details class="card" data-section="5" style="padding:0;margin-bottom:1.25rem"
-         {% if cfg.model.run_scenario_analysis or cfg.model.run_monte_carlo %}open{% endif %}>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">5</span>
-    <span style="font-size:1.05rem;font-weight:700">Scenario &amp; Uncertainty Management</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">Scenarios · Monte Carlo distributions</span>
-  </summary>
-  <div style="padding:1.25rem">
-
-    {# Tiles row #}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">Scenarios</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.scenarios | length }}
-          <span style="font-size:1rem;font-weight:400;color:var(--muted)">defined</span>
-        </div>
-        <a href="/{{ cfg.name }}/scenarios" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      </div>
-      <div>
-        <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">MC Parameters</div>
-        <div style="font-size:1.8rem;font-weight:700">{{ cfg.mc_parameters | length }}
-          <span style="font-size:1rem;font-weight:400;color:var(--muted)">defined</span>
-        </div>
-        <a href="/{{ cfg.name }}/mc_parameters" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      </div>
-    </div>
-
-    {# Scenario Analysis detail #}
-    <div style="border-top:1px solid var(--border);padding-top:1.25rem;margin-bottom:1.25rem">
-      <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem">
-        Scenario Analysis
-        <span class="tag" style="{{ 'background:var(--primary);color:#fff' if cfg.model.run_scenario_analysis else '' }}">
-          {{ 'Enabled' if cfg.model.run_scenario_analysis else 'Disabled' }}
-        </span>
-      </h3>
-      <div style="display:flex;gap:2rem;align-items:flex-start;flex-wrap:wrap">
-        <div>
-          <div class="muted" style="font-size:0.85rem;margin-bottom:0.4rem">Selected scenarios to run</div>
-          {% set active = cfg.model.selected_scenarios | select | list %}
-          {% if active %}
-          <ol style="margin:0;padding-left:1.25rem;line-height:1.8">
-            {% for s in cfg.model.selected_scenarios %}
-            {% if s %}
-            <li>
-              <strong>{{ s }}</strong>
-              {% if cfg.scenarios | selectattr("name","equalto",s) | list %}
-              — <span style="color:var(--primary);font-size:0.85rem">✓ defined</span>
-              {% else %}
-              — <span style="color:var(--danger);font-size:0.85rem">not found in scenario list</span>
-              {% endif %}
-            </li>
-            {% endif %}
-            {% endfor %}
-          </ol>
-          {% else %}
-          <span class="muted">No scenarios selected — set names in section 1 (Model Configuration) above.</span>
-          {% endif %}
-        </div>
-        <div style="margin-left:auto">
-          <a href="/{{ cfg.name }}/scenarios" class="btn btn-secondary btn-sm">Manage Scenarios</a>
-        </div>
-      </div>
-    </div>
-
-    {# Monte Carlo detail #}
-    <div style="border-top:1px solid var(--border);padding-top:1.25rem;opacity:{{ '1' if cfg.model.run_monte_carlo else '0.7' }}">
-      <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem">
-        Monte Carlo Simulation
-        <span class="tag" style="{{ 'background:var(--primary);color:#fff' if cfg.model.run_monte_carlo else '' }}">
-          {{ 'Enabled' if cfg.model.run_monte_carlo else 'Disabled' }}
-        </span>
-      </h3>
-      <div style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
-        <div>
-          <span class="muted">Iterations: </span>
-          <strong>{{ cfg.model.mc_iterations }}</strong>
-        </div>
-        {# The seed decides whether a scenario-vs-baseline comparison is even
-           valid: unseeded draws cannot pair, so the difference distribution is
-           meaningless. It was not shown here at all. #}
-        {% set _seeded = cfg.model.mc_seed not in ('', 'random', 'none', None) %}
-        <div>
-          <span class="muted">Seed: </span>
-          <strong>{{ cfg.model.mc_seed or '—' }}</strong>
-          {% if not _seeded %}
-          <span style="color:var(--danger);font-size:0.85rem"
-                title="Paired scenario comparisons require a fixed seed">
-            — scenarios cannot run paired Monte Carlo
-          </span>
-          {% endif %}
-        </div>
-        {# Whether flows were recorded decides which key figures can carry a
-           band at all: stocks alone cannot express a cascade factor or a
-           material quota, so a run without it cannot be re-analysed later. #}
-        <div>
-          <span class="muted">Flow recording: </span>
-          <strong>{{ 'on' if cfg.model.mc_record_flows else 'off' }}</strong>
-          {% if not cfg.model.mc_record_flows %}
-          <span class="muted" style="font-size:0.85rem"
-                title="Q_<flow>_<element> columns per iteration">
-            — flow-based key figures get no uncertainty band
-          </span>
-          {% endif %}
-        </div>
-        {% set _mc_scenarios = cfg.scenarios | selectattr('run_mc') | list %}
-        <div>
-          <span class="muted">Scenarios with own MC: </span>
-          {% if _mc_scenarios %}
-          <strong>{{ _mc_scenarios | map(attribute='name') | join(', ') }}</strong>
-          <span class="muted" style="font-size:0.85rem">
-            (paired with the baseline; one full MC run each)
-          </span>
-          {% else %}
-          <span class="muted">none</span>
-          {% endif %}
-        </div>
-        <div class="muted" style="font-size:0.88rem">
-          Enable and set iteration count in <a href="/{{ cfg.name }}">Model Configuration (section 1)</a>;
-          turn MC on per scenario in the <a href="/{{ cfg.name }}/scenarios">Scenario Manager</a>.
-        </div>
-        <a href="/{{ cfg.name }}/mc_parameters" class="btn btn-secondary btn-sm">Manage MC Parameters</a>
-      </div>
-    </div>
-
-  </div>
-</details>
-
-{# ── §6 Reference Manager ──────────────────────────────────────────────── #}
-<details class="card" data-section="6" style="padding:0;margin-bottom:1.25rem"
-         {% if cfg.references | length > 0 %}open{% endif %}>
-  <summary style="display:flex;align-items:baseline;gap:0.75rem;padding:0.75rem 1.25rem;cursor:pointer;background:var(--bg);border-radius:var(--radius);user-select:none">
-    <span style="background:var(--primary);color:#fff;border-radius:3px;padding:0.1rem 0.5rem;font-size:0.8rem;font-weight:700;font-family:monospace">6</span>
-    <span style="font-size:1.05rem;font-weight:700">Reference Manager</span>
-    <span class="muted" style="font-size:0.85rem;font-weight:400">Source references for every data point</span>
-  </summary>
-  <div style="padding:1.25rem">
-    <div>
-      <div class="muted" style="margin-bottom:0.4rem;text-transform:uppercase;font-size:0.8rem;font-weight:600">References</div>
-      <div style="font-size:1.8rem;font-weight:700">{{ cfg.references | length }}
-        <span style="font-size:1rem;font-weight:400;color:var(--muted)">sources</span>
-      </div>
-      <a href="/{{ cfg.name }}/references" class="btn btn-secondary btn-sm" style="margin-top:0.6rem">Manage</a>
-      {% if cfg.references | length == 0 %}
-      <p class="muted" style="margin-top:0.75rem;font-size:0.88rem">
-        Add references via Zotero search on the References page. References can then be linked to any TC, flow composition, DSM/FOMP parameter, scenario modification, or MC parameter.
-      </p>
-      {% endif %}
-    </div>
-  </div>
-</details>
-
-{# ── Export & Import (utility, unnumbered) ─────────────────────────────── #}
-<div class="card">
-  <h2 style="margin-top:0">Export &amp; Import</h2>
-  <div class="btn-row">
-    <a href="/{{ cfg.name }}/export" class="btn btn-primary">Download config.yaml</a>
-    <a href="/{{ cfg.name }}/import" class="btn btn-secondary">Import from Excel</a>
-  </div>
-  <div class="muted" style="margin-top:0.6rem">
-    The YAML file is stored at <code>01_data/01_input/case_studies/{{ cfg.name }}/config.yaml</code>
-    — also copyable from "Copy config path" in the top nav bar.
-  </div>
+<div class="overview-head">
+  <h1>{{ cfg.name }}</h1>
+  {% if cfg.group %}<span class="tag">{{ cfg.group }}</span>{% endif %}
+  {% if health_errors %}
+  <a class="verdict verdict-err" href="#checks">{{ health_errors | length }} error{{ '' if health_errors | length == 1 else 's' }}{% if health_warns %} · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}{% endif %}</a>
+  {% elif health_warns %}
+  <a class="verdict verdict-warn" href="#checks">Ready to calculate · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}</a>
+  {% else %}
+  <span class="verdict verdict-ok">✓ Ready to calculate</span>
+  {% endif %}
 </div>
 
-<script>
-document.querySelectorAll('details[data-section]').forEach(d => {
-  const key = 'biodym-sec-' + d.dataset.section;
-  const saved = localStorage.getItem(key);
-  if (saved === 'open')   d.open = true;
-  if (saved === 'closed') d.open = false;
-  d.addEventListener('toggle', () => {
-    localStorage.setItem(key, d.open ? 'open' : 'closed');
-  });
-});
-</script>
+{% if study_has_diagram(cfg.name) %}
+<a class="overview-diagram" href="/{{ cfg.name }}/diagram" target="_blank" rel="noopener" title="Open full size">
+  <img src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}">
+</a>
+{% endif %}
+
+{% if cfg.description %}
+<div class="card study-text">{{ cfg.description | markdown | safe }}</div>
+{% else %}
+<div class="card card-muted">
+  <span class="muted">No description yet — <a href="/{{ cfg.name }}/general">add one in 1 · General</a>.</span>
+</div>
+{% endif %}
+
+<h2 class="overview-sections-title">Model sections</h2>
+<ol class="section-list">
+  {% for row in rows %}
+  <li>
+    <a class="section-row{% if row.empty %} is-empty{% endif %}" href="{{ row.href }}">
+      <span class="section-num">{{ row.num }}</span>
+      <span class="section-body">
+        <span class="section-title">{{ row.title }}</span>
+        <span class="section-status">{{ row.status }}</span>
+      </span>
+      <span class="section-go" aria-hidden="true">→</span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>
+
+<section id="checks" class="checks">
+  <h2>Model checks</h2>
+  {% if health %}
+  {% for issue in health %}
+  <div class="alert {{ 'alert-err' if issue.level == 'error' else 'alert-warn' }} issue">
+    {{ '⛔' if issue.level == 'error' else '⚠' }} {{ issue.message }}
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="alert alert-ok">✓ All checks passed.</div>
+  {% endif %}
+</section>
 {% endblock %}

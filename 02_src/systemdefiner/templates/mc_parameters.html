@@ -1,14 +1,24 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}MC Parameters — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <strong>MC Parameters</strong>
-{% endblock %}
 
 {% block content %}
 <h1>Monte Carlo Parameters</h1>
+
+<div class="what-you-get">
+  <div><strong>What you get from a Monte Carlo run</strong>
+    <span class="muted">— {{ cfg.model.mc_iterations }} iterations, seed {{ cfg.model.mc_seed }},
+    {{ 'on' if cfg.model.run_monte_carlo else 'off' }} in <a href="/{{ cfg.name }}/calculation">2 · Calculation Settings</a></span>
+  </div>
+  <ul>
+    <li><strong>Uncertainty</strong> — how uncertain each result is: distributions, box plots, time paths
+      <span class="muted">(dashboard: Distributions, Box Plot, Time Paths)</span></li>
+    <li><strong>Sensitivity</strong> — which sampled inputs drive that spread, as partial rank correlation (PRCC)
+      <span class="muted">(dashboard: Sensitivity)</span></li>
+    <li><strong>Pathway comparison</strong> — differences between outputs under the same draws, and how often a ranking holds
+      <span class="muted">(dashboard: Sensitivity → Pathway comparison)</span></li>
+  </ul>
+</div>
 
 <div class="card" style="margin-bottom:1.25rem">
   <p class="muted" style="margin:0">

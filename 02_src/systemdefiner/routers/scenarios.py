@@ -243,7 +243,7 @@ async def scenario_save(request: Request, name: str, sname: str):
         )
 
     scenario.modifications = mods
-    scenario.run_mc = "scenario_run_mc" in form
+    # run_mc ("Paired MC") is chosen in §2 Calculation Settings, not here.
     storage.save_case_study(cfg)
     return RedirectResponse(
         f"/{name}/scenarios/{quote(scenario.name, safe='')}?saved=1", status_code=303

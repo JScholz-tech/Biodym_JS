@@ -65,16 +65,6 @@
 {% endif %}
 {% endif %}
 
-{% if has_study and study_has_diagram(cfg.name) %}
-<div class="diagram-band">
-  <img src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}"
-       title="Open full size" onclick="window.open('/{{ cfg.name }}/diagram', '_blank')">
-</div>
-{% endif %}
-{% if has_study and cfg.description %}
-<div class="study-desc">{{ cfg.description | markdown | safe }}</div>
-{% endif %}
-
 <main>
   {% if request.query_params.get('saved') %}
   <div class="flash" id="flash-saved" role="status">✓ Saved <span id="flash-time"></span></div>

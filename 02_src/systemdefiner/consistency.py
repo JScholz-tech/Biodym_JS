@@ -833,8 +833,6 @@ def check_config_consistency(cfg) -> list[dict]:
         ("run_fomp_calculation", (ProcessLogic.fomp,), "FOMP"),
         ("run_lfg_calculation", (ProcessLogic.lfg,), "LFG"),
     ):
-        # LFG has no ModelSettings field yet; absent means "left at the engine
-        # default (on)", so only an explicit False counts as disabled.
         if getattr(cfg.model, flag, True):
             continue
         configured = [p for p in cfg.processes if p.logic in logic]

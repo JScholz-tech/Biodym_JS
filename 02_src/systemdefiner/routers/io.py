@@ -158,13 +158,13 @@ async def upload_diagram(request: Request, name: str, file: UploadFile):
             {"code": 422, "message": str(exc)},
             status_code=422,
         )
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}/general?saved=1", status_code=303)
 
 
 @router.post("/{name}/diagram/delete")
 async def remove_diagram(name: str):
     storage.delete_diagram(name)
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}/general?saved=1", status_code=303)
 
 
 @router.get("/{name}/import")

@@ -390,12 +390,14 @@ def test_r4_does_not_fire_on_the_schema_defaults():
     assert not _matching(_warns(cfg), "FOMP calculation")
 
 
-def test_r4_treats_an_absent_lfg_flag_as_left_on():
-    """run_lfg_calculation has no ModelSettings field; absent means 'engine
-    default', so only an explicit False counts as disabled."""
+def test_r4_lfg_flag_defaults_on_and_warns_when_off():
+    """run_lfg_calculation defaults to on (the engine default); switching it
+    off with LFG processes present is the dangerous direction R4 reports."""
     cfg = _splitter_cfg(logic=ProcessLogic.lfg)
-    assert not hasattr(cfg.model, "run_lfg_calculation")
+    assert cfg.model.run_lfg_calculation is True
     assert not _matching(_warns(cfg), "LFG calculation is switched OFF")
+    cfg.model.run_lfg_calculation = False
+    assert _matching(_warns(cfg), "LFG calculation is switched OFF")
 
 
 # ══════════════════════════════════════════════════════════════════════════════

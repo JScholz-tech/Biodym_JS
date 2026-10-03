@@ -1,12 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}{{ scenario.name }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/scenarios">Scenarios</a> <span>/</span>
-  <strong>{{ scenario.name }}</strong>
-{% endblock %}
 
 {% block content %}
 <h1>{{ scenario.name }}</h1>
@@ -48,14 +42,14 @@
 <div class="card">
   <form method="post" action="/{{ cfg.name }}/scenarios/{{ scenario.name | urlencode }}" id="scen-form">
 
-    <label style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.9rem">
-      <input type="checkbox" name="scenario_run_mc"
-             {% if scenario.run_mc %}checked{% endif %}>
-      <span><strong>Run Monte Carlo on this scenario</strong>
-        <span class="muted" style="font-size:0.85rem">— solved against the same
-        draws as the baseline each iteration, so the effect can be reported as a
-        paired difference. Costs a full MC run per scenario.</span></span>
-    </label>
+    {% set _runs = scenario.name in cfg.model.selected_scenarios %}
+    <div class="banner">
+      <span>
+        {% if _runs %}<strong>Runs</strong> in the scenario comparison{% else %}<strong>Not selected</strong> to run{% endif %}
+        · Paired Monte Carlo <strong>{{ 'on' if scenario.run_mc else 'off' }}</strong>
+      </span>
+      <a href="/{{ cfg.name }}/calculation">Change in 2 · Calculation Settings →</a>
+    </div>
 
     {# Application order, carried explicitly: overlapping `replace` windows are
        order-dependent, so it must be a stored fact and not a DOM artifact. #}

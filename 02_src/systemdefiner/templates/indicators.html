@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Indicator Frameworks — {{ cfg.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Indicator Frameworks</h1>
+  <p class="muted">
+    Indicators computed from the solved system with a defined method. Results appear in the
+    dashboard after a run; nothing here changes the calculation itself.
+  </p>
+</div>
+
+<div class="card">
+  <h2 class="card-title">System KPIs</h2>
+  <p style="margin-bottom:0.6rem">
+    Calculated for every model, per year and element:
+  </p>
+  <ul class="plain-list">
+    <li><strong>Total input</strong> and <strong>total output</strong> across the system boundary</li>
+    <li><strong>Net stock change</strong> of all processes inside the boundary</li>
+    <li><strong>Mass balance error</strong> and its share of throughput (critical deviation)</li>
+    <li>A system overview and a stock analysis (stock level and change per process)</li>
+  </ul>
+  <p class="muted" style="margin-top:0.75rem">
+    Dashboard tab <strong>KPI</strong>; Excel export to <code>01_data/02_output/kpi/system_kpis.xlsx</code>.
+  </p>
+</div>
+
+{% block extra_frameworks %}{% endblock %}
+
+<div class="card card-muted">
+  <h2 class="card-title">Uncertainty-based results</h2>
+  <p class="muted">
+    Uncertainty bands, sensitivity (PRCC) and pathway comparison come from the Monte Carlo
+    run and are described under <a href="/{{ cfg.name }}/scenarios">5 · Scenarios &amp; Uncertainty</a>.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Calculation Settings — {{ cfg.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Calculation Settings</h1>
+  <p class="muted">What is calculated, and how: modules, scenarios, Monte Carlo and the solver.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-err">{{ error }}</div>
+{% endif %}
+
+{% set m = cfg.model %}
+<form method="post" action="/{{ cfg.name }}/calculation" id="calc-form">
+  <input type="hidden" name="scenario_table" value="1">
+  <input type="hidden" name="lfg_switch_shown" value="1">
+
+  {# ── Modules ─────────────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2 class="card-title">Modules</h2>
+    <p class="muted" style="margin-bottom:0.75rem">
+      Each module computes the processes that use it. Switch one off only on purpose,
+      for example to compare a run without it.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>Used by</th><th class="center">Calculate</th></tr></thead>
+        <tbody>
+          {% for mod in modules %}
+          <tr>
+            <td><strong>{{ mod.label }}</strong><div class="field-help">{{ mod.explain }}</div></td>
+            <td>
+              {% if mod.users %}
+                {% for p in mod.users %}<a class="tag" href="/{{ cfg.name }}/processes/{{ p.id }}/edit">P{{ p.id }} {{ p.name }}</a> {% endfor %}
+                {% if not mod.on %}<div class="warn-text">Switched off — these processes are skipped.</div>{% endif %}
+              {% else %}
+                <span class="muted">no process</span>
+              {% endif %}
+            </td>
+            <td class="center">
+              <input type="checkbox" name="{{ mod.field }}" aria-label="Calculate {{ mod.label }}" {% if mod.on %}checked{% endif %}>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ── Scenarios ───────────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2 class="card-title">Scenarios</h2>
+    <label class="check">
+      <input type="checkbox" name="run_scenario_analysis" {% if m.run_scenario_analysis %}checked{% endif %}>
+      Run scenario analysis
+    </label>
+    {% if cfg.scenarios %}
+    <p class="muted" style="margin:0.5rem 0 0.75rem">
+      Tick up to {{ max_scenarios }} scenarios to compare with the baseline.
+      <strong>Paired MC</strong> solves a scenario under Monte Carlo against the same draws as
+      the baseline, so its effect gets an uncertainty band — one full MC run per scenario.
+    </p>
+    <div class="table-wrap">
+      <table id="scenario-table">
+        <thead><tr><th>Scenario</th><th>Changes</th><th class="center">Run</th><th class="center">Paired MC</th></tr></thead>
+        <tbody>
+          {% for s in cfg.scenarios %}
+          {% set i = loop.index0 %}
+          <tr>
+            <td><a href="/{{ cfg.name }}/scenarios/{{ s.name | urlencode }}"><strong>{{ s.name }}</strong></a></td>
+            <td class="muted">{{ s.modifications | length }} modification{{ '' if s.modifications | length == 1 else 's' }}</td>
+            <td class="center"><input type="checkbox" class="run-tick" name="run_{{ i }}" aria-label="Run {{ s.name }}" {% if s.name in m.selected_scenarios %}checked{% endif %}></td>
+            <td class="center"><input type="checkbox" class="mc-tick" name="mc_{{ i }}" aria-label="Paired MC for {{ s.name }}" {% if s.run_mc %}checked{% endif %}></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="field-help" id="run-limit-note" hidden>At most {{ max_scenarios }} scenarios can run together.</div>
+    {% set _undefined = m.selected_scenarios | select | reject('in', cfg.scenarios | map(attribute='name') | list) | list %}
+    {% if _undefined %}
+    <div class="alert alert-warn" style="margin-top:0.75rem">
+      Selected but not defined: {{ _undefined | join(', ') }}. Saving this page drops them from the selection.
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted" style="margin-top:0.5rem">
+      No scenarios defined yet — <a href="/{{ cfg.name }}/scenarios">create one in 5 · Scenarios</a>.
+    </p>
+    {% endif %}
+  </div>
+
+  {# ── Monte Carlo ─────────────────────────────────────────────────────── #}
+  <div class="card">
+    <h2 class="card-title">Monte Carlo</h2>
+    <label class="check">
+      <input type="checkbox" name="run_monte_carlo" {% if m.run_monte_carlo %}checked{% endif %}>
+      Run Monte Carlo
+    </label>
+    <div class="form-grid" style="margin-top:0.75rem">
+      <div class="field">
+        <label for="mc_iterations">Iterations</label>
+        <input id="mc_iterations" type="number" name="mc_iterations" value="{{ m.mc_iterations }}" min="1" max="100000">
+      </div>
+      <div class="field">
+        <label for="mc_seed">Seed</label>
+        <input id="mc_seed" type="text" name="mc_seed" value="{{ m.mc_seed }}" placeholder="42 or random">
+        <div class="field-help">An integer gives reproducible runs; <code>random</code> draws fresh values each run.</div>
+        <div class="warn-text" id="seed-warning" hidden>Paired MC needs a fixed integer seed — with a random seed the baseline and scenario cannot draw the same values.</div>
+      </div>
+    </div>
+    <label class="check" title="Q_<flow>_<element> columns per iteration">
+      <input type="checkbox" name="mc_record_flows" {% if m.mc_record_flows %}checked{% endif %}>
+      Record every flow in every iteration
+    </label>
+    <div class="field-help">Needed for an uncertainty band on any flow-based key figure. Costs memory: flows × elements × years × iterations.</div>
+    <p class="muted" style="margin-top:0.75rem">
+      Which inputs are uncertain is defined in <a href="/{{ cfg.name }}/mc_parameters">5 · MC Parameters</a>.
+    </p>
+  </div>
+
+  {# ── Solver (collapsed; non-default values in the summary) ───────────── #}
+  {% set solver_nondefault = [] %}
+  {% if m.solver_max_iterations != 30 %}{% set _ = solver_nondefault.append('max iterations ' ~ m.solver_max_iterations) %}{% endif %}
+  {% if m.solver_rtol != 1e-5 %}{% set _ = solver_nondefault.append('rtol ' ~ m.solver_rtol) %}{% endif %}
+  {% if m.solver_atol != 1e-8 %}{% set _ = solver_nondefault.append('atol ' ~ m.solver_atol) %}{% endif %}
+  {% if m.solver_strict %}{% set _ = solver_nondefault.append('strict') %}{% endif %}
+  <details class="card collapsible">
+    <summary>Solver <span class="muted">— {% if solver_nondefault %}{{ solver_nondefault | join(' · ') }}{% else %}defaults{% endif %}</span></summary>
+    <div class="form-grid" style="margin-top:0.75rem">
+      <div class="field">
+        <label for="solver_max_iterations">Max iterations</label>
+        <input id="solver_max_iterations" type="number" name="solver_max_iterations" value="{{ m.solver_max_iterations }}" min="1" max="1000">
+        <div class="field-help">Passes before the solver gives up. Default 30; raise for recycle loops or a tight tolerance.</div>
+      </div>
+      <div class="field">
+        <label for="solver_rtol">Relative tolerance (rtol)</label>
+        <input id="solver_rtol" type="text" inputmode="decimal" name="solver_rtol" value="{{ m.solver_rtol }}"
+               pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-05">
+        <div class="field-help">Converged when no value moves more than atol + rtol·|value| per pass. Default 1e-05. Blank = default.</div>
+      </div>
+      <div class="field">
+        <label for="solver_atol">Absolute tolerance (atol)</label>
+        <input id="solver_atol" type="text" inputmode="decimal" name="solver_atol" value="{{ m.solver_atol }}"
+               pattern="[0-9]*\.?[0-9]*([eE][\-+]?[0-9]+)?" placeholder="1e-08">
+        <div class="field-help">Floor for values near zero, in {{ m.unit_of_measurement or 'model units' }}. Default 1e-08; 0 relies on rtol alone. Blank = default.</div>
+      </div>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="solver_strict" {% if m.solver_strict %}checked{% endif %}>
+      Fail on non-convergence (strict)
+    </label>
+    <div class="field-help">Off: warn and continue. On: for batch runs and benchmarks where an unconverged result must not pass silently.</div>
+  </details>
+
+  <div class="btn-row save-bar">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <span class="dirty-note">Unsaved changes</span>
+  </div>
+</form>
+
+<script>
+(function () {
+  var MAX = {{ max_scenarios }};
+  var runs = document.querySelectorAll('.run-tick');
+  var note = document.getElementById('run-limit-note');
+  function limitRuns() {
+    var n = Array.prototype.filter.call(runs, function (c) { return c.checked; }).length;
+    runs.forEach(function (c) { c.disabled = !c.checked && n >= MAX; });
+    if (note) note.hidden = n < MAX;
+  }
+  runs.forEach(function (c) { c.addEventListener('change', limitRuns); });
+  limitRuns();
+
+  var seed = document.getElementById('mc_seed');
+  var warn = document.getElementById('seed-warning');
+  var mcs = document.querySelectorAll('.mc-tick');
+  function checkSeed() {
+    var anyPaired = Array.prototype.some.call(mcs, function (c) { return c.checked; });
+    var fixed = /^\s*-?\d+\s*$/.test(seed.value);
+    warn.hidden = !(anyPaired && !fixed);
+  }
+  seed.addEventListener('input', checkSeed);
+  mcs.forEach(function (c) { c.addEventListener('change', checkSeed); });
+  checkSeed();
+})();
+</script>
+{% endblock %}

@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}BOM Assembly P{{ process.id }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/processes">Processes</a> <span>/</span>
-  <strong>BOM P{{ process.id }} {{ process.name }}</strong>
-{% endblock %}
 
 {% block content %}
-<h1>BOM Assembly — P{{ process.id }} {{ process.name }}</h1>
+{% set active_tab = "bom" %}{% include "_process_header.html" %}
 
 {% if not rows %}
 <div class="alert alert-warn">No outgoing flows defined for this process. Add flows first.</div>
