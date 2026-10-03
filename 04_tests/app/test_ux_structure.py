@@ -146,7 +146,7 @@ class TestCalculation:
 def test_indicators_page_and_what_you_get_box(client, t14):
     assert "System KPIs" in client.get(f"/{t14}/indicators").text
     html = client.get(f"/{t14}/mc_parameters").text
-    assert "Sensitivity" in html and "Pathway comparison" in html
+    assert "Sensitivity" in html and "comparison of outputs" in html
 
 
 # ── Process tabs ──────────────────────────────────────────────────────────────

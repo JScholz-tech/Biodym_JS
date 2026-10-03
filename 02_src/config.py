@@ -620,3 +620,42 @@ def load_config_from_yaml(yaml_path: str):
     }
 
     return create_config_object(config_dict)
+
+
+# ---------------------------------------------------------------------------
+# Output locations
+# ---------------------------------------------------------------------------
+#: Every export lands under OUTPUT_ROOT/<study>/<kind>/ — one folder per study,
+#: so running study B no longer overwrites study A's files.
+OUTPUT_ROOT = os.path.join("01_data", "02_output")
+
+
+def study_label(input_path) -> str:
+    """Folder name for a study's outputs.
+
+    ``…/case_studies/<name>/config.yaml`` → ``<name>``; any other file →
+    its stem (``my_model.xlsm`` → ``my_model``); nothing → ``"study"``.
+    """
+    if not input_path:
+        return "study"
+    path = os.path.normpath(str(input_path))
+    stem, _ = os.path.splitext(os.path.basename(path))
+    parent = os.path.basename(os.path.dirname(path))
+    if stem == "config" and parent:
+        return parent
+    return stem or "study"
+
+
+def output_dir(study: str, kind: str = "", root: str | None = None) -> str:
+    """``<root>/<study>/<kind>`` (root defaults to OUTPUT_ROOT); not created here."""
+    parts = [root or OUTPUT_ROOT, study]
+    if kind:
+        parts.append(kind)
+    return os.path.join(*parts)
+
+
+def output_file(study: str, kind: str, filename: str, root: str | None = None) -> str:
+    """Path ``<root>/<study>/<kind>/<filename>``, creating the folder."""
+    folder = output_dir(study, kind, root)
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, filename)

@@ -114,7 +114,7 @@ cp 01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm my_
 uv run voila 01_BioDYM_Dashboard.ipynb
 ```
 
-A clean browser interface opens — enter the path to your `config.yaml` or `.xlsm` file and click Run. No coding required.
+A clean browser interface opens — pick a study (or "Other file…" for an Excel file) and click Run. No coding required. Exports go to `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM version, seed).
 
 **🔬 Option B: Jupyter Notebook (recommended for developers)**
 
@@ -166,7 +166,7 @@ Your Excel file contains several sheets that define your material flow system:
 2. **Set Your Input File**: Update the `input_file` variable to point to your Excel file
 3. **Run All Cells**: Execute the notebook cells in order (Kernel → Restart & Run All)
 4. **Explore Results**: Interactive visualizations will appear automatically
-5. **Export Data**: Results are saved to Excel files in `01_data/02_output/`
+5. **Export Data**: Results are saved to Excel files in `01_data/02_output/<study>/`
 
 ## 🔧 Project Structure
 
@@ -219,16 +219,20 @@ The repository includes the BioDYM Systemmanager template:
 
 ### Generated Outputs
 
-After running the workflow, results are written to `01_data/02_output/`:
+The workflow and the dashboard write each study's results to its own folder,
+`01_data/02_output/<study>/` (the case-study folder name, or the Excel file name):
 
-| Folder | Content |
-|--------|---------|
-| `results/` | Baseline MFA results (Excel) |
+| Folder / file | Content |
+|---------------|---------|
+| `run_info.yaml` | Which run produced the files: configuration SHA-256, bioDYM version, solver result, Monte Carlo seed |
+| `results/` | Baseline MFA results and parameter overview (Excel) |
 | `composition/` | Flow composition data (Excel) |
 | `kpi/` | System KPI dashboard (Excel) |
-| `mc/` | Monte Carlo uncertainty results (Excel) |
-| `figures/` | All exported publication figures (PNG/SVG) |
-| `scenarios/` | Scenario comparison results (Excel) |
+| `mc/` | Monte Carlo results and sensitivity (Excel) |
+| `scenarios/` | Scenario results (Excel) |
+| `sankey/` | Sankey exports (HTML, JSON, SankeyMATIC, xlsx) |
+
+Figures saved with a plot's export button still go to the shared `01_data/02_output/figures/`.
 
 ## 💡 Common Use Cases
 

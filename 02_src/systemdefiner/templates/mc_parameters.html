@@ -11,12 +11,13 @@
     {{ 'on' if cfg.model.run_monte_carlo else 'off' }} in <a href="/{{ cfg.name }}/calculation">2 · Calculation Settings</a></span>
   </div>
   <ul>
-    <li><strong>Uncertainty</strong> — how uncertain each result is: distributions, box plots, time paths
-      <span class="muted">(dashboard: Distributions, Box Plot, Time Paths)</span></li>
+    <li><strong>Uncertainty</strong> — how uncertain each result is: distributions, time paths, flow spread,
+      and a comparison of outputs under the same draws (how often one pathway beats another)
+      <span class="muted">(dashboard tab Uncertainty)</span></li>
     <li><strong>Sensitivity</strong> — which sampled inputs drive that spread, as partial rank correlation (PRCC)
-      <span class="muted">(dashboard: Sensitivity)</span></li>
-    <li><strong>Pathway comparison</strong> — differences between outputs under the same draws, and how often a ranking holds
-      <span class="muted">(dashboard: Sensitivity → Pathway comparison)</span></li>
+      <span class="muted">(dashboard tab Sensitivity)</span></li>
+    <li><strong>Robust scenario effects</strong> — for scenarios marked Paired MC, the effect with its own band
+      <span class="muted">(dashboard tab Scenarios)</span></li>
   </ul>
 </div>
 

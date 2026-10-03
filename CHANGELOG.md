@@ -39,6 +39,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the page that fixes it. The overview lists the checks under their section
   (long lists collapsed), and the tab bar marks sections with errors.
 
+- Dashboard: a study picker (recently used, own studies, tutorials by topic, or any
+  Excel/YAML file) replaces the path field; the SystemDefiner's "Open in
+  Dashboard" preselects the study without running it. Tabs follow the reader's
+  questions: Scenarios (including the paired-MC effect), Uncertainty (Monte Carlo
+  run, distributions, time paths, flow spread, output comparison), Sensitivity
+  (PRCC), Indicators and Checks; the checks verdict appears in the status line.
+  Seed and iterations are taken from the study only.
+- Exports from the dashboard and the workflow go to
+  `01_data/02_output/<study>/`, with a `run_info.yaml` naming the configuration
+  (SHA-256), bioDYM version, solver result and Monte Carlo seed.
+
 ### Fixed
 - SystemDefiner: the scenario list showed the Monte Carlo state under "In
   Selected Scenarios" and vice versa.
