@@ -432,7 +432,7 @@ async def tc_save(request: Request, name: str, pid: int):
             process.expected_inflow_composition = check_comp if check_comp else None
 
         storage.save_case_study(cfg)
-        return RedirectResponse(f"/{name}/tcs", status_code=303)
+        return RedirectResponse(f"/{name}/tcs/{pid}?saved=1", status_code=303)
 
     # Static TC save.
     #
@@ -525,4 +525,4 @@ async def tc_save(request: Request, name: str, pid: int):
 
     cfg.transfer_coefficients.extend(saved)
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/tcs", status_code=303)
+    return RedirectResponse(f"/{name}/tcs/{pid}?saved=1", status_code=303)

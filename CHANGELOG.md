@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `uv run biodym` starts the SystemDefiner and the dashboard together on every
+  platform: free ports are chosen automatically, each app is told where the other
+  runs, the browser opens on the SystemDefiner, and Ctrl+C stops both.
+- SystemDefiner: two-level tab bar with the numbered study sections, a study menu
+  (Open in Dashboard, Download config.yaml, Copy config path, Duplicate, Replace
+  config), the bioDYM logo and a favicon.
+- SystemDefiner: every save returns to the same page with a "Saved" confirmation;
+  long forms keep the save button in view and warn before leaving with unsaved
+  changes.
+
+### Removed
+- The Windows-only desktop launcher (`BioDYM_Launcher.py`, `Start_BioDYM.vbs`,
+  `README_LAUNCHER.txt`) is replaced by `uv run biodym`. `Start_BioDYM.cmd`
+  remains as a double-click shortcut for it.
+
 ---
 
 ## [1.5.0] - 2026-10-01

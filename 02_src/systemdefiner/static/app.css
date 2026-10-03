@@ -1,0 +1,158 @@
+/* bioDYM SystemDefiner — shared styles.
+ *
+ * One stylesheet for every page. Base element styles first, then the
+ * component set (top bar, tabs, menu, flash, save bar, banner, cards).
+ * Pages are migrated from inline style="" to these classes as they are
+ * touched; see 07_AI_Coding_Assistance/261003_Plan_SystemDefinerUX.md.
+ */
+:root {
+  --bg:       #f8f9fa;
+  --surface:  #ffffff;
+  --border:   #dee2e6;
+  --primary:  #2c6e49;
+  --primary-hover: #245a3c;
+  --primary-soft: #e6f0ea;
+  --danger:   #c0392b;
+  --danger-soft: #f8d7da;
+  --warn:     #b9770e;
+  --warn-bg:  #fff3cd;
+  --warn-border: #ffc107;
+  --ok-bg:    #d4edda;
+  --ok-border:#28a745;
+  --text:     #212529;
+  --muted:    #6c757d;
+  --radius:   6px;
+  --topbar-h: 52px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+main { max-width: 1000px; margin: 1.5rem auto 2rem; padding: 0 1.5rem; }
+h1 { font-size: 1.5rem; margin-bottom: 1.25rem; }
+h2 { font-size: 1.15rem; margin-bottom: 0.75rem; margin-top: 1.5rem; }
+a { color: var(--primary); }
+
+/* ── Top bar ────────────────────────────────────────────────────────── */
+.topbar { background: var(--primary); color: #fff; padding: 0 1.5rem; display: flex; align-items: center; gap: 1rem; min-height: var(--topbar-h); flex-wrap: wrap; }
+.topbar a { color: #fff; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: #fff; }
+.brand-logo { height: 20px; width: auto; color: #fff; display: block; }
+.brand-logo svg { height: 20px; width: auto; display: block; }
+.brand-name { font-weight: 600; font-size: 1rem; letter-spacing: 0.01em; opacity: 0.95; }
+.topbar-study { display: inline-flex; align-items: center; gap: 0.5rem; padding-left: 1rem; border-left: 1px solid rgba(255,255,255,0.35); font-weight: 600; }
+.topbar-study a { text-decoration: none; }
+.topbar-study a:hover { text-decoration: underline; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.topbar-btn { color: #fff; text-decoration: none; font-size: 0.9rem; padding: 0.25rem 0.7rem; border: 1px solid rgba(255,255,255,0.45); border-radius: var(--radius); background: none; font: inherit; cursor: pointer; }
+.topbar-btn:hover { background: rgba(255,255,255,0.15); }
+
+/* Study menu (a <details> dropdown, no JS needed to open it) */
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0,0,0,0.12); padding: 0.35rem; z-index: 50; display: grid; }
+.menu-panel a, .menu-panel button { display: block; width: 100%; text-align: left; padding: 0.45rem 0.7rem; border-radius: 4px; color: var(--text); text-decoration: none; background: none; border: 0; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.menu-panel a:hover, .menu-panel button:hover { background: var(--primary-soft); }
+.menu-panel form { margin: 0; }
+.menu-panel hr { border: 0; border-top: 1px solid var(--border); margin: 0.3rem 0; }
+.menu-panel .danger { color: var(--danger); }
+
+/* ── Tab bar (two levels) ───────────────────────────────────────────── */
+.tabs { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; overflow-x: auto; }
+.tabs-row { display: flex; gap: 0.15rem; max-width: 1000px; margin: 0 auto; white-space: nowrap; }
+.tab { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.7rem 0.75rem 0.6rem; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-bottom: 3px solid transparent; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.tab .num { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; color: inherit; opacity: 0.75; }
+.tab.disabled { color: #adb5bd; cursor: default; }
+.subtabs { background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 1.5rem; overflow-x: auto; }
+.subtabs .tab { padding: 0.45rem 0.7rem 0.4rem; font-size: 0.86rem; border-bottom-width: 2px; }
+
+/* ── Cards ──────────────────────────────────────────────────────────── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem; }
+
+/* ── Tables ─────────────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+th { background: var(--bg); text-align: left; padding: 0.5rem 0.75rem; border-bottom: 2px solid var(--border); font-weight: 600; }
+td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f1f3f5; }
+
+/* ── Forms ──────────────────────────────────────────────────────────── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-grid.single { grid-template-columns: 1fr; }
+label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+input[type=text], input[type=number], select, textarea {
+  width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 0.95rem; background: var(--surface);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+.field { margin-bottom: 0.75rem; }
+.field-help { color: var(--muted); font-size: 0.82rem; margin-top: 0.3rem; line-height: 1.45; }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.btn { display: inline-block; padding: 0.45rem 1rem; border-radius: var(--radius); font-size: 0.9rem; font-weight: 600; cursor: pointer; border: none; text-decoration: none; transition: background 0.15s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: var(--border); color: var(--text); }
+.btn-secondary:hover { background: #ced4da; }
+.btn-danger { background: var(--danger); color: #fff; font-size: 0.82rem; padding: 0.3rem 0.65rem; }
+.btn-danger:hover { background: #a93226; }
+.btn-sm { font-size: 0.82rem; padding: 0.3rem 0.65rem; }
+.btn-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.btn:focus-visible, .tab:focus-visible, .topbar-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Save bar: the row holding a long form's submit button stays in view. */
+.save-bar { position: sticky; bottom: 0; z-index: 20; margin-top: 1.25rem; padding: 0.7rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 -4px 14px rgba(0,0,0,0.06); }
+.save-bar .dirty-note { color: var(--warn); font-size: 0.85rem; display: none; }
+form.is-dirty .save-bar .dirty-note { display: inline; }
+
+/* ── Alerts, flash, banner ──────────────────────────────────────────── */
+.alert { padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; font-size: 0.9rem; }
+.alert-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
+.alert-ok   { background: var(--ok-bg);   border: 1px solid var(--ok-border); }
+.alert-err  { background: var(--danger-soft); border: 1px solid #f5c6cb; }
+ul.errors { margin: 0; padding-left: 1.25rem; }
+.flash { display: flex; align-items: center; gap: 0.5rem; background: var(--ok-bg); border: 1px solid var(--ok-border); color: #155724; border-radius: var(--radius); padding: 0.55rem 0.9rem; margin-bottom: 1rem; font-size: 0.9rem; font-weight: 500; transition: opacity 0.6s ease; }
+.flash.fade { opacity: 0; }
+.banner { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: var(--primary-soft); border: 1px solid #c3dccd; border-radius: var(--radius); padding: 0.65rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+
+/* ── Collapsible blocks ─────────────────────────────────────────────── */
+details { border: 1px solid var(--border); border-radius: var(--radius); margin-top: 1rem; }
+details summary { padding: 0.6rem 0.9rem; cursor: pointer; font-weight: 600; background: var(--bg); border-radius: var(--radius); user-select: none; }
+details[open] summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+details.menu { border: 0; margin: 0; }
+details.menu summary { padding: 0; background: none; font-weight: inherit; border: 0; }
+.details-body { padding: 1rem; }
+.tutorials-section { margin: 0 0 1.25rem; background: var(--surface); }
+.tutorials-section > summary { padding: 0.8rem 1rem; }
+.tutorials-intro { padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
+.tutorials-section .card { border: 0; border-radius: 0; margin: 0; }
+
+/* ── Study header band (diagram + description) ──────────────────────── */
+.diagram-band { background: var(--bg); border-bottom: 1px solid var(--border); text-align: center; padding: 0.45rem; }
+.diagram-band img { max-height: 150px; max-width: 100%; object-fit: contain; cursor: zoom-in; border-radius: var(--radius); }
+.study-desc { background: var(--bg); border-bottom: 1px solid var(--border); padding: 0.7rem 1.5rem; color: var(--text); font-size: 0.92rem; line-height: 1.55; }
+.study-desc > :first-child { margin-top: 0; }
+.study-desc > :last-child { margin-bottom: 0; }
+.study-desc h1, .study-desc h2, .study-desc h3 { font-size: 1.05rem; margin: 0.6rem 0 0.3rem; }
+.study-desc p { margin: 0.4rem 0; }
+.study-desc ul, .study-desc ol { margin: 0.4rem 0; padding-left: 1.4rem; }
+.study-desc code { background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 0.05rem 0.3rem; font-size: 0.85em; }
+.study-desc a { color: var(--primary); }
+
+/* ── Misc ───────────────────────────────────────────────────────────── */
+.muted { color: var(--muted); font-size: 0.88rem; }
+.tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0.1rem 0.45rem; font-size: 0.8rem; font-family: monospace; }
+
+@media (max-width: 720px) {
+  main { padding: 0 0.75rem; }
+  .topbar, .tabs, .subtabs { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .topbar-study { border-left: 0; padding-left: 0; }
+  table th:nth-child(2), table td:nth-child(2) { display: none; }
+  .btn-row input[type=text] { width: 105px !important; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .flash { transition: none; } }
+pre.cmd { font-family: ui-monospace, Consolas, monospace; font-size: 0.9rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; overflow-x: auto; }

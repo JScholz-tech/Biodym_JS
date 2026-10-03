@@ -9,4 +9,7 @@ import uvicorn
 # can opt in with:  SYSTEMDEFINER_RELOAD=1 uv run python -m systemdefiner
 _reload = os.environ.get("SYSTEMDEFINER_RELOAD", "").lower() in ("1", "true", "yes")
 
-uvicorn.run("systemdefiner.main:app", host="127.0.0.1", port=8001, reload=_reload)
+# `uv run biodym` picks a free port and passes it here.
+_port = int(os.environ.get("SYSTEMDEFINER_PORT", "8001"))
+
+uvicorn.run("systemdefiner.main:app", host="127.0.0.1", port=_port, reload=_reload)

@@ -9,28 +9,19 @@ BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzi
 
 ## ⚡ Quick Start (5 minutes)
 
-### Windows launcher (no terminal needed)
-
-After BioDYM has been installed with `uv sync`, double-click
-**`Start_BioDYM.vbs`** in the BioDYM folder. The launcher can start or stop the
-BioDYM Dashboard and SystemDefiner and opens them in the default web browser.
-
-The launcher must remain in the BioDYM folder. Use **Open logs** in the launcher
-if an application does not start. If Windows blocks VBScript, use
-`Start_BioDYM.cmd` instead.
-
-If an older BioDYM instance is still running, the launcher can identify and
-stop it after confirmation. Unrelated port conflicts are handled by offering
-the next available local port.
-
 1. **Install**: `uv sync` (or `conda env create -f environment.yml && conda activate biodym_env`)
 
-2. **Define your system**: `uv run python -m systemdefiner` → opens **bioDYM SystemDefiner** at http://localhost:8001
-   Tutorial studies T01–T14 are pre-loaded. Export your study as `config.yaml`.
+2. **Start bioDYM**: `uv run biodym` — starts the **SystemDefiner** and the **Dashboard**
+   together and opens the SystemDefiner in your browser (Ctrl+C stops both). On Windows you can
+   double-click **`Start_BioDYM.cmd`** instead. The tutorial studies are pre-loaded.
 
 3. **Run the analysis** — choose one:
-   - **Dashboard** *(no code)*: `uv run voila 01_BioDYM_Dashboard.ipynb`
+   - **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the SystemDefiner, or
+     `uv run voila 01_BioDYM_Dashboard.ipynb` on its own
    - **Notebook** *(full control)*: `uv run jupyter lab` → open `00_BioDYM_Workflow.ipynb`
+
+   Each app also starts on its own: `uv run python -m systemdefiner` (port 8001),
+   `uv run voila 01_BioDYM_Dashboard.ipynb` (port 8866).
 
 4. **Explore**: Interactive visualizations and exports appear automatically.
 
@@ -49,7 +40,7 @@ the next available local port.
 
 ### Process Logic & Configuration
 - **bioDYM SystemDefiner** - Visual web app for defining case studies and exporting YAML configs
-  (`uv run python -m systemdefiner` → http://localhost:8001)
+  (`uv run biodym` starts it together with the dashboard)
 - **YAML-only workflow** - Run the full engine from a `config.yaml` without an Excel file
 - **Excel-based Configuration** - Pure data input via Excel Systemmanager, no programming required
 - **Interactive Jupyter Notebook** - Step-by-step analysis workflow with guided execution

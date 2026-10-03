@@ -105,7 +105,7 @@ async def compositions_save(request: Request, name: str):
             new_comps.append(FlowComposition(flow_id=flow.id, values=values, refs=refs))
     cfg.flow_compositions = kept + new_comps
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/compositions", status_code=303)
+    return RedirectResponse(f"/{name}/compositions?saved=1", status_code=303)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -211,7 +211,7 @@ async def bom_save(request: Request, name: str, pid: int):
         BomAssemblyEntry(process_id=pid, flows=bom_flows, refs=refs)
     )
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/bom/{pid}", status_code=303)
+    return RedirectResponse(f"/{name}/bom/{pid}?saved=1", status_code=303)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -312,4 +312,4 @@ async def initial_stock_save(request: Request, name: str, pid: int):
             )
         )
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/processes", status_code=303)
+    return RedirectResponse(f"/{name}/initial_stock/{pid}?saved=1", status_code=303)

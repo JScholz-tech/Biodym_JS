@@ -4,136 +4,147 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}bioDYM SystemDefiner{% endblock %}</title>
-  <style>
-    :root {
-      --bg:       #f8f9fa;
-      --surface:  #ffffff;
-      --border:   #dee2e6;
-      --primary:  #2c6e49;
-      --primary-hover: #245a3c;
-      --danger:   #c0392b;
-      --warn-bg:  #fff3cd;
-      --warn-border: #ffc107;
-      --ok-bg:    #d4edda;
-      --ok-border:#28a745;
-      --text:     #212529;
-      --muted:    #6c757d;
-      --radius:   6px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
-
-    /* Nav */
-    nav { background: var(--primary); color: #fff; padding: 0 1.5rem; display: flex; align-items: center; gap: 1rem; height: 52px; }
-    nav a.brand { font-weight: 700; font-size: 1.1rem; color: #fff; text-decoration: none; }
-    nav .breadcrumb { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; opacity: 0.85; }
-    nav .breadcrumb a { color: #fff; text-decoration: none; }
-    nav .breadcrumb a:hover { text-decoration: underline; }
-    nav .breadcrumb span { opacity: 0.6; }
-
-    /* Layout */
-    main { max-width: 1000px; margin: 2rem auto; padding: 0 1.5rem; }
-    h1 { font-size: 1.5rem; margin-bottom: 1.25rem; }
-    h2 { font-size: 1.15rem; margin-bottom: 0.75rem; margin-top: 1.5rem; }
-
-    /* Cards */
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem; }
-
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
-    th { background: var(--bg); text-align: left; padding: 0.5rem 0.75rem; border-bottom: 2px solid var(--border); font-weight: 600; }
-    td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f1f3f5; }
-
-    /* Forms */
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    .form-grid.single { grid-template-columns: 1fr; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
-    input[type=text], input[type=number], select, textarea {
-      width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border);
-      border-radius: var(--radius); font-size: 0.95rem; background: var(--surface);
-    }
-    input:focus, select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
-    .field { margin-bottom: 0.75rem; }
-
-    /* Buttons */
-    .btn { display: inline-block; padding: 0.45rem 1rem; border-radius: var(--radius); font-size: 0.9rem; font-weight: 600; cursor: pointer; border: none; text-decoration: none; transition: background 0.15s; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: var(--border); color: var(--text); }
-    .btn-secondary:hover { background: #ced4da; }
-    .btn-danger { background: var(--danger); color: #fff; font-size: 0.82rem; padding: 0.3rem 0.65rem; }
-    .btn-danger:hover { background: #a93226; }
-    .btn-sm { font-size: 0.82rem; padding: 0.3rem 0.65rem; }
-    .btn-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-
-    /* Alerts */
-    .alert { padding: 0.75rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; font-size: 0.9rem; }
-    .alert-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
-    .alert-ok   { background: var(--ok-bg);   border: 1px solid var(--ok-border); }
-    .alert-err  { background: #f8d7da; border: 1px solid #f5c6cb; }
-    ul.errors { margin: 0; padding-left: 1.25rem; }
-
-    /* Collapsible param blocks */
-    details { border: 1px solid var(--border); border-radius: var(--radius); margin-top: 1rem; }
-    details summary { padding: 0.6rem 0.9rem; cursor: pointer; font-weight: 600; background: var(--bg); border-radius: var(--radius); user-select: none; }
-    details[open] summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
-    .details-body { padding: 1rem; }
-    .tutorials-section { margin: 0 0 1.25rem; background: var(--surface); }
-    .tutorials-section > summary { padding: 0.8rem 1rem; }
-    .tutorials-intro { padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
-    .tutorials-section .card { border: 0; border-radius: 0; margin: 0; }
-    @media (max-width: 720px) {
-      main { padding: 0 0.75rem; }
-      table th:nth-child(2), table td:nth-child(2) { display: none; }
-      .btn-row input[type=text] { width: 105px !important; }
-    }
-
-    /* Misc */
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .tag { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0.1rem 0.45rem; font-size: 0.8rem; font-family: monospace; }
-    .diagram-band { background: var(--bg); border-bottom: 1px solid var(--border); text-align: center; padding: 0.45rem; }
-    .diagram-band img { max-height: 150px; max-width: 100%; object-fit: contain; cursor: zoom-in; border-radius: var(--radius); }
-    .study-desc { background: var(--bg); border-bottom: 1px solid var(--border); padding: 0.7rem 1.5rem; color: var(--text); font-size: 0.92rem; line-height: 1.55; }
-    .study-desc > :first-child { margin-top: 0; }
-    .study-desc > :last-child { margin-bottom: 0; }
-    .study-desc h1, .study-desc h2, .study-desc h3 { font-size: 1.05rem; margin: 0.6rem 0 0.3rem; }
-    .study-desc p { margin: 0.4rem 0; }
-    .study-desc ul, .study-desc ol { margin: 0.4rem 0; padding-left: 1.4rem; }
-    .study-desc code { background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 0.05rem 0.3rem; font-size: 0.85em; }
-    .study-desc a { color: var(--primary); }
-    .nav-back { color: #fff; text-decoration: none; font-size: 0.9rem; opacity: 0.9; padding: 0.2rem 0.6rem; border: 1px solid rgba(255,255,255,0.4); border-radius: var(--radius); }
-    .nav-back:hover { background: rgba(255,255,255,0.15); }
-  </style>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<nav>
-  <a class="brand" href="/">bioDYM SystemDefiner</a>
-  {% if cfg is defined and cfg %}
-  <a class="nav-back" href="/{{ cfg.name }}" title="Back to study overview">&larr; Back to study</a>
-  <button type="button" class="nav-back" style="cursor:pointer;background:none;color:#fff;font:inherit" onclick="
-    navigator.clipboard.writeText('01_data/01_input/case_studies/{{ cfg.name }}/config.yaml');
-    this.textContent='Copied!';
-    setTimeout(() => this.textContent='Copy config path', 1500);
-  ">Copy config path</button>
+{% set has_study = cfg is defined and cfg %}
+<header class="topbar">
+  <a class="brand" href="/" title="All case studies">
+    <span class="brand-logo" aria-hidden="true">{{ logo_svg | safe }}</span>
+    <span class="brand-name">SystemDefiner</span>
+  </a>
+  {% if has_study %}
+  <span class="topbar-study"><a href="/{{ cfg.name }}">{{ cfg.name }}</a></span>
   {% endif %}
-  <div class="breadcrumb">
-    {% block breadcrumb %}{% endblock %}
+  <div class="topbar-right">
+    {% if has_study %}
+    <details class="menu" id="study-menu">
+      <summary class="topbar-btn">Study ▾</summary>
+      <div class="menu-panel" role="menu">
+        <a href="/{{ cfg.name }}/open-dashboard" target="_blank" rel="noopener" role="menuitem">Open in Dashboard</a>
+        <a href="/{{ cfg.name }}/export" role="menuitem">Download config.yaml</a>
+        <button type="button" role="menuitem" id="copy-config-path"
+                data-path="01_data/01_input/case_studies/{{ cfg.name }}/config.yaml">Copy config path</button>
+        <hr>
+        <form method="post" action="/{{ cfg.name }}/clone" data-no-guard>
+          <button type="submit" role="menuitem">Duplicate study</button>
+        </form>
+        <a href="/{{ cfg.name }}/import" role="menuitem" class="danger">Replace config (YAML / Excel)…</a>
+      </div>
+    </details>
+    {% endif %}
+    <a class="topbar-btn" href="/glossary" title="What do these terms mean?">Glossary</a>
   </div>
-  <a class="nav-back" href="/glossary" style="margin-left:auto" title="What do these terms mean?">Glossary</a>
+</header>
+
+{% if has_study %}
+{% set nav = study_nav(cfg.name, request.url.path) %}
+<nav class="tabs" aria-label="Study sections">
+  <div class="tabs-row">
+    <a class="tab{% if nav.overview_active %} active{% endif %}" href="{{ nav.overview_href }}">Overview</a>
+    {% for s in nav.sections %}
+      {% if s.href %}
+      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}"><span class="num">{{ s.num }}</span>{{ s.short }}</a>
+      {% else %}
+      <span class="tab disabled" title="{{ s.title }} — coming in this release"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
 </nav>
-{% if cfg is defined and cfg and study_has_diagram(cfg.name) %}
+{% if nav.subtabs %}
+<nav class="subtabs" aria-label="{{ nav.current.title }}">
+  <div class="tabs-row">
+    {% for p in nav.subtabs %}
+      {% if p.href %}
+      <a class="tab{% if p.active %} active{% endif %}" href="{{ p.href }}">{{ p.label }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</nav>
+{% endif %}
+{% endif %}
+
+{% if has_study and study_has_diagram(cfg.name) %}
 <div class="diagram-band">
   <img src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}"
        title="Open full size" onclick="window.open('/{{ cfg.name }}/diagram', '_blank')">
 </div>
 {% endif %}
-{% if cfg is defined and cfg and cfg.description %}
+{% if has_study and cfg.description %}
 <div class="study-desc">{{ cfg.description | markdown | safe }}</div>
 {% endif %}
+
 <main>
+  {% if request.query_params.get('saved') %}
+  <div class="flash" id="flash-saved" role="status">✓ Saved <span id="flash-time"></span></div>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
+
+<script>
+(function () {
+  // ── Saved flash: show the local time, fade out, drop ?saved from the URL ──
+  var flash = document.getElementById('flash-saved');
+  if (flash) {
+    var t = new Date();
+    document.getElementById('flash-time').textContent =
+      t.getHours().toString().padStart(2, '0') + ':' + t.getMinutes().toString().padStart(2, '0');
+    setTimeout(function () { flash.classList.add('fade'); }, 3500);
+    setTimeout(function () { flash.remove(); }, 4200);
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.delete('saved');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+
+  // ── Copy config path (study menu) ────────────────────────────────────────
+  var copyBtn = document.getElementById('copy-config-path');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var label = copyBtn.textContent;
+      navigator.clipboard.writeText(copyBtn.dataset.path).then(function () {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(function () { copyBtn.textContent = label; }, 1500);
+      }, function () { window.prompt('Config path:', copyBtn.dataset.path); });
+    });
+  }
+
+  // Close the study menu when clicking elsewhere.
+  document.addEventListener('click', function (e) {
+    var m = document.getElementById('study-menu');
+    if (m && m.open && !m.contains(e.target)) m.open = false;
+  });
+
+  // ── Unsaved-changes guard ────────────────────────────────────────────────
+  // A form counts as changed when its serialised content differs from the
+  // snapshot taken after load (so rows added/removed by script count too,
+  // and expand/collapse buttons do not). Opt out with data-no-guard.
+  function serialise(form) {
+    try { return new URLSearchParams(new FormData(form)).toString(); }
+    catch (e) { return ''; }
+  }
+  var guarded = [];
+  function snapshot() {
+    guarded = Array.prototype.filter.call(document.forms, function (f) {
+      return (f.getAttribute('method') || '').toLowerCase() === 'post' && !f.hasAttribute('data-no-guard');
+    }).map(function (f) { return { form: f, base: serialise(f), submitting: false }; });
+    guarded.forEach(function (g) {
+      var update = function () { g.form.classList.toggle('is-dirty', serialise(g.form) !== g.base); };
+      g.form.addEventListener('input', update);
+      g.form.addEventListener('change', update);
+      g.form.addEventListener('click', function () { setTimeout(update, 0); });
+      g.form.addEventListener('submit', function () { g.submitting = true; });
+    });
+  }
+  // After load: some pages build their inputs in script on DOMContentLoaded.
+  window.addEventListener('load', function () { setTimeout(snapshot, 0); });
+  window.addEventListener('beforeunload', function (e) {
+    var dirty = guarded.some(function (g) { return !g.submitting && serialise(g.form) !== g.base; });
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+})();
+</script>
 </body>
 </html>

@@ -168,6 +168,10 @@ everything is cached.)
 
 There are three ways to use BioDYM. If you're brand new, start with **A**.
 
+> **Shortcut:** `uv run biodym` starts the SystemDefiner (C) and the dashboard (A)
+> together and opens your browser. On Windows, double-clicking `Start_BioDYM.cmd`
+> does the same. Press `Ctrl+C` (or close the window) to stop both.
+
 ### A) The dashboard — point-and-click, zero coding (best first experience)
 
 ```powershell
@@ -241,6 +245,7 @@ open a terminal, and run:
 
 | I want to… | Command |
 |------------|---------|
+| Start SystemDefiner + dashboard together | `uv run biodym` (Windows: double-click `Start_BioDYM.cmd`) |
 | Open the click-through dashboard | `uv run voila 01_BioDYM_Dashboard.ipynb` |
 | Open the full analysis notebook | `uv run jupyter lab` |
 | Build a system visually | `uv run python -m systemdefiner` → http://localhost:8001 |

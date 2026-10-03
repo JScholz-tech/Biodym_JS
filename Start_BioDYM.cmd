@@ -1,32 +1,30 @@
 @echo off
+rem Double-click to start the bioDYM SystemDefiner and dashboard.
+rem Same as running "uv run biodym" in this folder. Close this window
+rem (or press Ctrl+C in it) to stop both apps.
 setlocal
 cd /d "%~dp0"
-
-if not exist "BioDYM_Launcher.py" (
-    echo BioDYM_Launcher.py is missing.
-    echo Extract all launcher files into the main BioDYM folder.
-    pause
-    exit /b 1
-)
+title bioDYM
 
 where uv >nul 2>&1
 if not errorlevel 1 (
-    uv run pythonw "BioDYM_Launcher.py"
-    exit /b
+    uv run biodym
+    goto :end
 )
 
-if exist ".venv\Scripts\pythonw.exe" (
-    start "" ".venv\Scripts\pythonw.exe" "BioDYM_Launcher.py"
-    exit /b 0
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" "02_src\systemdefiner\launch.py"
+    goto :end
 )
 
 where conda >nul 2>&1
 if not errorlevel 1 (
-    conda run -n biodym_env pythonw "BioDYM_Launcher.py"
-    exit /b
+    conda run --no-capture-output -n biodym_env python "02_src\systemdefiner\launch.py"
+    goto :end
 )
 
-echo No BioDYM environment was found.
-echo Install BioDYM with uv sync or create the biodym_env Conda environment.
+echo No bioDYM environment was found.
+echo Install bioDYM with "uv sync" or create the biodym_env Conda environment.
+
+:end
 pause
-exit /b 1

@@ -48,6 +48,7 @@ EXPECTED_ROUTES = [
     ("POST", "/{name}/references/note"),
     ("POST", "/{name}/references/delete"),
     ("GET", "/{name}/export"),
+    ("GET", "/{name}/open-dashboard"),
     ("GET", "/{name}/diagram"),
     ("POST", "/{name}/diagram"),
     ("POST", "/{name}/diagram/delete"),

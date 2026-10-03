@@ -203,7 +203,7 @@ async def process_edit_save(request: Request, name: str, pid: int):
         ]
 
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/processes", status_code=303)
+    return RedirectResponse(f"/{name}/processes/{pid}/edit?saved=1", status_code=303)
 
 
 @router.post("/{name}/processes/{pid}/delete")

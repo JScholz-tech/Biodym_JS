@@ -9,8 +9,7 @@ from pathlib import Path
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
-
-from systemdefiner import storage
+from systemdefiner import nav, storage
 
 _HERE = Path(__file__).parent
 
@@ -20,6 +19,13 @@ templates = Jinja2Templates(directory=_HERE / "templates")
 templates.env.globals["study_has_diagram"] = (
     lambda name: storage.diagram_path(name) is not None
 )
+
+# Two-level study tab bar (see nav.py).
+templates.env.globals["study_nav"] = nav.study_nav
+
+# The logo is inlined (not an <img>) so it takes the top bar's text colour.
+_LOGO_SVG = (_HERE / "static" / "biodym-logo.svg").read_text(encoding="utf-8")
+templates.env.globals["logo_svg"] = _LOGO_SVG
 
 
 def _render_markdown(text: str) -> str:
@@ -32,8 +38,8 @@ def _render_markdown(text: str) -> str:
     if not text:
         return ""
     try:
-        import markdown as _md
         import bleach as _bleach
+        import markdown as _md
 
         html = _md.markdown(text, extensions=["extra", "sane_lists", "nl2br"])
         allowed_tags = {
