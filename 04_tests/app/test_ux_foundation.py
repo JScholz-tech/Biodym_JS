@@ -69,7 +69,8 @@ class TestStudyNav:
         model = nav.study_nav("S", "/S/analysis")
         assert model["current"]["num"] == 6
         assert model["sections"][5]["href"] == "/S/indicators"   # first page wins
-        assert [p["key"] for p in model["subtabs"]] == ["indicators", "buf"]
+        keys = [p["key"] for p in model["subtabs"]]
+        assert keys[0] == "indicators" and keys.count("buf") == 1
 
 
 # ── Rendered pages ────────────────────────────────────────────────────────────

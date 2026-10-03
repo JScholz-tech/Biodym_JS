@@ -50,6 +50,18 @@ TITLE_OVERRIDES: dict[str, str] = {
     "T15_DSM_Components": "DSM components",
 }
 
+def register_topic(topic: str, names: list[str]) -> None:
+    """Add tutorials to a topic (private tracks register theirs, as with nav).
+
+    Idempotent: names already placed under the topic are not added twice.
+    """
+    for existing, listed in TOPICS:
+        if existing == topic:
+            listed.extend(n for n in names if n not in listed)
+            return
+    TOPICS.append((topic, list(names)))
+
+
 _TITLE_RE = re.compile(r"Tutorial\s+T\d+[a-z]?\s*[—–-]\s*(.+)", re.IGNORECASE)
 _NUM_RE = re.compile(r"^T(\d{2}[a-z]?)_")
 

@@ -26,12 +26,17 @@ def tutorial(isolated_case_studies):
 
 # ── Shipped data ──────────────────────────────────────────────────────────────
 
-def test_every_tracked_study_ships_read_only():
-    files = subprocess.run(
-        ["git", "ls-files", "01_data/01_input/case_studies/*/config.yaml"],
-        cwd=_ROOT, capture_output=True, text=True, check=True,
-    ).stdout.split()
-    assert files, "no tracked studies found"
+def test_every_tracked_tutorial_ships_read_only():
+    # Tutorials and fixtures (T##_…) only: a private track also tracks the
+    # author's own studies, which must stay editable.
+    files = [
+        f for f in subprocess.run(
+            ["git", "ls-files", "01_data/01_input/case_studies/*/config.yaml"],
+            cwd=_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.split()
+        if storage._TUTORIAL_NAME_RE.match(f.split("/")[3])
+    ]
+    assert files, "no tracked tutorials found"
     for f in files:
         raw = yaml.safe_load((_ROOT / f).read_text(encoding="utf-8"))
         assert raw.get("readonly") is True, f
@@ -115,6 +120,7 @@ class TestStartPage:
 
 
 def test_every_shipped_tutorial_has_a_topic():
+    import systemdefiner.main  # noqa: F401  (routers of private tracks register their topics)
     from systemdefiner.tutorials import FIXTURES, TOPICS
 
     placed = {n for _, names in TOPICS for n in names} | set(FIXTURES)
