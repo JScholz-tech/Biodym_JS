@@ -60,8 +60,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   relative uncertainty; output comparison and paired scenario effects lead with a
   plain-language result; sensitivity tables, heatmap and tornado use readable names
   and grey out non-significant inputs.
+- Cross-tool benchmark studies `BX01`–`BX07` (read-only, group "Benchmarks"):
+  rebuilds of ODYM tutorials 1, 2, 3 and 6 (also flodym examples 1–3) and of
+  the IPCC Tier 2 harvested-wood-products calculation after Pilli et al. (2015)
+  with FAOSTAT inflows. Each config carries its sources and the expected results.
 
 ### Fixed
+- **Results change for studies with LogNormal lifetimes.** A LogNormal DSM
+  lifetime now has the entered mean and standard deviation. ODYM converts
+  Mean/StdDev with the ratio inverted (σ² = ln(1 + Mean²/StdDev²)), and bioDYM
+  passed them through unchanged, so "LogNormal 20/5" had a standard deviation
+  of 80 years and a median of 4.85 years. bioDYM now hands ODYM
+  StdDev' = Mean²/StdDev, which yields the textbook distribution. Affects the
+  T04 and T15 tutorials and every study with a LogNormal category or initial
+  stock; other lifetime types are unchanged.
 - Monte Carlo time paths computed the mean and bands from the 100 drawn paths
   only; they now use every iteration (the median replaces the mean).
 - Monte Carlo views opened on DM instead of material (alphabetical element order).
