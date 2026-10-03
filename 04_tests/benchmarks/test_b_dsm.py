@@ -112,15 +112,20 @@ def _category_sf(cat, num_years, lognormal="lognormal"):
     )
 
 
-def _compare(res, ref_stock, ref_outflow, element="material"):
-    """Worst rel. error over stock, total outflow and each split outflow."""
+def _compare(res, ref_stock, ref_outflow, element="material", floor=1e-12):
+    """Worst rel. error over stock, total outflow and each split outflow.
+
+    ``floor`` is passed to ``an.max_rel_error`` (relative to the series peak).
+    """
     split = _output_split(res)
     errs = {
-        "stock": an.max_rel_error(res.stock(PID, element), ref_stock),
-        "outflow total": an.max_rel_error(_outflow_total(res, element), ref_outflow),
+        "stock": an.max_rel_error(res.stock(PID, element), ref_stock, floor),
+        "outflow total": an.max_rel_error(
+            _outflow_total(res, element), ref_outflow, floor
+        ),
     }
     for f in OUTFLOWS:
-        errs[f] = an.max_rel_error(res.flow(f, element), split[f] * ref_outflow)
+        errs[f] = an.max_rel_error(res.flow(f, element), split[f] * ref_outflow, floor)
     return errs
 
 
@@ -325,10 +330,10 @@ def _t04_reference(res, lognormal):
 
 
 def test_b34_t04_as_shipped(run_variant):
-    """All five T04 categories at once, LogNormal in ODYM's parametrisation
-    (see ``test_b34_t04_lognormal_parametrisation``)."""
+    """All five T04 categories at once, LogNormal in the textbook
+    parametrisation (see ``test_b34_t04_lognormal_is_textbook``)."""
     res = run_variant(T04)
-    ref_stock, ref_out = _t04_reference(res, lognormal="lognormal_odym")
+    ref_stock, ref_out = _t04_reference(res, lognormal="lognormal")
     errs = _compare(res, ref_stock, ref_out)
     worst = max(errs.values())
     record(
@@ -336,23 +341,25 @@ def test_b34_t04_as_shipped(run_variant):
         "per-category sf convolved with inflow",
         worst,
         RTOL,
-        note="LogNormal category evaluated in ODYM's parametrisation",
+        note="LogNormal category evaluated in the textbook parametrisation",
     )
     assert worst <= RTOL, errs
 
 
-def test_b34_t04_lognormal_follows_odym_convention(run_variant):
+def test_b34_t04_lognormal_is_textbook(run_variant):
     """Pins a convention that matters for the paper.
 
-    ODYM (2024-11-27) converts LogNormal Mean/StdDev with
-    σ² = ln(1 + Mean²/StdDev²) where moment matching needs
-    σ² = ln(1 + StdDev²/Mean²). bioDYM passes Mean/StdDev straight through,
-    so T04's "LogNormal 20/5" is lognorm(s=√ln17, scale=20/√17): mean 20,
-    std 80 (not 5), median 4.85 years.
+    A LogNormal lifetime with Mean/StdDev means the mean and standard deviation
+    of the lifetime itself: σ² = ln(1 + StdDev²/Mean²), μ = ln(Mean) - σ²/2.
+    ODYM (2024-11-27 and 1.0.0) converts with σ² = ln(1 + Mean²/StdDev²)
+    instead, so passing Mean/StdDev through unchanged made T04's
+    "LogNormal 20/5" a distribution with std 80 and median 4.85 years.
+    bioDYM now hands ODYM StdDev' = Mean²/StdDev, for which ODYM's formula
+    yields exactly the textbook σ and μ (defect D1, fixed for v1.5.1).
 
-    This test asserts (a) the engine matches the ODYM convention exactly and
-    (b) it DIFFERS from the textbook parametrisation. If the engine is fixed,
-    (b) fails -- update the reference then, do not loosen the tolerance.
+    Asserts (a) the engine matches the textbook parametrisation exactly and
+    (b) it DIFFERS from what ODYM computes for the raw parameters, so a
+    regression to pass-through cannot go unnoticed.
     """
     lognormal = next(
         c
@@ -364,39 +371,37 @@ def test_b34_t04_lognormal_follows_odym_convention(run_variant):
     inflow = res.inflow(INFLOW)
     T = len(inflow)
 
-    # (a) ODYM convention -- exact
-    sf_odym = an.sf_lognormal_odym_convention(np.arange(T), mean, std)
-    ref_stock, ref_out, _ = an.dsm_inflow_driven(inflow, sf_odym)
-    errs = _compare(res, ref_stock, ref_out)
+    # (a) textbook (moment-matched) parametrisation -- exact.
+    # With std 5 the survival stays ~1 for the first years, so the outflow there
+    # is a difference of two numbers near 100 (1.7e-12 at age 3, peak ~8.6):
+    # cancellation leaves ~1e-14 absolute noise on values that small, which no
+    # relative metric survives. So: relative error above 1e-4 x peak, plus a
+    # strict absolute check over all years (max |diff| / peak, ~1e-15).
+    sf_text = an.sf_lognormal(np.arange(T), mean, std)
+    ref_stock, ref_out, _ = an.dsm_inflow_driven(inflow, sf_text)
+    abs_err = np.max(np.abs(_outflow_total(res) - ref_out)) / np.max(np.abs(ref_out))
+    assert abs_err <= 1e-14, abs_err
+    errs = _compare(res, ref_stock, ref_out, floor=1e-4)
     worst = max(errs.values())
     record(
         f"B3/B4 DSM LogNormal {mean:g}/{std:g} (T04 category)",
-        "ODYM-convention lognormal sf convolved with inflow",
+        "textbook lognormal sf (moment matching) convolved with inflow",
         worst,
         RTOL,
-        note="effective lifetime std = mean^2/std = "
-        f"{mean**2 / std:g} yr, median {mean / np.sqrt(1 + (mean / std) ** 2):.2f} yr",
+        note=f"lifetime mean {mean:g} yr, std {std:g} yr",
     )
     assert worst <= RTOL, errs
 
-    # the distribution ODYM actually uses: mean kept, std = mean²/std
-    sigma2 = np.log(1.0 + (mean / std) ** 2)
-    median = mean / np.sqrt(1.0 + (mean / std) ** 2)
-    eff_mean = median * np.exp(sigma2 / 2)
-    eff_std = eff_mean * np.sqrt(np.expm1(sigma2))
-    assert eff_mean == pytest.approx(mean, rel=1e-12)
-    assert eff_std == pytest.approx(mean**2 / std, rel=1e-12)  # 80, not 5
-    assert median == pytest.approx(4.851, abs=1e-3)
-
-    # (b) textbook (moment-matched) parametrisation -- must DIFFER
-    sf_text = an.sf_lognormal(np.arange(T), mean, std)
-    t_stock, t_out, _ = an.dsm_inflow_driven(inflow, sf_text)
-    diff_stock = an.max_rel_error(res.stock(PID), t_stock)
+    # (b) ODYM's own parametrisation of the raw Mean/StdDev -- must DIFFER
+    sf_odym = an.sf_lognormal_odym_convention(np.arange(T), mean, std)
+    o_stock, _, _ = an.dsm_inflow_driven(inflow, sf_odym)
+    diff_stock = an.max_rel_error(res.stock(PID), o_stock)
     record(
         f"B3/B4 DSM LogNormal {mean:g}/{std:g} (T04 category)",
-        "textbook lognormal (moment matching) -- expected to differ",
+        "ODYM-convention lognormal of the raw parameters -- expected to differ",
         diff_stock,
-        note="documents the ODYM parametrisation, see test docstring",
+        note="std would be mean^2/std = "
+        f"{mean**2 / std:g} yr; guards against a return to pass-through",
     )
     assert diff_stock > 0.1
 

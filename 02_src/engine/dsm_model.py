@@ -72,6 +72,22 @@ def _weibull_shape_scale_from_mean_std(mean, std):
         return 0.0, float(mean)
 
 
+def _odym_lognormal_stddev(mean, std):
+    """StdDev to hand ODYM so a LogNormal lifetime has the user's Mean and StdDev.
+
+    bioDYM's LogNormal parameters are the mean and standard deviation of the
+    lifetime itself (textbook moment matching):
+        σ² = ln(1 + StdDev²/Mean²),   μ = ln(Mean) - σ²/2.
+    ODYM's ``compute_sf`` converts with the ratio inverted,
+        σ² = ln(1 + Mean²/StdDev²),
+    so passing StdDev through unchanged gives a distribution with standard
+    deviation Mean²/StdDev (T04 "20/5": std 80, median 4.85 yr). Handing ODYM
+    StdDev' = Mean²/StdDev makes its formula return exactly the textbook σ and
+    μ: Mean²/StdDev'² = StdDev²/Mean², and the μ term depends on that ratio only.
+    """
+    return mean * mean / std
+
+
 def _build_category_lt_dict(params, i):
     """Build the ODYM lifetime dict for DSM category ``i``.
 
@@ -134,10 +150,13 @@ def _build_category_lt_dict(params, i):
         )
         return {"Type": "Fixed", "Mean": np.array([mean_lifetimes[i]])}
 
+    std_dev = std_devs[i]
+    if lifetime_type == "LogNormal":
+        std_dev = _odym_lognormal_stddev(mean_lifetimes[i], std_dev)
     return {
         "Type": lifetime_type,
         "Mean": np.array([mean_lifetimes[i]]),
-        "StdDev": np.array([std_devs[i]]),
+        "StdDev": np.array([std_dev]),
     }
 
 
@@ -405,10 +424,15 @@ def _calculate_outflow_from_initial_stock_cohort(
     elif std_val == 0 or lt_type == "Fixed":
         lt_dict = {"Type": "Fixed", "Mean": np.array([mean_val])}
     else:
+        odym_std = (
+            _odym_lognormal_stddev(mean_val, std_val)
+            if lt_type == "LogNormal"
+            else std_val
+        )
         lt_dict = {
             "Type": lt_type,
             "Mean": np.array([mean_val]),
-            "StdDev": np.array([std_val]),
+            "StdDev": np.array([odym_std]),
         }
 
     if lt_dict["Type"] == "Weibull":
@@ -418,7 +442,8 @@ def _calculate_outflow_from_initial_stock_cohort(
         )
     else:
         _mean_v = lt_dict.get("Mean", [None])[0]
-        _std_v = lt_dict.get("StdDev", [None])[0] if "StdDev" in lt_dict else None
+        # the user's StdDev (for LogNormal, lt_dict holds ODYM's converted value)
+        _std_v = std_val if "StdDev" in lt_dict else None
         _mean_s = f"{_mean_v:.1f}" if _mean_v is not None else "N/A"
         _std_s = f"{_std_v:.1f}" if _std_v is not None else "N/A"
         print(
