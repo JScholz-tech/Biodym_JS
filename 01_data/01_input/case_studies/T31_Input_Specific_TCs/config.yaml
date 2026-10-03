@@ -18,6 +18,7 @@ description: "\U0001F4D8 Tutorial T31 — Input-specific transfer coefficients\n
   \ engine guarantees.\n\nLook for\n• Sankey: panels receives less than energy, even\
   \ though the mills' own outputs\n  are equal per unit."
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

@@ -7,6 +7,7 @@ description: Equivalence fixture, not a tutorial. Two inflows of DIFFERENT compo
   (sum_mat*tc)*(sum_elem/sum_mat) where this one computes sum_i(mat_i*tc*elem_i/mat_i).
   See 04_tests/test_input_specific_tcs.py.
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

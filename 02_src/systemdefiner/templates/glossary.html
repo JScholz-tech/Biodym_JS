@@ -2,8 +2,23 @@
 {% block title %}Glossary — bioDYM SystemDefiner{% endblock %}
 
 {% block content %}
-<h1>Glossary</h1>
-<div class="card study-text">
-  {{ glossary_html | safe }}
+<div class="page-head">
+  <h1>Glossary</h1>
+  <p class="muted">The terms used in the SystemDefiner, with what each option does.</p>
 </div>
+<nav class="glossary-toc" aria-label="Glossary sections">
+  {% for s in sections %}<a href="#{{ s.id }}">{{ s.title }}</a>{% endfor %}
+</nav>
+{% for s in sections %}
+<section class="card glossary-section" id="{{ s.id }}">
+  <h2 class="card-title">{{ s.title }}</h2>
+  {% if s.intro %}<p class="muted" style="margin-bottom:0.75rem">{{ s.intro }}</p>{% endif %}
+  <dl class="glossary-list">
+    {% for t in s.terms %}
+    <dt><code>{{ t.key }}</code>{% if t.short %} <span class="muted">— {{ t.short }}</span>{% endif %}</dt>
+    <dd>{{ t.long }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endfor %}
 {% endblock %}

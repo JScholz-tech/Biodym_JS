@@ -19,6 +19,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SystemDefiner: every save returns to the same page with a "Saved" confirmation;
   long forms keep the save button in view and warn before leaving with unsaved
   changes.
+- SystemDefiner: the study overview is a read-only summary — one status line per
+  section, the diagram, the description and the model checks. New pages:
+  General System Configuration, Calculation Settings (module switches incl. LFG,
+  which scenarios run and with paired Monte Carlo, Monte Carlo and solver
+  settings) and Indicator Frameworks. Per-process pages share one header with
+  their inflows, outflows and tabs (Parameters, Transfer Coefficients, BOM,
+  Initial Stock).
+- SystemDefiner: tutorials and test fixtures ship read-only. Saving is refused;
+  "Duplicate as my study" creates an editable `My_<tutorial>` copy. Maintainers
+  unlock them with `BIODYM_EDIT_TUTORIALS=1`. Names starting with `T` and two
+  digits are reserved for tutorials.
+- SystemDefiner: the start page welcomes new users with the tutorials as cards,
+  grouped by topic; process logic, stock and TC dropdowns explain each option,
+  and the Glossary is generated from the same term catalogue
+  (`systemdefiner/content/terms.yaml`).
+
+### Fixed
+- SystemDefiner: the scenario list showed the Monte Carlo state under "In
+  Selected Scenarios" and vice versa.
+- SystemDefiner: a `run_lfg_calculation` set in `config.yaml` was dropped on the
+  first save; it is now a schema field with its own switch.
 
 ### Removed
 - The Windows-only desktop launcher (`BioDYM_Launcher.py`, `Start_BioDYM.vbs`,

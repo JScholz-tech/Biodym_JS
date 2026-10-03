@@ -36,6 +36,7 @@ description: '📘 Tutorial T07 — Initial stock
   • Stock plot: both stocks start at 1000 Mg and drain toward 0; the released material
   accumulates in the two sinks (P2, P4).'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

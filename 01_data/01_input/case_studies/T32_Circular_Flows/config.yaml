@@ -29,6 +29,7 @@ description: "\U0001F4D8 Tutorial T32 — Circular flows (recycling loops)\n\nbi
   \ flow is taken from the previous year): it starts at X1 = I in the first year and\
   \ approaches I / (1 − r) only as 1 − r^(t+1)."
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2050

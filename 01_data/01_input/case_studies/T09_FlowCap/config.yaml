@@ -32,6 +32,7 @@ description: '📘 Tutorial T09 — Capacity-limited routing (FlowCap)
   • Landfill receives nothing until the inflow exceeds the cap, then takes only the
   overflow.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

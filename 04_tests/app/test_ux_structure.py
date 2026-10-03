@@ -15,10 +15,13 @@ _TUTORIALS = Path(__file__).resolve().parents[2] / "01_data" / "01_input" / "cas
 
 @pytest.fixture
 def t14(isolated_case_studies):
-    """A copy of the T14 tutorial (DSM, FOMP, initial stock, scenario, MC, refs)."""
+    """An editable copy of the T14 tutorial (DSM, FOMP, initial stock, scenario, MC, refs)."""
     src = _TUTORIALS / "T14_References"
     dst = isolated_case_studies / "T14_References"
     shutil.copytree(src, dst)
+    cfg = storage.load_case_study("T14_References")
+    cfg.readonly = False          # these tests exercise editing; the lock has its own tests
+    storage.save_case_study(cfg)
     return "T14_References"
 
 

@@ -30,6 +30,7 @@ description: '📘 Tutorial T11 — Monte Carlo on input flows (a flow group)
   • The MC stock distribution for the collector: a ±15% spread around the baseline,
   from correlated feedstock uncertainty.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

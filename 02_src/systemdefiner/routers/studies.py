@@ -10,7 +10,7 @@ from typing import Optional
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from systemdefiner import storage
-from systemdefiner.deps import _ctx, _render_markdown, templates
+from systemdefiner.deps import _ctx, templates
 from systemdefiner.forms import (
     _apply_extra_yaml,
     _parse_bom_from_yaml,
@@ -36,9 +36,6 @@ from systemdefiner.overview import section_rows
 
 router = APIRouter()
 
-_GLOSSARY_PATH = Path(__file__).resolve().parents[1] / "content" / "glossary.md"
-
-
 @router.get("/")
 async def index(request: Request):
     studies = storage.list_case_studies()
@@ -47,9 +44,10 @@ async def index(request: Request):
 
 @router.get("/glossary")
 async def glossary(request: Request):
-    text = _GLOSSARY_PATH.read_text(encoding="utf-8")
+    from systemdefiner import terms
+
     return templates.TemplateResponse(
-        request, "glossary.html", _ctx(glossary_html=_render_markdown(text))
+        request, "glossary.html", _ctx(sections=terms.catalogue())
     )
 
 
@@ -167,6 +165,16 @@ async def create_from_excel(
     return RedirectResponse(f"/{slug}", status_code=303)
 
 
+def _refuse_tutorial_name(name: str) -> None:
+    """T##_… names are tracked by git and pinned by the golden suite."""
+    if storage._TUTORIAL_NAME_RE.match(name) and not storage.editing_unlocked():
+        raise HTTPException(
+            400,
+            f"'{name}': names starting with T and two digits are reserved for "
+            "tutorials. Choose another name, e.g. My_" + name + ".",
+        )
+
+
 @router.post("/new")
 async def new_case_study(
     name: str = Form(...),
@@ -179,6 +187,7 @@ async def new_case_study(
         raise HTTPException(400, "Invalid name")
     if storage.case_study_exists(slug):
         raise HTTPException(400, f"Case study '{slug}' already exists")
+    _refuse_tutorial_name(slug)
     cfg = CaseStudyConfig(
         name=slug,
         model=ModelSettings(
@@ -202,15 +211,11 @@ async def clone_case_study(request: Request, name: str):
     form = await request.form()
     new_name = _slug((form.get("new_name") or "").strip())
     if not new_name:
-        # Auto-name the copy ({name}_copy, _copy_2, …) so the button works
-        # without any client-side input.
-        base = _slug(f"{name}_copy")
-        new_name = base
-        i = 2
-        while storage.case_study_exists(new_name):
-            new_name = f"{base}_{i}"
-            i += 1
+        # Auto-name the copy (My_T06_… for tutorials, {name}_copy otherwise)
+        # so the button works without any client-side input.
+        new_name = storage.copy_name_for(name)
     try:
+        _refuse_tutorial_name(new_name)
         storage.clone_case_study(name, new_name)
     except ValueError as exc:
         studies = storage.list_case_studies()

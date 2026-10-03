@@ -17,7 +17,7 @@ class TestHome:
     def test_get_index(self, client):
         r = client.get("/")
         assert r.status_code == 200
-        assert b"BioDYM" in r.content
+        assert b"biodym" in r.content.lower()
 
     def test_new_case_study_redirects(self, client):
         r = client.post("/new", data={"name": "MyStudy", "start_year": 2020, "end_year": 2080, "elements": "material, WC"}, follow_redirects=False)

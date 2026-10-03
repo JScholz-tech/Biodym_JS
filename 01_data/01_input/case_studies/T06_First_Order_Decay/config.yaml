@@ -30,6 +30,7 @@ description: '📘 Tutorial T06 — First-order decay (FOMP)
 
   • The larger the rate k, the quicker the stock falls.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

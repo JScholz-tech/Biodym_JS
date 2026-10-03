@@ -18,9 +18,13 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
-from systemdefiner.deps import _ctx, _error_page, _render_markdown, templates  # noqa: F401
-from systemdefiner.storage import CaseStudyNotFound
+from systemdefiner import storage
+from systemdefiner.deps import (  # noqa: F401
+    _ctx,
+    _error_page,
+    _render_markdown,
+    templates,
+)
 from systemdefiner.routers import (
     compositions,
     elements,
@@ -32,6 +36,7 @@ from systemdefiner.routers import (
     studies,
     tcs,
 )
+from systemdefiner.storage import CaseStudyNotFound
 
 app = FastAPI(title="bioDYM SystemDefiner")
 
@@ -55,6 +60,36 @@ async def _handle_http_exception(request: Request, exc: StarletteHTTPException):
 async def _handle_unhandled(request: Request, exc: Exception):
     # Last resort: show the cause instead of a bare "Internal Server Error".
     return _error_page(request, 500, f"{type(exc).__name__}: {exc}")
+
+
+# ── Read-only studies (tutorials, fixtures) ─────────────────────────────────
+# Enforced here rather than per route so a new editor cannot forget it. Only
+# "Duplicate" may POST to a read-only study; BIODYM_EDIT_TUTORIALS=1 lifts it.
+_READONLY_ALLOWED = {"clone"}
+
+
+def _is_readonly(name: str) -> bool:
+    if not storage.case_study_exists(name):
+        return False
+    try:
+        return storage.load_case_study(name).readonly
+    except Exception:
+        return False  # unreadable config: let the route report the real error
+
+
+@app.middleware("http")
+async def _refuse_writes_to_readonly(request: Request, call_next):
+    if request.method == "POST":
+        parts = request.url.path.strip("/").split("/")
+        name = parts[0]
+        if len(parts) >= 2 and parts[1] not in _READONLY_ALLOWED:
+            if not storage.editing_unlocked() and _is_readonly(name):
+                return _error_page(
+                    request, 403,
+                    f"'{name}' is a read-only tutorial. Use Study ▾ → Duplicate "
+                    f"study to get your own editable copy.",
+                )
+    return await call_next(request)
 
 
 # ── Routers (original declaration order — do not reorder) ───────────────────

@@ -31,6 +31,7 @@ description: '📘 Tutorial T08 — Scenario analysis
   • The recycling sink stock is much larger under "High recycling" than baseline;
   landfill is smaller.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

@@ -10,6 +10,7 @@ description: "\U0001F4D8 Tutorial T02 — Splitting a flow\r\nIntroduces the Spl
   \ the 70/30 split.\r\n• Change the fractions (keeping the sum at 100%) and re-run.\r\
   \n\r\nLook for\r\n• Sankey: the inflow divides 70/30 into the two sinks"
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

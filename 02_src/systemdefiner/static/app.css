@@ -208,3 +208,60 @@ a.tag:hover { border-color: var(--primary); color: var(--primary); }
 .section-go { margin-left: auto; color: #adb5bd; font-size: 1.1rem; }
 .checks { margin-top: 1.75rem; }
 .checks .issue { font-size: 0.86rem; margin-bottom: 0.5rem; }
+
+/* ── Read-only tutorials ────────────────────────────────────────────── */
+.banner-locked { justify-content: space-between; }
+.banner-locked form { margin: 0; }
+body.locked .save-bar { display: none; }
+body.locked main button.btn-danger, body.locked main form:not([data-allow-locked]) button[type=submit] { display: none; }
+
+/* ── Start page ─────────────────────────────────────────────────────── */
+.welcome { display: flex; gap: 1.75rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.75rem; flex-wrap: wrap; }
+.welcome-logo { color: var(--primary); flex: 0 0 auto; }
+.welcome-logo svg { width: 180px; height: auto; display: block; }
+.welcome-text { flex: 1 1 320px; display: grid; gap: 0.75rem; }
+.welcome-text h1 { margin: 0; }
+.welcome-text p { max-width: 62ch; line-height: 1.55; color: var(--text); }
+.index-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.index-head h1 { margin: 0; }
+.study-table { padding: 0; overflow: visible; }
+.study-group { padding: 0.6rem 0.9rem; font-weight: 600; border-bottom: 1px solid var(--border); }
+.study-table th.num, .study-table td.num { text-align: right; width: 6rem; font-variant-numeric: tabular-nums; }
+.study-table td.actions { width: 3rem; text-align: right; }
+.study-link { font-weight: 600; text-decoration: none; }
+.study-link:hover { text-decoration: underline; }
+.row-menu > summary.row-menu-btn { font-size: 1.2rem; line-height: 1; padding: 0.15rem 0.55rem; border-radius: var(--radius); color: var(--muted); }
+.row-menu > summary.row-menu-btn:hover { background: var(--bg); color: var(--text); }
+.menu-inline { display: flex; gap: 0.35rem; padding: 0.3rem 0.4rem; }
+.menu-inline input { font-size: 0.85rem; padding: 0.25rem 0.45rem; }
+.menu-inline .btn { width: auto; white-space: nowrap; }
+details.tutorials { border: 0; margin: 1.75rem 0 0; }
+details.tutorials > summary { background: none; padding: 0; display: flex; align-items: baseline; gap: 0.75rem; border: 0; }
+details.tutorials > summary h2 { margin: 0; display: inline; }
+details.tutorials[open] > summary { border: 0; margin-bottom: 0.25rem; }
+.topic { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1.25rem 0 0.5rem; font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; }
+.tut-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; transition: border-color 0.15s; }
+.tut-card:hover { border-color: var(--primary); }
+.tut-main { display: grid; gap: 0.25rem; padding: 0.85rem 1rem 0.5rem; text-decoration: none; color: var(--text); flex: 1; }
+.tut-num { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; color: var(--primary); font-weight: 600; }
+.tut-title { font-weight: 600; }
+.tut-summary { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+.tut-card form { margin: 0; padding: 0 1rem 0.7rem; }
+.tut-dup { background: none; border: 0; padding: 0; font: inherit; font-size: 0.82rem; color: var(--primary); cursor: pointer; }
+.tut-dup:hover { text-decoration: underline; }
+details.fixtures { margin-top: 1.5rem; background: var(--surface); }
+details.fixtures ul { padding: 0.75rem 1rem 0.75rem 2rem; }
+.new-study { margin-top: 2.25rem; }
+.new-study-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.new-study-grid .card { margin: 0; }
+
+/* ── Glossary + term help ───────────────────────────────────────────── */
+.glossary-toc { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+.glossary-section { scroll-margin-top: 1rem; }
+.glossary-list { display: grid; gap: 0.2rem 0; }
+.glossary-list dt { margin-top: 0.6rem; font-weight: 600; }
+.glossary-list dt code { font-size: 0.92rem; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0.05rem 0.35rem; }
+.glossary-list dd { margin: 0.15rem 0 0; color: var(--text); line-height: 1.5; max-width: 72ch; }
+.term-help { color: var(--muted); font-size: 0.82rem; line-height: 1.45; margin-top: 0.35rem; min-height: 1.2em; }
+.term-help:empty { display: none; }

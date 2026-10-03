@@ -545,8 +545,10 @@ def _probe_study(src_name, probe_name):
     shutil.copytree(src, dst)
     cfg_path = os.path.join(dst, "config.yaml")
     text = open(cfg_path, encoding="utf-8").read()
+    # The fixture ships read-only; the scratch copy must accept saves.
     open(cfg_path, "w", encoding="utf-8").write(
         text.replace("name: " + src_name, "name: " + probe_name, 1)
+        .replace("\nreadonly: true", "\nreadonly: false", 1)
     )
     return dst
 

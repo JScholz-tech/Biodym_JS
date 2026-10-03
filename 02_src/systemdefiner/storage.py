@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 import threading
 from pathlib import Path
@@ -101,6 +102,8 @@ def list_case_studies() -> list[dict]:
                     "flows": len(cfg.flows),
                     "modified": cfg_file.stat().st_mtime,
                     "is_tutorial": bool(_TUTORIAL_NAME_RE.match(folder.name)),
+                    "description": cfg.description,
+                    "readonly": cfg.readonly,
                 }
             )
         except Exception:
@@ -152,6 +155,26 @@ def save_case_study(config: CaseStudyConfig) -> None:
         path.write_text(text, encoding="utf-8")
 
 
+def editing_unlocked() -> bool:
+    """Maintainer switch: BIODYM_EDIT_TUTORIALS=1 lifts the read-only lock."""
+    return os.environ.get("BIODYM_EDIT_TUTORIALS", "").lower() in ("1", "true", "yes")
+
+
+def copy_name_for(src: str) -> str:
+    """Default name for a duplicate that no glob mistakes for a tutorial.
+
+    ``T06_First_Order_Decay_copy`` would match ``.gitignore``'s tracked
+    ``case_studies/T[0-9][0-9]_*`` pattern and the golden-suite glob, so
+    tutorial copies get a ``My_`` prefix instead of a ``_copy`` suffix.
+    """
+    base = f"My_{src}" if _TUTORIAL_NAME_RE.match(src) else f"{src}_copy"
+    name, i = base, 2
+    while case_study_exists(name):
+        name = f"{base}_{i}"
+        i += 1
+    return name
+
+
 def clone_case_study(src: str, dst: str) -> None:
     """Copy a case study (config + diagram) to a new name. Raises on bad input."""
     if not _is_safe_name(src) or not _is_safe_name(dst):
@@ -162,6 +185,10 @@ def clone_case_study(src: str, dst: str) -> None:
         raise ValueError(f"Case study '{dst}' already exists.")
     cfg = load_case_study(src)
     cfg.name = dst
+    # A copy is the reader's own study: editable, and not filed as a tutorial.
+    cfg.readonly = False
+    if cfg.group == "Tutorials":
+        cfg.group = ""
     save_case_study(cfg)
     diagram = diagram_path(src)
     if diagram:

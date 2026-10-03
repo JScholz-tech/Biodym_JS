@@ -477,6 +477,9 @@ class CaseStudyConfig(BaseModel):
     name: str
     description: str = ""  # free-text notes about the study (e.g. tutorial context)
     group: str = ""  # optional display grouping on the case-study index page
+    # Tutorials and test fixtures ship read-only: every save is refused unless
+    # BIODYM_EDIT_TUTORIALS=1 is set; readers duplicate them to experiment.
+    readonly: bool = False
     model: ModelSettings = ModelSettings()
     processes: list[Process] = []
     flows: list[Flow] = []

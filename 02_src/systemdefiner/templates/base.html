@@ -7,8 +7,9 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
 {% set has_study = cfg is defined and cfg %}
+{% set locked = has_study and study_locked(cfg) %}
+<body{% if locked %} class="locked"{% endif %}>
 <header class="topbar">
   <a class="brand" href="/" title="All case studies">
     <span class="brand-logo" aria-hidden="true">{{ logo_svg | safe }}</span>
@@ -27,10 +28,12 @@
         <button type="button" role="menuitem" id="copy-config-path"
                 data-path="01_data/01_input/case_studies/{{ cfg.name }}/config.yaml">Copy config path</button>
         <hr>
-        <form method="post" action="/{{ cfg.name }}/clone" data-no-guard>
+        <form method="post" action="/{{ cfg.name }}/clone" data-no-guard data-allow-locked>
           <button type="submit" role="menuitem">Duplicate study</button>
         </form>
+        {% if not locked %}
         <a href="/{{ cfg.name }}/import" role="menuitem" class="danger">Replace config (YAML / Excel)…</a>
+        {% endif %}
       </div>
     </details>
     {% endif %}
@@ -66,14 +69,35 @@
 {% endif %}
 
 <main>
+  {% if locked %}
+  <div class="banner banner-locked">
+    <span><strong>Tutorial · read-only.</strong> Explore every page; to change values, work on your own copy.</span>
+    <form method="post" action="/{{ cfg.name }}/clone" data-no-guard data-allow-locked>
+      <button type="submit" class="btn btn-primary btn-sm">Duplicate as my study</button>
+    </form>
+  </div>
+  {% endif %}
   {% if request.query_params.get('saved') %}
   <div class="flash" id="flash-saved" role="status">✓ Saved <span id="flash-time"></span></div>
   {% endif %}
   {% block content %}{% endblock %}
 </main>
 
+<script id="terms-help" type="application/json">{{ terms_help_json() | safe }}</script>
 <script>
 (function () {
+  // ── Term help: the long explanation of the current dropdown choice ──────
+  // <select data-terms="logic"> fills the next .term-help in its .field.
+  var TERMS = {};
+  try { TERMS = JSON.parse(document.getElementById('terms-help').textContent); } catch (e) {}
+  document.querySelectorAll('select[data-terms]').forEach(function (sel) {
+    var box = sel.closest('.field') && sel.closest('.field').querySelector('.term-help');
+    if (!box) return;
+    var show = function () { box.textContent = (TERMS[sel.dataset.terms] || {})[sel.value] || ''; };
+    sel.addEventListener('change', show);
+    show();
+  });
+
   // ── Saved flash: show the local time, fade out, drop ?saved from the URL ──
   var flash = document.getElementById('flash-saved');
   if (flash) {
@@ -106,6 +130,15 @@
     var m = document.getElementById('study-menu');
     if (m && m.open && !m.contains(e.target)) m.open = false;
   });
+
+  // ── Read-only study: disable every form except Duplicate ─────────────────
+  if (document.body.classList.contains('locked')) {
+    Array.prototype.forEach.call(document.forms, function (f) {
+      if (f.hasAttribute('data-allow-locked')) return;
+      f.setAttribute('data-no-guard', '');
+      Array.prototype.forEach.call(f.elements, function (el) { el.disabled = true; });
+    });
+  }
 
   // ── Unsaved-changes guard ────────────────────────────────────────────────
   // A form counts as changed when its serialised content differs from the

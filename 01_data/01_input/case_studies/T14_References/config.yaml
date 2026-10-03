@@ -29,6 +29,7 @@ description: '📘 Tutorial T14 — Linking references
   • Every parameter cites the same source: reusable, auditable provenance across the
   whole model.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125
