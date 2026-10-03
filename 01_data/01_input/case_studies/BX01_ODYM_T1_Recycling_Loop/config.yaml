@@ -1,0 +1,397 @@
+schema_version: '1.0'
+name: BX01_ODYM_T1_Recycling_Loop
+description: 'Benchmark BX01 - rebuild of ODYM Tutorial 1 / flodym Example 1 (Pauliuk):
+  system with two processes, one material, 1980-2010.
+
+
+  ODYM equations: a = D(t); d = alpha(t)*b; a + d = b; b = c + d. ODYM solves the
+  loop BY HAND:
+
+  b = D/(1-alpha), c = D, d = alpha/(1-alpha)*D.
+
+
+  Data (identical to the tutorial): D(t) = 0, 1, ..., 30 Mt/yr; alpha(t) = (i+2)/34,
+  i = 0..30, i.e. 0.059 in 1980 rising to 0.941 in 2010.
+
+
+  bioDYM: Process 2 is a Splitter with dynamic TCs alpha(t) (to Process 1) and 1-alpha(t)
+  (back to the environment); the fixed-point solver closes the loop each year without
+  a hand-derived solution. Flow IDs mirror ODYM: a = F_00_01, b = F_01_02, c = F_02_00,
+  d = F_02_01.
+
+
+  Note: loop gain reaches 0.94, so the solver needs many passes; tolerance and iteration
+  limit are set for a tight benchmark.
+
+
+  What you should see
+
+  b = F_01_02 (2010) = 510 Mt/yr, d = F_02_01 (2010) = 480 Mt/yr, c = a = D(t) - ODYM''s
+  hand-derived solution b = D/(1-alpha). Agreement 1.5e-11 (solver tolerance 1e-12).
+  The solver needs about 411 passes because the loop gain reaches alpha = 0.94; the
+  default limit of 30 would not converge.'
+group: Benchmarks
+readonly: true
+model:
+  start_year: 1980
+  end_year: 2010
+  elements:
+  - material
+  unit_of_measurement: Mt
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  run_monte_carlo: false
+  mc_iterations: 1000
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 2000
+  solver_rtol: 1.0e-12
+  solver_atol: 1.0e-12
+  run_scenario_analysis: false
+  selected_scenarios:
+  - ''
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 1
+  name: Process 1
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 2
+  name: Process 2
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Dynamic
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: 'a: Input (to Process 1)'
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: 'b: Consumption (to Process 2)'
+  from_process: 1
+  to_process: 2
+- id: F_02_00
+  name: 'c: Output (to Environment)'
+  from_process: 2
+  to_process: 0
+- id: F_02_01
+  name: 'd: Recovered material (to Process 1)'
+  from_process: 2
+  to_process: 1
+transfer_coefficients:
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  process_id: 2
+  flow_id: F_02_01
+  tc_type: dynamic
+  values: {}
+  time_series:
+  - year: 1980
+    values:
+      material: 0.058823529411764705
+  - year: 1981
+    values:
+      material: 0.08823529411764706
+  - year: 1982
+    values:
+      material: 0.11764705882352941
+  - year: 1983
+    values:
+      material: 0.14705882352941177
+  - year: 1984
+    values:
+      material: 0.17647058823529413
+  - year: 1985
+    values:
+      material: 0.20588235294117646
+  - year: 1986
+    values:
+      material: 0.23529411764705882
+  - year: 1987
+    values:
+      material: 0.2647058823529412
+  - year: 1988
+    values:
+      material: 0.29411764705882354
+  - year: 1989
+    values:
+      material: 0.3235294117647059
+  - year: 1990
+    values:
+      material: 0.35294117647058826
+  - year: 1991
+    values:
+      material: 0.38235294117647056
+  - year: 1992
+    values:
+      material: 0.4117647058823529
+  - year: 1993
+    values:
+      material: 0.4411764705882353
+  - year: 1994
+    values:
+      material: 0.47058823529411764
+  - year: 1995
+    values:
+      material: 0.5
+  - year: 1996
+    values:
+      material: 0.5294117647058824
+  - year: 1997
+    values:
+      material: 0.5588235294117647
+  - year: 1998
+    values:
+      material: 0.5882352941176471
+  - year: 1999
+    values:
+      material: 0.6176470588235294
+  - year: 2000
+    values:
+      material: 0.6470588235294118
+  - year: 2001
+    values:
+      material: 0.6764705882352942
+  - year: 2002
+    values:
+      material: 0.7058823529411765
+  - year: 2003
+    values:
+      material: 0.7352941176470589
+  - year: 2004
+    values:
+      material: 0.7647058823529411
+  - year: 2005
+    values:
+      material: 0.7941176470588235
+  - year: 2006
+    values:
+      material: 0.8235294117647058
+  - year: 2007
+    values:
+      material: 0.8529411764705882
+  - year: 2008
+    values:
+      material: 0.8823529411764706
+  - year: 2009
+    values:
+      material: 0.9117647058823529
+  - year: 2010
+    values:
+      material: 0.9411764705882353
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  process_id: 2
+  flow_id: F_02_00
+  tc_type: dynamic
+  values: {}
+  time_series:
+  - year: 1980
+    values:
+      material: 0.9411764705882353
+  - year: 1981
+    values:
+      material: 0.9117647058823529
+  - year: 1982
+    values:
+      material: 0.8823529411764706
+  - year: 1983
+    values:
+      material: 0.8529411764705882
+  - year: 1984
+    values:
+      material: 0.8235294117647058
+  - year: 1985
+    values:
+      material: 0.7941176470588236
+  - year: 1986
+    values:
+      material: 0.7647058823529411
+  - year: 1987
+    values:
+      material: 0.7352941176470589
+  - year: 1988
+    values:
+      material: 0.7058823529411764
+  - year: 1989
+    values:
+      material: 0.6764705882352942
+  - year: 1990
+    values:
+      material: 0.6470588235294117
+  - year: 1991
+    values:
+      material: 0.6176470588235294
+  - year: 1992
+    values:
+      material: 0.5882352941176471
+  - year: 1993
+    values:
+      material: 0.5588235294117647
+  - year: 1994
+    values:
+      material: 0.5294117647058824
+  - year: 1995
+    values:
+      material: 0.5
+  - year: 1996
+    values:
+      material: 0.47058823529411764
+  - year: 1997
+    values:
+      material: 0.4411764705882353
+  - year: 1998
+    values:
+      material: 0.4117647058823529
+  - year: 1999
+    values:
+      material: 0.38235294117647056
+  - year: 2000
+    values:
+      material: 0.3529411764705882
+  - year: 2001
+    values:
+      material: 0.32352941176470584
+  - year: 2002
+    values:
+      material: 0.2941176470588235
+  - year: 2003
+    values:
+      material: 0.2647058823529411
+  - year: 2004
+    values:
+      material: 0.23529411764705888
+  - year: 2005
+    values:
+      material: 0.20588235294117652
+  - year: 2006
+    values:
+      material: 0.17647058823529416
+  - year: 2007
+    values:
+      material: 0.1470588235294118
+  - year: 2008
+    values:
+      material: 0.11764705882352944
+  - year: 2009
+    values:
+      material: 0.08823529411764708
+  - year: 2010
+    values:
+      material: 0.05882352941176472
+element_hierarchy: []
+flow_compositions:
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  flow_id: F_00_01
+  values:
+    material: 1.0
+flow_data:
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  flow_id: F_00_01
+  element: material
+  values:
+    '1980': 0.0
+    '1981': 1.0
+    '1982': 2.0
+    '1983': 3.0
+    '1984': 4.0
+    '1985': 5.0
+    '1986': 6.0
+    '1987': 7.0
+    '1988': 8.0
+    '1989': 9.0
+    '1990': 10.0
+    '1991': 11.0
+    '1992': 12.0
+    '1993': 13.0
+    '1994': 14.0
+    '1995': 15.0
+    '1996': 16.0
+    '1997': 17.0
+    '1998': 18.0
+    '1999': 19.0
+    '2000': 20.0
+    '2001': 21.0
+    '2002': 22.0
+    '2003': 23.0
+    '2004': 24.0
+    '2005': 25.0
+    '2006': 26.0
+    '2007': 27.0
+    '2008': 28.0
+    '2009': 29.0
+    '2010': 30.0
+bom_assembly: []
+scenarios:
+- name: Scenario 1
+  modifications: []
+mc_parameters: []
+initial_stocks: []
+references:
+- cite_key: ODYMTutorial1
+  title: ODYM Tutorial 1 (docs/tutorials/tutorial_1.ipynb)
+  authors: Pauliuk (ODYM developers)
+  year: '2025'
+  item_type: software
+  doi: ''
+  note: https://github.com/IndEcol/ODYM, commit 9792c23 (2025-09-26). Source of all
+    input data and of the reference results of this benchmark.
+- cite_key: Pauliuk2020ODYM
+  title: 'ODYM - An open software framework for studying dynamic material systems:
+    Principles, implementation, and data structures'
+  authors: Pauliuk & Heeren (2020)
+  year: '2020'
+  item_type: article-journal
+  doi: 10.1111/jiec.12952
+  note: Journal of Industrial Ecology 24(3), 446-458. Framework the tutorial is written
+    for.
+- cite_key: Durrwachter2026flodym
+  title: 'flodym: A Python package for dynamic material flow analysis'
+  authors: Dürrwächter et al. (2026)
+  year: '2026'
+  item_type: article-journal
+  doi: 10.21105/joss.10105
+  note: Journal of Open Source Software 11(119), 10105. flodym 1.0.0 ports ODYM tutorials
+    1-3 as examples 1-3.
