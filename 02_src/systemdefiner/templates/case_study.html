@@ -9,9 +9,9 @@
   <h1>{{ cfg.name }}</h1>
   {% if cfg.group %}<span class="tag">{{ cfg.group }}</span>{% endif %}
   {% if health_errors %}
-  <a class="verdict verdict-err" href="#checks">{{ health_errors | length }} error{{ '' if health_errors | length == 1 else 's' }}{% if health_warns %} · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}{% endif %}</a>
+  <a class="verdict verdict-err" href="#sections">{{ health_errors | length }} error{{ '' if health_errors | length == 1 else 's' }}{% if health_warns %} · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}{% endif %}</a>
   {% elif health_warns %}
-  <a class="verdict verdict-warn" href="#checks">Ready to calculate · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}</a>
+  <a class="verdict verdict-warn" href="#sections">Ready to calculate · {{ health_warns | length }} warning{{ '' if health_warns | length == 1 else 's' }}</a>
   {% else %}
   <span class="verdict verdict-ok">✓ Ready to calculate</span>
   {% endif %}
@@ -31,32 +31,56 @@
 </div>
 {% endif %}
 
+{% macro issue_list(items) %}
+<ul class="issue-list">
+  {% for issue in items %}
+  <li class="issue {{ 'issue-err' if issue.level == 'error' else 'issue-warn' }}">
+    <span class="issue-icon" aria-label="{{ issue.level }}">{{ '⛔' if issue.level == 'error' else '⚠' }}</span>
+    <span class="issue-msg">{{ issue.message }}</span>
+    {% if issue.url %}<a class="issue-fix" href="{{ issue.url }}">Fix →</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% if general_issues %}
+<div class="card issues-general">
+  <h2 class="card-title">General</h2>
+  {{ issue_list(general_issues) }}
+</div>
+{% endif %}
+
 <h2 class="overview-sections-title">Model sections</h2>
-<ol class="section-list">
+<ol class="section-list" id="sections">
   {% for row in rows %}
   <li>
-    <a class="section-row{% if row.empty %} is-empty{% endif %}" href="{{ row.href }}">
+    <a class="section-row{% if row.empty %} is-empty{% endif %}{% if row.n_errors %} has-errors{% endif %}" href="{{ row.href }}">
       <span class="section-num">{{ row.num }}</span>
       <span class="section-body">
         <span class="section-title">{{ row.title }}</span>
         <span class="section-status">{{ row.status }}</span>
       </span>
+      {% if row.n_errors or row.n_warns %}
+      <span class="section-counts">
+        {% if row.n_errors %}<span class="count-err">{{ row.n_errors }} error{{ '' if row.n_errors == 1 else 's' }}</span>{% endif %}
+        {% if row.n_warns %}<span class="count-warn">{{ row.n_warns }} warning{{ '' if row.n_warns == 1 else 's' }}</span>{% endif %}
+      </span>
+      {% endif %}
       <span class="section-go" aria-hidden="true">→</span>
     </a>
+    {% if row.issues %}
+    <details class="section-issues"{% if row.n_errors %} open{% endif %}>
+      <summary>Show {{ row.issues | length }} check{{ '' if row.issues | length == 1 else 's' }}</summary>
+      {{ issue_list(row.issues[:12]) }}
+      {% if row.issues | length > 12 %}
+      <details class="issues-more">
+        <summary>{{ row.issues | length - 12 }} more</summary>
+        {{ issue_list(row.issues[12:]) }}
+      </details>
+      {% endif %}
+    </details>
+    {% endif %}
   </li>
   {% endfor %}
 </ol>
-
-<section id="checks" class="checks">
-  <h2>Model checks</h2>
-  {% if health %}
-  {% for issue in health %}
-  <div class="alert {{ 'alert-err' if issue.level == 'error' else 'alert-warn' }} issue">
-    {{ '⛔' if issue.level == 'error' else '⚠' }} {{ issue.message }}
-  </div>
-  {% endfor %}
-  {% else %}
-  <div class="alert alert-ok">✓ All checks passed.</div>
-  {% endif %}
-</section>
 {% endblock %}

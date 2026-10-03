@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the Glossary is generated from the same term catalogue
   (`systemdefiner/content/terms.yaml`).
 
+- SystemDefiner: every model check names the section it belongs to and links
+  to the page that fixes it. The overview lists the checks under their section
+  (long lists collapsed), and the tab bar marks sections with errors.
+
 ### Fixed
 - SystemDefiner: the scenario list showed the Monte Carlo state under "In
   Selected Scenarios" and vice versa.

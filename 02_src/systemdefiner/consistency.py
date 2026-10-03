@@ -254,18 +254,25 @@ def _element_key_sites(cfg) -> Iterator[tuple[str, dict]]:
 
 
 def check_config_consistency(cfg) -> list[dict]:
-    """Return ``[{level, message}]`` issues for cross-reference invariants.
+    """Return ``[{level, message, section, url}]`` issues for cross-reference invariants.
 
     Complements (does not repeat) the checks in ``health._model_health`` —
-    the two are merged on the overview page.
+    the two are merged on the overview page, grouped by ``section``.
     """
     issues: list[dict] = []
+    here = {"section": None, "url": None}
+    b = f"/{cfg.name}"
 
-    def err(msg):
-        issues.append({"level": "error", "message": msg})
+    def at(section, url=None):
+        here.update(section=section, url=url)
 
-    def warn(msg):
-        issues.append({"level": "warn", "message": msg})
+    def err(msg, url=None):
+        issues.append({"level": "error", "message": msg,
+                       "section": here["section"], "url": url or here["url"]})
+
+    def warn(msg, url=None):
+        issues.append({"level": "warn", "message": msg,
+                       "section": here["section"], "url": url or here["url"]})
 
     flow_by_id = {f.id: f for f in cfg.flows}
     flow_ids = set(flow_by_id)
@@ -273,23 +280,27 @@ def check_config_consistency(cfg) -> list[dict]:
     element_set = set(elements)
 
     # ── Duplicate IDs (reachable via Excel/YAML import) ──────────────────────
+    at(3, f"{b}/processes")
     seen: set = set()
     for p in cfg.processes:
         if p.id in seen:
             err(f"Duplicate process ID P{p.id} — downstream data will collide.")
         seen.add(p.id)
     seen = set()
+    at(4, f"{b}/flows")
     for f in cfg.flows:
         if f.id in seen:
             err(f"Duplicate flow ID '{f.id}' — downstream data will collide.")
         seen.add(f.id)
     seen = set()
+    at(1, f"{b}/elements")
     for e in elements:
         if e in seen:
             err(f"Duplicate element name '{e}'.")
         seen.add(e)
 
     # ── Flow-ID / endpoint drift + duplicate edges ───────────────────────────
+    at(4, f"{b}/flows")
     for f in cfg.flows:
         m = FLOW_ID_CONVENTION.fullmatch(str(f.id))
         if m and (int(m.group(1)) != f.from_process or int(m.group(2)) != f.to_process):
@@ -326,6 +337,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── TC ownership + duplicate derived TC names ────────────────────────────
+    at(3, f"{b}/tcs")
     tc_keys: set = set()
     tc_pairs: dict[tuple, list] = {}
     for tc in cfg.transfer_coefficients:
@@ -372,6 +384,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── Static TC sums (config-wide; the editor only validates its own save) ─
+    at(3, f"{b}/tcs")
     for p in cfg.processes:
         if p.tc_config != TCConfig.static:
             continue
@@ -410,6 +423,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     )
 
     # ── Input-specific processes need a row for every inflow ─────────────────
+    at(3, f"{b}/tcs")
     for p in cfg.processes:
         if p.logic not in INPUT_SPECIFIC_LOGICS:
             continue
@@ -441,18 +455,24 @@ def check_config_consistency(cfg) -> list[dict]:
     # ── Element keys must exist in the element list ──────────────────────────
     for label, d in _element_key_sites(cfg):
         stale = [k for k in d if k not in element_set]
+        if label.startswith("Flow composition"):
+            at(4, f"{b}/compositions")
+        else:
+            at(3, f"{b}/tcs" if "TC" in label else f"{b}/processes")
         if stale:
             err(
                 f"{label}: values stored for unknown element(s) "
                 f"{', '.join(sorted(stale))} — they are silently ignored by the "
                 f"engine (element renamed/removed without updating the data?)."
             )
+    at(4, f"{b}/flow_data")
     for fd in cfg.flow_data:
         if fd.element and fd.element not in element_set:
             err(
                 f"Flow data {fd.flow_id}: element '{fd.element}' is not in the "
                 f"element list."
             )
+    at(3, f"{b}/processes")
     for p in cfg.processes:
         if p.dsm:
             for comp in p.dsm.components:
@@ -463,6 +483,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     )
 
     # ── DSM component spare-part flow pointers ───────────────────────────────
+    at(3, f"{b}/processes")
     for label, obj, attr, _blank in iter_flow_pointers(cfg):
         if "spare-part" not in label:
             continue  # FOMP/LFG/FlowCap/Input_Substitution pointers are checked in _model_health
@@ -471,6 +492,7 @@ def check_config_consistency(cfg) -> list[dict]:
             warn(f"{label} '{fid}' is not a defined flow.")
 
     # ── flow data / compositions stranded on non-input flows ────────────────
+    at(4, f"{b}/flow_data")
     # Input_Substitution is a drop-in variant of Input: its demand target is a
     # normal flow_data series on its own residual outflow, and its residual /
     # consumed / surplus flows all carry compositions. Treating it as "not an
@@ -490,6 +512,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"not an Input process — the values are invisible in the editor "
                 f"but still prescribe the flow in the engine."
             )
+    here["url"] = f"{b}/compositions"
     for fc in cfg.flow_compositions:
         fl = flow_by_id.get(fc.flow_id)
         if fl is None:
@@ -505,6 +528,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── Scenario / MC parameter names must resolve ───────────────────────────
+    at(5, f"{b}/scenarios")
     from systemdefiner.scenario_params import _build_scenario_params
 
     known_params = {p["name"] for p in _build_scenario_params(cfg)}
@@ -529,6 +553,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── R1: overlapping scenario / MC year windows ───────────────────────────
+    at(5, f"{b}/scenarios")
     # Both bounds are inclusive (system_setup._get_time_indices_for_year_range),
     # so adjacent windows written as (2035, 2040) and (2040, 2045) BOTH apply in
     # 2040. For `replace`/`add` that is merely order-dependent; for `multiply`
@@ -612,6 +637,7 @@ def check_config_consistency(cfg) -> list[dict]:
                                    zwei_quellen_erlaubt=True)
 
     # ── R7: a parameter driven by both a scenario and Monte Carlo ────────────
+    at(5, f"{b}/scenarios")
     # Composition order is: scenario modifications are baked into the system at
     # setup, then MC draws are applied on top per iteration. So an MC 'set'
     # overwrites the scenario's value outright; 'multiply'/'add' compose with it.
@@ -660,6 +686,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     )
 
     # ── R2: scenario TC sets that no longer sum to 1 ─────────────────────────
+    at(5, f"{b}/scenarios")
     # The scenario engine does NOT renormalise transfer coefficients — unlike
     # the baseline path, where data_loader.normalize_dynamic_tcs_by_process does.
     # Changing one TC of a splitter without changing its siblings therefore
@@ -756,6 +783,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     break  # one message per group is enough
 
     # ── R2b: a stochastic lever on a TC that has to sum to 1 ─────────────────
+    at(5, f"{b}/scenarios")
     # R2 above checks the modification's fixed `new_value`, so a scenario that
     # sets 0.7 and 0.3 on a splitter passes — but if either row carries an
     # `uncertainty`, the value actually applied is a fresh draw each iteration
@@ -798,6 +826,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── R3: DSM outflows with no TCs are split equally ───────────────────────
+    at(3, f"{b}/tcs")
     for p in cfg.processes:
         if p.logic not in (ProcessLogic.dsm, ProcessLogic.dsm_component):
             continue
@@ -818,6 +847,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── R4: a module DISABLED while processes are configured for it ──────────
+    at(2, f"{b}/calculation")
     # Deliberately the inverse of "enabled with nothing configured". That
     # direction is unusable as a rule: run_dsm_calculation and
     # run_fomp_calculation both default to True (config_schema.ModelSettings),
@@ -846,6 +876,7 @@ def check_config_consistency(cfg) -> list[dict]:
             )
 
     # ── Element hierarchy sanity ─────────────────────────────────────────────
+    at(1, f"{b}/elements")
     child_parents: dict[str, list] = {}
     hier_members: set = set()
     for rule in cfg.element_hierarchy:
@@ -879,8 +910,14 @@ def check_config_consistency(cfg) -> list[dict]:
                 break
 
     # ── Silent defects that pass every mass balance ──────────────────────────
-    issues.extend(transformer_ratio_issues(cfg))
-    issues.extend(mc_parameter_issues(cfg))
+    for section, url, found in (
+        (3, f"{b}/tcs", transformer_ratio_issues(cfg)),
+        (5, f"{b}/mc_parameters", mc_parameter_issues(cfg)),
+    ):
+        for issue in found:
+            issue.setdefault("section", section)
+            issue.setdefault("url", url)
+            issues.append(issue)
 
     return issues
 

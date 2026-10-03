@@ -43,12 +43,13 @@
 
 {% if has_study %}
 {% set nav = study_nav(cfg.name, request.url.path) %}
+{% set err_secs = error_sections(cfg) %}
 <nav class="tabs" aria-label="Study sections">
   <div class="tabs-row">
     <a class="tab{% if nav.overview_active %} active{% endif %}" href="{{ nav.overview_href }}">Overview</a>
     {% for s in nav.sections %}
       {% if s.href %}
-      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}"><span class="num">{{ s.num }}</span>{{ s.short }}</a>
+      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}{% if s.num in err_secs %} — has errors{% endif %}"><span class="num">{{ s.num }}</span>{{ s.short }}{% if s.num in err_secs %}<span class="err-dot" aria-label="has errors"></span>{% endif %}</a>
       {% else %}
       <span class="tab disabled" title="{{ s.title }} — coming in this release"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
       {% endif %}

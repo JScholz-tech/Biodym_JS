@@ -265,3 +265,24 @@ details.fixtures ul { padding: 0.75rem 1rem 0.75rem 2rem; }
 .glossary-list dd { margin: 0.15rem 0 0; color: var(--text); line-height: 1.5; max-width: 72ch; }
 .term-help { color: var(--muted); font-size: 0.82rem; line-height: 1.45; margin-top: 0.35rem; min-height: 1.2em; }
 .term-help:empty { display: none; }
+
+/* ── Checks per section ─────────────────────────────────────────────── */
+.err-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-left: 0.3rem; vertical-align: super; }
+.section-row.has-errors { border-left: 4px solid var(--danger); }
+.section-counts { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+.count-err, .count-warn { font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+.count-err { background: var(--danger-soft); color: #842029; }
+.count-warn { background: var(--warn-bg); color: #7a5b00; }
+details.section-issues { margin: 0.25rem 0 0.4rem 2.9rem; border: 0; background: none; }
+details.section-issues > summary { background: none; padding: 0.2rem 0; font-size: 0.83rem; font-weight: 500; color: var(--muted); border: 0; }
+details.section-issues[open] > summary { border: 0; }
+details.issues-more { border: 0; margin: 0.25rem 0 0; }
+details.issues-more > summary { background: none; padding: 0.2rem 0; font-size: 0.83rem; color: var(--muted); border: 0; }
+.issue-list { list-style: none; display: grid; gap: 0.35rem; margin-top: 0.35rem; }
+.issue { display: flex; gap: 0.55rem; align-items: baseline; font-size: 0.85rem; padding: 0.45rem 0.7rem; border-radius: var(--radius); }
+.issue-err { background: var(--danger-soft); }
+.issue-warn { background: var(--warn-bg); }
+.issue-msg { flex: 1; line-height: 1.45; }
+.issue-fix { white-space: nowrap; font-weight: 600; text-decoration: none; }
+.issue-fix:hover { text-decoration: underline; }
+.issues-general { border-left: 4px solid var(--danger); }

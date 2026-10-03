@@ -40,8 +40,26 @@ def _tc_status(cfg) -> tuple[int, int]:
     return complete, total
 
 
-def section_rows(cfg) -> list[dict]:
-    """Status for each numbered section, in tab order."""
+def issues_by_section(health: list[dict]) -> dict:
+    """{section number or None: [issues, errors first]} for the overview."""
+    grouped: dict = {}
+    for issue in sorted(health, key=lambda i: i["level"] != "error"):
+        grouped.setdefault(issue.get("section"), []).append(issue)
+    return grouped
+
+
+def error_sections(cfg) -> set[int]:
+    """Sections with at least one error — red dots in the tab bar."""
+    from systemdefiner.health import _model_health
+
+    try:
+        return {i.get("section") for i in _model_health(cfg) if i["level"] == "error"}
+    except Exception:
+        return set()  # a broken config must not take the navigation down
+
+
+def section_rows(cfg, health: list[dict] | None = None) -> list[dict]:
+    """Status for each numbered section, in tab order, with its issues."""
     from systemdefiner.routers.flows import _input_flows
 
     m = cfg.model
@@ -109,13 +127,18 @@ def section_rows(cfg) -> list[dict]:
         5: not cfg.scenarios and not cfg.mc_parameters,
         7: not cfg.references,
     }
-    return [
-        {
+    grouped = issues_by_section(health or [])
+    rows = []
+    for n in sorted(status):
+        found = grouped.get(n, [])
+        rows.append({
             "num": n,
             "title": titles[n].title,
             "href": href[n],
             "status": " · ".join(status[n]),
             "empty": empty.get(n, False),
-        }
-        for n in sorted(status)
-    ]
+            "issues": found,
+            "n_errors": sum(1 for i in found if i["level"] == "error"),
+            "n_warns": sum(1 for i in found if i["level"] != "error"),
+        })
+    return rows

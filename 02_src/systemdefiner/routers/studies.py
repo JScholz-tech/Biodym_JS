@@ -32,7 +32,7 @@ from systemdefiner.models.config_schema import (
     StockConfig,
     TCConfig,
 )
-from systemdefiner.overview import section_rows
+from systemdefiner.overview import issues_by_section, section_rows
 
 router = APIRouter()
 
@@ -233,10 +233,12 @@ async def case_study_overview(request: Request, name: str):
     if not storage.case_study_exists(name):
         raise HTTPException(404, f"Case study '{name}' not found")
     cfg = storage.load_case_study(name)
+    health = _model_health(cfg)
     return templates.TemplateResponse(
         request,
         "case_study.html",
-        _ctx(cfg=cfg, health=_model_health(cfg), rows=section_rows(cfg)),
+        _ctx(cfg=cfg, health=health, rows=section_rows(cfg, health),
+             general_issues=issues_by_section(health).get(None, [])),
     )
 
 

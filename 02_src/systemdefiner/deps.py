@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
-from systemdefiner import nav, storage, terms, tutorials
+from systemdefiner import nav, overview, storage, terms, tutorials
 
 _HERE = Path(__file__).parent
 
@@ -24,6 +24,7 @@ templates.env.globals["study_has_diagram"] = (
 templates.env.globals["study_nav"] = nav.study_nav
 templates.env.globals["process_tabs"] = nav.process_tabs
 templates.env.globals["tutorial_groups"] = tutorials.grouped
+templates.env.globals["error_sections"] = overview.error_sections
 templates.env.globals["term_label"] = terms.term_label
 templates.env.globals["terms_help_json"] = terms.help_json
 
