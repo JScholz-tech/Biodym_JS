@@ -117,7 +117,7 @@ def test_figure_has_one_interval_row_per_flow_plus_the_deterministic_overlay(
     interval, deterministic = fig.data[0], fig.data[1]
     assert len(interval.y) == 2
     assert len(deterministic.x) == 2
-    # Asymmetric band: P5-P95 around the median, never mirrored
+    # Asymmetric band: the 95 % interval around the median, never mirrored
     assert interval.error_x.symmetric is False
     assert all(v > 0 for v in interval.error_x.array)
     assert all(v > 0 for v in interval.error_x.arrayminus)

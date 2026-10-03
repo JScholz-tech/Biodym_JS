@@ -32,6 +32,65 @@ from .themes import (
 from .export_publication import export_figure
 
 
+
+def _deterministic(mfa_system_results, stock_id, element, year_index=-1):
+    """Baseline (non-MC) value of a stock at a year, or None."""
+    if mfa_system_results is None:
+        return None
+    stock = getattr(mfa_system_results, "StockDict", {}).get(stock_id)
+    try:
+        idx = list(mfa_system_results.Elements).index(element)
+        return float(stock.Values[year_index, idx])
+    except (AttributeError, ValueError, IndexError, TypeError):
+        return None
+
+
+def _add_reference_lines(fig, values, deterministic=None, color=None, show_band=True):
+    """95 % band, median and deterministic value as vertical markers.
+
+    Returns (median, p2.5, p97.5) of ``values`` for the caller's annotation.
+    """
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if v.size == 0:
+        return None, None, None
+    lo, med, hi = np.percentile(v, [2.5, 50, 97.5])
+    line_color = color or BIOYM_COLORS["dark"]
+    # Plain shapes on yref="paper": add_vline/add_vrect fail inside a
+    # FigureWidget.batch_update() before any axis exists (plotly concatenates
+    # " domain" onto a None axis reference).
+    if show_band:
+        fig.add_shape(type="rect", x0=lo, x1=hi, y0=0, y1=1, yref="paper",
+                      fillcolor=line_color, opacity=0.08, line_width=0, layer="below")
+    _vline(fig, med, dict(color=line_color, width=2))
+    if deterministic is not None and np.isfinite(deterministic):
+        _vline(fig, deterministic, dict(color="#c0392b", width=2, dash="dot"))
+    return med, lo, hi
+
+
+def _rows_height(layout_config, n_rows, per_row):
+    """Figure height for a row-per-item chart (tornado, heatmap).
+
+    The publication layout reserves ~250 px of top/bottom margin; a height of
+    "base + rows × k" left a one-row chart with no plot area at all — an
+    invisible tornado bar and plotly's "Something went wrong with axis
+    scaling" for a one-row heatmap.
+    """
+    margin = layout_config.get("margin", {}) or {}
+    return int(margin.get("t", 100) + margin.get("b", 150) + max(160, per_row * n_rows))
+
+
+def _vline(fig, x, line):
+    """Vertical line across the plot area (see _add_reference_lines)."""
+    fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, yref="paper", line=line)
+
+
+def _order_elements(elements, mfa_system_results=None):
+    """Model order with material first — alphabetical order opened every view on DM."""
+    from reporting.mc_views import ordered_elements
+
+    return ordered_elements(elements, getattr(mfa_system_results, "Elements", None))
+
 def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
     """Creates an interactive histogram of stock distributions from Monte Carlo results.
 
@@ -108,6 +167,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
 
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
+    elements = _order_elements(elements, mfa_system_results)
     element_dropdown = Dropdown(options=elements, description="Element:")
     fig_widget = go.FigureWidget()
 
@@ -229,7 +289,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
     update_plot(None)
 
     # Display layout
-    controls = HBox([stock_dropdown, element_dropdown, export_btn])
+    controls = HBox([stock_dropdown, element_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, fig_widget]))
 
 
@@ -258,22 +318,33 @@ def _sensitivity_table(mc_results_df, output_var, method):
     )
 
 
-def _tornado_figure(table, output_var, method, fig=None):
+def _tornado_figure(table, output_var, method, fig=None, top_n=None,
+                    p_threshold=None, input_label=None, output_label=None):
     """Signed coefficient bars, largest |coefficient| on top.
 
     ``fig`` may be a ``go.FigureWidget`` to update in place; a new
-    ``go.Figure`` is returned otherwise.
+    ``go.Figure`` is returned otherwise. ``top_n`` keeps the strongest inputs;
+    with ``p_threshold`` bars whose p-value exceeds it are drawn faded;
+    ``input_label`` / ``output_label`` turn IDs into readable names.
     """
     data = table.dropna(subset=[method])
     data = data.reindex(data[method].abs().sort_values(ascending=True).index)
+    if top_n:
+        data = data.iloc[-int(top_n):]
+    name = input_label or (lambda x: x)
     labels = [
-        f"{p} (+{len(a.split(', '))})" if a else p
+        f"{name(p)} (+{len(a.split(', '))})" if a else name(p)
         for p, a in zip(data["parameter"], data["aliases"].fillna(""))
     ]
     colors = [
         BIOYM_COLORS["primary"] if v >= 0 else BIOYM_COLORS["secondary"]
         for v in data[method]
     ]
+    pcol = f"{method}_p"
+    if p_threshold is not None and pcol in data.columns:
+        opacity = [0.3 if (_is_finite(pv) and pv > p_threshold) else 0.85 for pv in data[pcol]]
+    else:
+        opacity = [0.8] * len(data)
     fig = fig if fig is not None else go.Figure()
     fig.data = []
     fig.add_trace(
@@ -281,8 +352,7 @@ def _tornado_figure(table, output_var, method, fig=None):
             y=labels,
             x=data[method].to_numpy(),
             orientation="h",
-            marker_color=colors,
-            opacity=0.8,
+            marker=dict(color=colors, opacity=opacity),
             customdata=data[[f"{method}_p", "n"]].to_numpy(),
             hovertemplate=(
                 "%{y}<br>coefficient = %{x:.3f}<br>"
@@ -293,19 +363,28 @@ def _tornado_figure(table, output_var, method, fig=None):
     layout_config = get_publication_layout(
         size="large",
         show_grid=True,
-        custom_title=f"Sensitivity ({method.upper()}): {output_var}",
+        custom_title=f"Sensitivity ({method.upper()}): {(output_label or (lambda x: x))(output_var)}",
         x_title=_SENSITIVITY_AXIS_LABELS[method],
         y_title="Input Parameter",
     )
     apply_theme(layout_config)
     layout_config["xaxis"]["range"] = [-1.05, 1.05]
-    layout_config["height"] = 200 + len(data) * 25  # data-driven override
+    layout_config["height"] = _rows_height(layout_config, len(data), 32)
     layout_config["margin"]["l"] = 150  # Adjust left margin for long labels
+    layout_config.setdefault("yaxis", {})["automargin"] = True
     fig.update_layout(**layout_config)
     return fig
 
 
-def plot_interactive_tornado(mc_results_df, method="prcc"):
+def _is_finite(value):
+    try:
+        return np.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods=None,
+                             top_n=None, p_threshold=None, input_label=None):
     """Creates an interactive tornado plot for global sensitivity analysis.
 
     Ranks the sampled inputs (``*_sample`` columns) by their influence on the
@@ -325,6 +404,15 @@ def plot_interactive_tornado(mc_results_df, method="prcc"):
         monotonic influence of each input with the others held fixed.
         Spearman is the unconditioned rank cross-check; Pearson (linear) is
         what earlier versions plotted, kept for comparison.
+    outputs : list or dict, optional
+        Output columns to offer; a dict maps a readable label to a column.
+        Default: every final-year ``S_*`` column.
+    methods : sequence, optional
+        Methods offered in the widget (default all three). The dashboard
+        offers PRCC and Spearman only.
+    top_n, p_threshold, input_label : optional
+        Strongest inputs to show, the p-value above which bars are faded, and
+        a function turning a parameter ID into a readable name.
 
     Notes
     -----
@@ -336,13 +424,18 @@ def plot_interactive_tornado(mc_results_df, method="prcc"):
         return
     method = _check_sensitivity_method(method)
 
-    output_vars = sorted(
-        [
-            col
-            for col in mc_results_df.columns
-            if col.startswith("S_") and not col.endswith("_timeseries")
-        ]
-    )
+    if outputs is None:
+        output_vars = sorted(
+            [
+                col
+                for col in mc_results_df.columns
+                if col.startswith("S_") and not col.endswith("_timeseries")
+            ]
+        )
+    elif isinstance(outputs, dict):
+        output_vars = list(outputs.items())
+    else:
+        output_vars = list(outputs)
     param_vars = sorted(
         [col for col in mc_results_df.columns if col.endswith("_sample")]
     )
@@ -352,15 +445,22 @@ def plot_interactive_tornado(mc_results_df, method="prcc"):
         return
 
     # --- Create Widgets ---
-    output_dropdown = Dropdown(options=output_vars, description="Output Variable:")
+    output_dropdown = Dropdown(options=output_vars, description="Output:",
+                               style={"description_width": "initial"},
+                               layout=Layout(width="360px"))
+    _all_methods = [("PRCC", "prcc"), ("Spearman", "spearman"), ("Pearson", "pearson")]
+    _offered = [m for m in _all_methods if methods is None or m[1] in methods]
+    if method not in [m[1] for m in _offered]:
+        method = _offered[0][1]
     method_dropdown = Dropdown(
-        options=[("PRCC", "prcc"), ("Spearman", "spearman"), ("Pearson", "pearson")],
+        options=_offered,
         value=method,
         description="Method:",
         layout=Layout(width="220px"),
     )
     fig_widget = go.FigureWidget()
     message = Output()
+    container = VBox()  # (controls, message, figure); the figure leaves it while empty
 
     def update_plot(change):
         """Callback to update the plot when a dropdown value changes."""
@@ -376,11 +476,18 @@ def plot_interactive_tornado(mc_results_df, method="prcc"):
             return
         if table.empty:
             fig_widget.data = []
+            container.children = tuple(c for c in container.children if c is not fig_widget)
             with message:
-                print(f"{output_var} does not vary across the runs — nothing to rank.")
+                names = {c: lbl for lbl, c in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
+                print(f"{names.get(output_var, output_var)} does not vary across the runs — nothing to rank.")
             return
+        if container.children and fig_widget not in container.children:
+            container.children = tuple(container.children) + (fig_widget,)
+        labels_by_col = {v: k for k, v in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
         with fig_widget.batch_update():
-            _tornado_figure(table, output_var, m, fig=fig_widget)
+            _tornado_figure(table, output_var, m, fig=fig_widget, top_n=top_n,
+                            p_threshold=p_threshold, input_label=input_label,
+                            output_label=lambda c: labels_by_col.get(c, c))
 
     # --- Link Widgets and Display ---
     output_dropdown.observe(update_plot, names="value")
@@ -411,10 +518,11 @@ def plot_interactive_tornado(mc_results_df, method="prcc"):
 
     export_btn.on_click(_do_export)
 
-    update_plot(None)  # Initial plot
 
-    controls = HBox([output_dropdown, method_dropdown, export_btn])
-    display(VBox([controls, message, fig_widget]))
+    controls = HBox([output_dropdown, method_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
+    container.children = (controls, message, fig_widget)
+    update_plot(None)
+    display(container)
 
 
 def plot_sensitivity_heatmap(
@@ -495,7 +603,7 @@ def plot_sensitivity_heatmap(
     apply_theme(layout_config)
     layout_config["xaxis"].pop("range", None)
     layout_config["yaxis"].pop("range", None)
-    layout_config["height"] = 250 + len(matrix.index) * 28
+    layout_config["height"] = _rows_height(layout_config, len(matrix.index), 32)
     layout_config["margin"]["l"] = 180
     fig.update_layout(**layout_config)
     if show:
@@ -503,7 +611,7 @@ def plot_sensitivity_heatmap(
     return fig
 
 
-def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
+def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index=None):
     """Creates an interactive Monte Carlo paths plot showing multiple simulation trajectories.
 
     This function visualizes the time-series evolution of a selected stock
@@ -578,8 +686,22 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
         stock_display_names.append(display_name)
         stock_id_to_display[stock_id] = display_name
 
+    # Recorded flows (mc_record_flows) join the selector after the stocks.
+    flow_prefix = {}
+    for (flow_id, _elem), _col in _discover_flow_columns(
+        mc_results_df, _elements_from_mc_columns(mc_results_df, mfa_system_results)
+    ).items():
+        key = f"Q_{flow_id}"
+        if key not in stock_id_to_display:
+            name = getattr(getattr(mfa_system_results, "FlowDict", {}).get(flow_id), "Name", None)
+            label = f"Flow {flow_id}" + (f" {name}" if name and name != flow_id else "")
+            stock_id_to_display[key] = label
+            stock_display_names.append(label)
+            flow_prefix[key] = flow_id
+
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
+    elements = _order_elements(elements, mfa_system_results)
     element_dropdown = Dropdown(options=elements, description="Element:")
     fig_widget = go.FigureWidget()
 
@@ -606,6 +728,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
         with fig_widget.batch_update():
             fig_widget.data = []
             fig_widget.layout.annotations = []
+            fig_widget.layout.shapes = []
 
             if col_name not in mc_results_df.columns:
                 fig_widget.update_layout(title_text=f"No data available for {col_name}")
@@ -644,6 +767,9 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
                 if time_points is None:
                     time_points = np.arange(len(path_values))
 
+            # Statistics use every iteration; only the drawn fan is thinned.
+            all_paths = np.array(paths_data)
+
             # Limit to 100 paths for performance
             if len(paths_data) > 100:
                 # Sample evenly across all iterations
@@ -668,22 +794,21 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
                     )
                 )
 
-            # Calculate and plot statistical summaries
-            # Mean path
-            mean_path = np.mean(paths_data, axis=0)
+            # Median path (robust for skewed draws; matches the Summary table)
+            median_path = np.median(all_paths, axis=0)
             fig_widget.add_trace(
                 go.Scatter(
                     x=time_points,
-                    y=mean_path,
+                    y=median_path,
                     mode="lines",
                     line=dict(color=BIOYM_COLORS["dark"], width=3),
-                    name="Mean Path",
+                    name="Median",
                     showlegend=True,
                 )
             )
 
             # Confidence bands (95% and 75%)
-            paths_array = np.array(paths_data)
+            paths_array = all_paths
             lower_95 = np.percentile(paths_array, 2.5, axis=0)
             upper_95 = np.percentile(paths_array, 97.5, axis=0)
             lower_75 = np.percentile(paths_array, 12.5, axis=0)
@@ -738,6 +863,36 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
             )
 
             # Apply publication layout
+            # Deterministic (non-MC) path for comparison
+            det_obj = None
+            if mfa_system_results is not None:
+                if stock_id in flow_prefix:
+                    det_obj = getattr(mfa_system_results, "FlowDict", {}).get(flow_prefix[stock_id])
+                else:
+                    det_obj = getattr(mfa_system_results, "StockDict", {}).get(stock_id)
+            try:
+                det_idx = list(mfa_system_results.Elements).index(element)
+                det_path = np.asarray(det_obj.Values[:, det_idx], dtype=float) * _sc
+                fig_widget.add_trace(
+                    go.Scatter(
+                        x=time_points,
+                        y=det_path,
+                        mode="lines",
+                        line=dict(color="#c0392b", width=2, dash="dash"),
+                        name="Deterministic",
+                    )
+                )
+            except (AttributeError, ValueError, IndexError, TypeError):
+                pass
+
+            # Year the other Uncertainty views refer to
+            if year_index is not None and time_points is not None and len(time_points):
+                try:
+                    _vline(fig_widget, list(time_points)[year_index],
+                           dict(color=BIOYM_COLORS["dark"], width=1, dash="dot"))
+                except IndexError:
+                    pass
+
             layout_config = get_publication_layout(
                 size="large",
                 show_grid=True,
@@ -787,11 +942,11 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None):
     update_plot(None)
 
     # Display layout
-    controls = HBox([stock_dropdown, element_dropdown, export_btn])
+    controls = HBox([stock_dropdown, element_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, fig_widget]))
 
 
-def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=None):
+def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=None, year_index=-1):
     """Creates multiple interactive histogram plots for selected Monte Carlo results.
 
     This function provides a multi-select interface to choose several stocks and
@@ -862,6 +1017,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
 
     # --- Create Widgets ---
+    elements = _order_elements(elements, mfa_system_results)
     element_dropdown = Dropdown(options=elements, description="Element:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
@@ -883,8 +1039,6 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
 
             _sc, _unit = get_mass_display()
             scaled_series = mc_results_df[col_name] * _sc
-            mean_val = scaled_series.mean()
-            std_val = scaled_series.std()
             element_color = get_element_color(element)
 
             fig = go.Figure()
@@ -898,26 +1052,20 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
                     histnorm="",
                 )
             )
-            fig.add_shape(
-                type="line",
-                x0=mean_val,
-                x1=mean_val,
-                y0=0,
-                y1=1,
-                yref="paper",
-                line=dict(color=BIOYM_COLORS["dark"], width=2, dash="dash"),
-            )
-            fig.add_annotation(
-                x=mean_val,
-                y=1.05,
-                yref="paper",
-                text=f"Mean: {mean_val:.2f} {_unit}<br>Std: {std_val:.2f} {_unit}",
-                showarrow=False,
-                font=dict(color=BIOYM_COLORS["dark"], size=15),
-                bgcolor="rgba(255,255,255,0.8)",
-                bordercolor=BIOYM_COLORS["dark"],
-                borderwidth=1,
-            )
+            det = _deterministic(mfa_system_results, stock_id, element, year_index)
+            det_s = det * _sc if det is not None else None
+            med, lo, hi = _add_reference_lines(fig, scaled_series, det_s)
+            if med is not None:
+                det_txt = f" · deterministic {det_s:,.4g}" if det_s is not None else ""
+                fig.add_annotation(
+                    x=med,
+                    y=1.06,
+                    yref="paper",
+                    text=f"median {med:,.4g} {_unit} · 95 %: {lo:,.4g}–{hi:,.4g}{det_txt}",
+                    showarrow=False,
+                    font=dict(color=BIOYM_COLORS["dark"], size=13),
+                    bgcolor="rgba(255,255,255,0.85)",
+                )
             layout_config = get_publication_layout(
                 size="medium",
                 show_grid=True,
@@ -981,11 +1129,11 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
     # Initial display
     update_plots(None)
 
-    controls = HBox([stock_multiselect, element_dropdown])
+    controls = HBox([stock_multiselect, element_dropdown], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, plot_container]))
 
 
-def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None):
+def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None, year_index=-1):
     """Creates an interactive plot to compare Monte Carlo result distributions.
 
     This function overlays histograms for multiple selected stocks on the same
@@ -1049,6 +1197,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None)
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
 
     # --- Create Widgets ---
+    elements = _order_elements(elements, mfa_system_results)
     element_dropdown = Dropdown(options=elements, description="Element:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
@@ -1067,6 +1216,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None)
         with fig_widget.batch_update():
             fig_widget.data = []
             fig_widget.layout.annotations = []
+            fig_widget.layout.shapes = []
 
             if not selected_display_names:
                 fig_widget.layout.title = "Please select at least one stock to compare."
@@ -1102,6 +1252,10 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None)
                         histnorm="",
                     )
                 )
+                det = _deterministic(mfa_system_results, stock_id, element, year_index)
+                _add_reference_lines(fig_widget, data_series * _sc,
+                                     det * _sc if det is not None else None,
+                                     color=color, show_band=False)
 
             # Apply publication layout
             layout_config = get_publication_layout(
@@ -1150,11 +1304,11 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None)
     update_plot(None)
 
     # Display layout
-    controls = HBox([stock_multiselect, element_dropdown, export_btn])
+    controls = HBox([stock_multiselect, element_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, fig_widget]))
 
 
-def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None):
+def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_index=-1):
     """Creates an interactive box plot of Monte Carlo stock distributions.
 
     Complements the histogram views by summarising the uncertainty of several
@@ -1224,18 +1378,19 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None):
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
 
     def _baseline_value(stock_id, elem_idx):
-        """Deterministic final-year stock value, or None if unavailable."""
+        """Deterministic stock value at the selected year, or None if unavailable."""
         if mfa_system_results is None:
             return None
         stock = getattr(mfa_system_results, "StockDict", {}).get(stock_id)
         if stock is None or getattr(stock, "Values", None) is None:
             return None
         try:
-            return float(stock.Values[-1, elem_idx])
+            return float(stock.Values[year_index, elem_idx])
         except (IndexError, TypeError):
             return None
 
     # --- Widgets ---
+    elements = _order_elements(elements, mfa_system_results)
     element_dropdown = Dropdown(options=elements, description="Element:")
     default_selection = stock_display_names[: min(4, len(stock_display_names))]
     stock_multiselect = SelectMultiple(
@@ -1263,6 +1418,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None):
         with fig_widget.batch_update():
             fig_widget.data = []
             fig_widget.layout.annotations = []
+            fig_widget.layout.shapes = []
 
             if not selected:
                 fig_widget.update_layout(title_text="Select at least one stock")
@@ -1347,11 +1503,11 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None):
 
     update_plot(None)
 
-    controls = HBox([stock_multiselect, element_dropdown, export_btn])
+    controls = HBox([stock_multiselect, element_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, fig_widget]))
 
 
-def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
+def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics=None, default=None):
     """Interactive two-panel view of a paired MC scenario comparison.
 
     The feature this visualises exists because of a contrast that no single
@@ -1387,7 +1543,9 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
         print("No paired scenario results to plot.")
         return
 
-    metrics = [
+    # ``metrics`` narrows the offer (e.g. one element, no boundary totals);
+    # ``default`` preselects one — the dashboard passes the largest effect.
+    available = [
         c
         for c in base_df.columns
         if c.startswith("S_")
@@ -1396,6 +1554,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
         and "_sample" not in c
         and all(c in paired_results[s].columns for s in scenarios)
     ]
+    metrics = [m for m in (metrics or available) if m in available]
     if not metrics:
         print("No stock metric is present in the baseline and every scenario.")
         return
@@ -1415,7 +1574,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None):
 
     metric_dd = Dropdown(
         options=[(_label(m), m) for m in metrics],
-        value=metrics[0],
+        value=default if default in metrics else metrics[0],
         description="Metric:",
         layout=Layout(width="420px"),
     )
@@ -1580,7 +1739,7 @@ def _elements_from_mc_columns(mc_results_df, mfa_system_results=None):
     )
 
 
-def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
+def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, year_index=-1):
     """Ranked uncertainty intervals for the recorded flows, one row per flow.
 
     The Monte Carlo plots elsewhere in this module describe *stocks*. A stock
@@ -1590,7 +1749,8 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
     shows, per flow and for the chosen element:
 
     * the median as a dot,
-    * the 5th-95th percentile range as a horizontal bar,
+    * the 95 % interval (2.5th-97.5th percentile, as in every other MC view)
+      as a horizontal bar,
     * the deterministic final-year value as a diamond, when a solved system
       is supplied.
 
@@ -1630,7 +1790,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
     # Keep the model's own element order, so the view opens on 'material'
     # rather than on whatever sorts first ('Ash_content').
     recorded = {element for _, element in flow_columns}
-    recorded_elements = [e for e in elements if e in recorded] or sorted(recorded)
+    recorded_elements = _order_elements([e for e in elements if e in recorded] or sorted(recorded), mfa_system_results)
     flow_ids = sorted({flow_id for flow_id, _ in flow_columns})
 
     process_name_map = {}
@@ -1649,13 +1809,13 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
         return f"{src} → {dst} ({flow_id})"
 
     def _deterministic(flow_id, element):
-        """Final-year value of the solved run, or None."""
+        """Value of the solved run at the selected year, or None."""
         flow = flow_dict.get(flow_id)
         values = getattr(flow, "Values", None)
         if values is None:
             return None
         try:
-            return float(values[-1, list(mfa_system_results.Elements).index(element)])
+            return float(values[year_index, list(mfa_system_results.Elements).index(element)])
         except (IndexError, ValueError, TypeError):
             return None
 
@@ -1671,11 +1831,17 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
         value=min(20, max_slider_max),
         description="Show top:",
     )
+    rank_dropdown = Dropdown(
+        options=[("largest flows", "size"), ("most uncertain (CV)", "cv")],
+        value="size",
+        description="Rank by:",
+    )
     fig_widget = go.FigureWidget()
 
     def update_plot(change=None):
         element = element_dropdown.value
         top_n = top_n_dropdown.value
+        rank_by = rank_dropdown.value
         scale, _unit = get_mass_display()
         element_color = get_element_color(element)
 
@@ -1691,14 +1857,16 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
                 {
                     "flow_id": flow_id,
                     "label": _flow_label(flow_id),
-                    "p05": float(np.percentile(series, 5)) * scale,
+                    "lo": float(np.percentile(series, 2.5)) * scale,
                     "median": float(np.median(series)) * scale,
-                    "p95": float(np.percentile(series, 95)) * scale,
+                    "hi": float(np.percentile(series, 97.5)) * scale,
+                    "cv": (float(series.std(ddof=1)) / abs(float(series.mean()))
+                           if float(series.mean()) else 0.0),
                 }
             )
 
-        rows.sort(key=lambda r: r["median"])
-        rows = rows[-top_n:]  # largest flows end up at the top of the chart
+        rows.sort(key=lambda r: r["cv"] if rank_by == "cv" else r["median"])
+        rows = rows[-top_n:]  # the top of the ranking ends up at the top of the chart
 
         with fig_widget.batch_update():
             fig_widget.data = []
@@ -1716,21 +1884,22 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
                     x=medians,
                     y=labels,
                     mode="markers",
-                    name="Median (P5-P95)",
+                    name="Median (95 % interval)",
                     marker=dict(size=10, color=element_color),
                     error_x=dict(
                         type="data",
                         symmetric=False,
-                        array=[r["p95"] - r["median"] for r in rows],
-                        arrayminus=[r["median"] - r["p05"] for r in rows],
+                        array=[r["hi"] - r["median"] for r in rows],
+                        arrayminus=[r["median"] - r["lo"] for r in rows],
                         color=BIOYM_COLORS["dark"],
                         thickness=1.5,
                         width=6,
                     ),
-                    customdata=[[r["p05"], r["p95"]] for r in rows],
+                    customdata=[[r["lo"], r["hi"], r["cv"]] for r in rows],
                     hovertemplate=(
                         "%{y}<br>median %{x:.3g}"
-                        "<br>P5 %{customdata[0]:.3g} · P95 %{customdata[1]:.3g}"
+                        "<br>P2.5 %{customdata[0]:.3g} · P97.5 %{customdata[1]:.3g}"
+                        "<br>CV %{customdata[2]:.1%}"
                         "<extra></extra>"
                     ),
                 )
@@ -1761,9 +1930,10 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
 
             shown = len(rows)
             total = len({fid for fid, el in flow_columns if el == element})
-            title = f"Flow Uncertainty, Final Year ({element.upper()})"
+            title = f"Flow Uncertainty ({element.upper()})"
             if shown < total:
-                title += f" — {shown} largest of {total}"
+                which = "most uncertain" if rank_by == "cv" else "largest"
+                title += f" — {shown} {which} of {total}"
 
             layout_config = get_publication_layout(
                 size="large",
@@ -1781,6 +1951,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
 
     element_dropdown.observe(update_plot, names="value")
     top_n_dropdown.observe(update_plot, names="value")
+    rank_dropdown.observe(update_plot, names="value")
 
     export_btn = Button(
         description="Export PNG/SVG",
@@ -1807,5 +1978,5 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None):
 
     update_plot()
 
-    controls = HBox([element_dropdown, top_n_dropdown, export_btn])
+    controls = HBox([element_dropdown, top_n_dropdown, rank_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
     display(VBox([controls, fig_widget]))

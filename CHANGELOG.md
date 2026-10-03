@@ -50,7 +50,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `01_data/02_output/<study>/`, with a `run_info.yaml` naming the configuration
   (SHA-256), bioDYM version, solver result and Monte Carlo seed.
 
+- Dashboard: the system flow chart (Graphviz) appears in the Overview tab as soon
+  as a study is chosen, before any calculation.
+- Dashboard: one year, element and boundary selection drives every Uncertainty and
+  Sensitivity view (values are read from the stored series of each iteration, no
+  re-run). New summary table (deterministic value, median, 95 % interval, CV, flag
+  when the deterministic run lies outside the band); distributions and time paths
+  show median, 95 % band and the deterministic run; flow spread ranks by size or
+  relative uncertainty; output comparison and paired scenario effects lead with a
+  plain-language result; sensitivity tables, heatmap and tornado use readable names
+  and grey out non-significant inputs.
+
 ### Fixed
+- Monte Carlo time paths computed the mean and bands from the 100 drawn paths
+  only; they now use every iteration (the median replaces the mean).
+- Monte Carlo views opened on DM instead of material (alphabetical element order).
+- A tornado with few inputs and a one-row sensitivity heatmap had no plot area
+  (invisible bars; plotly "Something went wrong with axis scaling"). The dashboard
+  now also explains when a study samples only one uncertain input.
+- Sensitivity tables named a parameter sampled in several year windows identically
+  in every window; labels now carry the window's years (e.g. "[2070–2090]"). The
+  tornado offers only outputs that vary, and control rows wrap when zoomed in.
+- Flow spread used a 5–95 % interval while every other view used 95 %
+  (2.5–97.5 %); all views now use 95 %.
 - SystemDefiner: the scenario list showed the Monte Carlo state under "In
   Selected Scenarios" and vice versa.
 - SystemDefiner: a `run_lfg_calculation` set in `config.yaml` was dropped on the
