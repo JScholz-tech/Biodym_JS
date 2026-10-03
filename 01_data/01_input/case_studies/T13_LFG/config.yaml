@@ -31,6 +31,7 @@ description: '📘 Tutorial T13 — Landfill gas (LFG)
   • Gas outflows (CH4, CO2) peak soon after the deposit, then decline as the fast
   fractions are exhausted.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

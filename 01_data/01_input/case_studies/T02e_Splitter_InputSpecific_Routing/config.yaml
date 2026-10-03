@@ -5,6 +5,7 @@ description: 'Behaviour fixture, not a tutorial. Same topology as T02c but the t
   the case a plain Splitter cannot express at all. Expected outflows are hand-computed
   in 04_tests/test_input_specific_tcs.py.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

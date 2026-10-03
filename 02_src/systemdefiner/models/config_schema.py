@@ -303,6 +303,9 @@ class ModelSettings(BaseModel):
     output_file: str = ""
     run_dsm_calculation: bool = True
     run_fomp_calculation: bool = True
+    # Read by config.load_config_from_yaml (default on); the engine runs LFG
+    # only when this is on AND LFG processes exist (solver.py).
+    run_lfg_calculation: bool = True
     run_monte_carlo: bool = False
     mc_iterations: int = 1000
     # Monte Carlo RNG seed — an integer for reproducible runs, or "random"
@@ -474,6 +477,9 @@ class CaseStudyConfig(BaseModel):
     name: str
     description: str = ""  # free-text notes about the study (e.g. tutorial context)
     group: str = ""  # optional display grouping on the case-study index page
+    # Tutorials and test fixtures ship read-only: every save is refused unless
+    # BIODYM_EDIT_TUTORIALS=1 is set; readers duplicate them to experiment.
+    readonly: bool = False
     model: ModelSettings = ModelSettings()
     processes: list[Process] = []
     flows: list[Flow] = []

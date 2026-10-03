@@ -82,7 +82,7 @@
 #    `config.yaml` exported from the SystemDefiner. The bundled template is the
 #    default, so you can **Kernel → Restart & Run All** right away.
 # 2. **Run all cells** in order.
-# 3. **Explore** the interactive plots; results are written to `01_data/02_output/`.
+# 3. **Explore** the interactive plots; results are written to `01_data/02_output/<study>/`.
 #
 # ### 🔧 Debug Mode
 # Set `DEBUG_MODE = True` below for detailed technical output during data loading and
@@ -234,6 +234,11 @@ else:
     print(format_file_path(input_file))
     if not os.path.exists(input_file):
         raise FileNotFoundError(f"Excel file not found: {input_file}")
+
+# Every export of this run goes to 01_data/02_output/<study>/… (one folder per
+# study), together with run_info.yaml naming the config, version and seed.
+study_name = config.study_label(yaml_config_file or input_file)
+print(f"📂 Outputs: {config.output_dir(study_name)}")
 
 # ## 1.3 System Configuration Extraction
 
@@ -462,7 +467,7 @@ composition_validation = validate_flow_compositions(
 )
 
 # Export flow composition data
-export_path = "01_data/02_output/composition/flow_composition.xlsx"
+export_path = config.output_file(study_name, "composition", "flow_composition.xlsx")
 export_flow_composition(mfa_results_baseline, export_path)
 
 # # 3. Visualization
@@ -661,6 +666,7 @@ if all_scenario_results:
     scenario_engine.export_scenario_results(
         all_scenario_results=all_scenario_results,
         scenario_definitions=scenario_definitions,
+        output_dir=config.output_dir(study_name, "scenarios"),
     )
 else:
     print(f"{Icons.INFO} No scenarios were processed.")
@@ -772,7 +778,7 @@ if mc_enabled:
 
 # ### 4.2.3 Monte Carlo Simulation Run
 #
-# Runs the simulation, exports results to `01_data/02_output/mc/mc_results.xlsx`,
+# Runs the simulation, exports results to `01_data/02_output/<study>/mc/mc_results.xlsx`,
 # and shows four interactive views:
 # - **Multiple histograms** — distributions for several stocks
 # - **Box plot** — stock distributions side by side
@@ -810,7 +816,7 @@ if mc_enabled:
         if mc_results is not None and not mc_results.empty:
             print(format_success("Monte Carlo simulation completed for baseline."))
 
-            mc_output_path = "01_data/02_output/mc/mc_results.xlsx"
+            mc_output_path = config.output_file(study_name, "mc", "mc_results.xlsx")
             try:
                 mc_results.to_excel(mc_output_path, index=False)
                 print(format_success(f"Monte Carlo results exported to: {mc_output_path}"))
@@ -881,7 +887,7 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 # `p > 0.05` cannot be told apart from zero at this run size.
 #
 # Runs on the MC results of §4.2.3 (for a paired scenario run: its baseline);
-# skipped when MC is disabled. Writes `01_data/02_output/mc/sensitivity.xlsx`.
+# skipped when MC is disabled. Writes `01_data/02_output/<study>/mc/sensitivity.xlsx`.
 
 # ─── Sensitivity configuration ───────────────────────────────────────────────
 # Outputs to analyse. None = every final-year stock (S_*), plus the recorded
@@ -947,7 +953,7 @@ if mc_results is not None and not mc_results.empty:
             print(f"{Icons.WARNING} Pathway comparison not computed: {e}")
 
     if sensitivity_table is not None:
-        sensitivity_path = "01_data/02_output/mc/sensitivity.xlsx"
+        sensitivity_path = config.output_file(study_name, "mc", "sensitivity.xlsx")
         export_sensitivity_excel(
             sensitivity_table, sensitivity_path,
             pairwise_summary=pathway_summary, ranking=pathway_ranking,
@@ -963,14 +969,14 @@ print(format_header("EXPORTING BASELINE RESULTS"))
 
 # ## 5.1 KPI Dashboard and Export
 
-kpi_output_path = "01_data/02_output/kpi/system_kpis.xlsx"
+kpi_output_path = config.output_file(study_name, "kpi", "system_kpis.xlsx")
 print(format_step(Icons.EXPORT, "5.1", "Generating KPI Dashboard..."))
 kpi_dashboard.generate_kpi_dashboard(
     mfa_results_baseline, process_logic_map, kpi_output_path
 )
 
 print(format_step(Icons.EXPORT, "5.2", "Exporting baseline results..."))
-output_file = "01_data/02_output/results/results_baseline.xlsx"
+output_file = config.output_file(study_name, "results", "results_baseline.xlsx")
 utils.export_results_to_excel(
     mfa_results_baseline, output_file, input_file_path=input_file
 )
@@ -1006,7 +1012,7 @@ export_sankey_batch(
     mfa_results_baseline,
     export_years=export_years,
     export_elements=export_elements,
-    sankey_root="01_data/02_output/sankey",
+    sankey_root=config.output_dir(study_name, "sankey"),
     dsm_params=dsm_details_baseline,
     process_logic_map=process_logic_map,
     min_flow=min_flow,
@@ -1022,7 +1028,7 @@ export_sankey_batch(
 # the SystemDefiner (or Excel input) for this run.
 
 print(format_step(Icons.EXPORT, "5.3", "Exporting parameter overview..."))
-parameter_overview_path = "01_data/02_output/results/parameter_overview.xlsx"
+parameter_overview_path = config.output_file(study_name, "results", "parameter_overview.xlsx")
 export_parameter_overview(
     mfa_results_baseline,
     config_obj,
@@ -1040,5 +1046,23 @@ export_parameter_overview(
     source_file=input_file,
 )
 print(format_success(f"Parameter overview exported to: {parameter_overview_path}"))
+
+# ## 5.4 Run manifest
+#
+# `run_info.yaml` in the study's output folder records which configuration
+# (with its SHA-256), bioDYM version, solver result and Monte Carlo seed
+# produced the files next to it.
+
+from reporting.run_manifest import build_run_manifest, write_run_manifest
+
+_manifest = build_run_manifest(
+    study=study_name,
+    input_file=yaml_config_file or input_file,
+    config_obj=config_obj,
+    solver_info=solver_info_baseline,
+    scenarios=list(all_scenario_results) if all_scenario_results else [],
+    mc_results=mc_results,
+)
+print(format_success(f"Run manifest: {write_run_manifest(config.output_dir(study_name), _manifest)}"))
 
 print(format_header("ANALYSIS COMPLETE"))

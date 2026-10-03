@@ -1,11 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Edit {{ flow.id }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/flows">Flows</a> <span>/</span>
-  <strong>Edit {{ flow.id }}</strong>
-{% endblock %}
 
 {% block content %}
 <h1>Edit Flow — {{ flow.id }}</h1>

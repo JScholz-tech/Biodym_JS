@@ -4,7 +4,9 @@ Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
+from urllib.parse import quote
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile
@@ -95,6 +97,44 @@ async def export_yaml(name: str):
     )
 
 
+def dashboard_url() -> str:
+    """Base URL of the Voila dashboard; ``uv run biodym`` sets the real port."""
+    return os.environ.get("BIODYM_DASHBOARD_URL", "http://127.0.0.1:8866").rstrip("/")
+
+
+def _listening(url: str) -> bool:
+    """TCP check only: an HTTP GET on Voila's root would execute the notebook."""
+    import socket
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    try:
+        with socket.create_connection((parts.hostname, parts.port or 80), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
+@router.get("/{name}/open-dashboard")
+async def open_dashboard(request: Request, name: str):
+    """Hand the study to the dashboard, or say how to start it.
+
+    The dashboard reads ``?study=`` and preselects the study; it never starts
+    a calculation on its own. Checked first so the user does not land on a
+    dead browser tab when the dashboard is not running.
+    """
+    cfg = storage.load_case_study(name)
+    url = dashboard_url()
+    if _listening(url):
+        return RedirectResponse(f"{url}/?study={quote(name, safe='')}", status_code=303)
+    return templates.TemplateResponse(
+        request,
+        "dashboard_offline.html",
+        _ctx(cfg=cfg, dashboard_url=url),
+        status_code=503,
+    )
+
+
 # ── Model diagram (user-uploaded image shown in the page header) ────────────
 @router.get("/{name}/diagram")
 async def get_diagram(name: str):
@@ -118,13 +158,13 @@ async def upload_diagram(request: Request, name: str, file: UploadFile):
             {"code": 422, "message": str(exc)},
             status_code=422,
         )
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}/general?saved=1", status_code=303)
 
 
 @router.post("/{name}/diagram/delete")
 async def remove_diagram(name: str):
     storage.delete_diagram(name)
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}/general?saved=1", status_code=303)
 
 
 @router.get("/{name}/import")
@@ -272,4 +312,4 @@ async def import_excel(request: Request, name: str, file: UploadFile):
     _purge_stale_refs_after_import(cfg)
 
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}?saved=1", status_code=303)

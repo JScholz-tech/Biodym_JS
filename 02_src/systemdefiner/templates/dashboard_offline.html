@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Dashboard not running — {{ cfg.name }}{% endblock %}
+
+{% block content %}
+<h1>The dashboard is not running</h1>
+<div class="card">
+  <p style="margin-bottom:0.75rem">
+    No dashboard answered at <code>{{ dashboard_url }}</code>. Start both apps together with:
+  </p>
+  <pre class="cmd">uv run biodym</pre>
+  <p class="muted" style="margin:0.75rem 0">
+    or start only the dashboard with <code>uv run voila 01_BioDYM_Dashboard.ipynb</code>,
+    then choose the input file
+    <code>01_data/01_input/case_studies/{{ cfg.name }}/config.yaml</code>.
+  </p>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="/{{ cfg.name }}/open-dashboard">Try again</a>
+    <a class="btn btn-secondary" href="/{{ cfg.name }}">Back to the study</a>
+  </div>
+</div>
+{% endblock %}

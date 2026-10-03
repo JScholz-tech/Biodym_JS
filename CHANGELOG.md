@@ -9,6 +9,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `uv run biodym` starts the SystemDefiner and the dashboard together on every
+  platform: free ports are chosen automatically, each app is told where the other
+  runs, the browser opens on the SystemDefiner, and Ctrl+C stops both.
+- SystemDefiner: two-level tab bar with the numbered study sections, a study menu
+  (Open in Dashboard, Download config.yaml, Copy config path, Duplicate, Replace
+  config), the bioDYM logo and a favicon.
+- SystemDefiner: every save returns to the same page with a "Saved" confirmation;
+  long forms keep the save button in view and warn before leaving with unsaved
+  changes.
+- SystemDefiner: the study overview is a read-only summary — one status line per
+  section, the diagram, the description and the model checks. New pages:
+  General System Configuration, Calculation Settings (module switches incl. LFG,
+  which scenarios run and with paired Monte Carlo, Monte Carlo and solver
+  settings) and Indicator Frameworks. Per-process pages share one header with
+  their inflows, outflows and tabs (Parameters, Transfer Coefficients, BOM,
+  Initial Stock).
+- SystemDefiner: tutorials and test fixtures ship read-only. Saving is refused;
+  "Duplicate as my study" creates an editable `My_<tutorial>` copy. Maintainers
+  unlock them with `BIODYM_EDIT_TUTORIALS=1`. Names starting with `T` and two
+  digits are reserved for tutorials.
+- SystemDefiner: the start page welcomes new users with the tutorials as cards,
+  grouped by topic; process logic, stock and TC dropdowns explain each option,
+  and the Glossary is generated from the same term catalogue
+  (`systemdefiner/content/terms.yaml`).
+
+- SystemDefiner: every model check names the section it belongs to and links
+  to the page that fixes it. The overview lists the checks under their section
+  (long lists collapsed), and the tab bar marks sections with errors.
+
+- Dashboard: a study picker (recently used, own studies, tutorials by topic, or any
+  Excel/YAML file) replaces the path field; the SystemDefiner's "Open in
+  Dashboard" preselects the study without running it. Tabs follow the reader's
+  questions: Scenarios (including the paired-MC effect), Uncertainty (Monte Carlo
+  run, distributions, time paths, flow spread, output comparison), Sensitivity
+  (PRCC), Indicators and Checks; the checks verdict appears in the status line.
+  Seed and iterations are taken from the study only.
+- Exports from the dashboard and the workflow go to
+  `01_data/02_output/<study>/`, with a `run_info.yaml` naming the configuration
+  (SHA-256), bioDYM version, solver result and Monte Carlo seed.
+
+- Dashboard: the system flow chart (Graphviz) appears in the Overview tab as soon
+  as a study is chosen, before any calculation.
+- Dashboard: one year, element and boundary selection drives every Uncertainty and
+  Sensitivity view (values are read from the stored series of each iteration, no
+  re-run). New summary table (deterministic value, median, 95 % interval, CV, flag
+  when the deterministic run lies outside the band); distributions and time paths
+  show median, 95 % band and the deterministic run; flow spread ranks by size or
+  relative uncertainty; output comparison and paired scenario effects lead with a
+  plain-language result; sensitivity tables, heatmap and tornado use readable names
+  and grey out non-significant inputs.
+
+### Fixed
+- Monte Carlo time paths computed the mean and bands from the 100 drawn paths
+  only; they now use every iteration (the median replaces the mean).
+- Monte Carlo views opened on DM instead of material (alphabetical element order).
+- A tornado with few inputs and a one-row sensitivity heatmap had no plot area
+  (invisible bars; plotly "Something went wrong with axis scaling"). The dashboard
+  now also explains when a study samples only one uncertain input.
+- Sensitivity tables named a parameter sampled in several year windows identically
+  in every window; labels now carry the window's years (e.g. "[2070–2090]"). The
+  tornado offers only outputs that vary, and control rows wrap when zoomed in.
+- Flow spread used a 5–95 % interval while every other view used 95 %
+  (2.5–97.5 %); all views now use 95 %.
+- SystemDefiner: the scenario list showed the Monte Carlo state under "In
+  Selected Scenarios" and vice versa.
+- SystemDefiner: a `run_lfg_calculation` set in `config.yaml` was dropped on the
+  first save; it is now a schema field with its own switch.
+
+### Removed
+- The Windows-only desktop launcher (`BioDYM_Launcher.py`, `Start_BioDYM.vbs`,
+  `README_LAUNCHER.txt`) is replaced by `uv run biodym`. `Start_BioDYM.cmd`
+  remains as a double-click shortcut for it.
+
 ---
 
 ## [1.5.0] - 2026-10-01

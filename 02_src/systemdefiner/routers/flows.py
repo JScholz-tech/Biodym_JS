@@ -226,7 +226,7 @@ async def flow_edit_save(request: Request, name: str, fid: str):
         _drop_stranded_flow_entries(cfg, flow.id)
 
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/flows", status_code=303)
+    return RedirectResponse(f"/{name}/flows/{flow.id}/edit?saved=1", status_code=303)
 
 
 @router.post("/{name}/flows/{fid}/delete")

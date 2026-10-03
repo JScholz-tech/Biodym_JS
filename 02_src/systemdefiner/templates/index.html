@@ -1,148 +1,158 @@
 {% extends "base.html" %}
-{% block title %}bioDYM SystemDefiner — Case Studies{% endblock %}
+{% block title %}bioDYM SystemDefiner{% endblock %}
 
 {% block content %}
-<h1>Case Studies</h1>
-
-{% macro study_table(rows) %}
-<table>
-  <thead>
-    <tr>
-      <th>Name</th>
-      <th>Processes</th>
-      <th>Flows</th>
-      <th>Group</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for s in rows %}
-    <tr>
-      <td><a href="/{{ s.name }}" style="font-weight:600;color:var(--primary)">{{ s.name }}</a></td>
-      <td>{{ s.processes }}</td>
-      <td>{{ s.flows }}</td>
-      <td>
-        <form method="post" action="/{{ s.name }}/group"
-              style="display:inline-flex;gap:4px;align-items:center;margin:0">
-          <input type="text" name="group" value="{{ s.group }}"
-                 placeholder="ungrouped"
-                 style="width:110px;font-size:0.82rem;padding:3px 6px">
-          <button type="submit" class="btn btn-secondary btn-sm">Set</button>
-        </form>
-      </td>
-      <td>
-        <div class="btn-row">
-          <a href="/{{ s.name }}" class="btn btn-secondary btn-sm">Open</a>
-          <form method="post" action="/{{ s.name }}/clone"
-                style="display:inline-flex;gap:4px;align-items:center;margin:0">
-            <input type="text" name="new_name" placeholder="{{ s.name }}_copy"
-                   title="New name for the copy (blank = {{ s.name }}_copy)"
-                   pattern="[A-Za-z0-9_\-]*"
-                   style="width:130px;font-size:0.82rem;padding:3px 6px">
-            <button type="submit" class="btn btn-secondary btn-sm">Duplicate</button>
-          </form>
-          <form method="post" action="/{{ s.name }}/delete" style="display:inline"
-                onsubmit="return confirm('Delete case study {{ s.name }}?')">
-            <button type="submit" class="btn btn-danger">Delete</button>
-          </form>
-        </div>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endmacro %}
-
 {% set own_studies = studies | rejectattr('is_tutorial') | list %}
-{% set tutorials = studies | selectattr('is_tutorial') | list %}
+{% set tutorial_studies = studies | selectattr('is_tutorial') | list %}
+{% set topics, fixtures = tutorial_groups(tutorial_studies) %}
+{% set first_tutorial = topics[0][1][0] if topics else none %}
 
-<h2 style="margin-top:0">Your Case Studies</h2>
+{% if import_error %}
+<div class="alert alert-err">{{ import_error }}</div>
+{% endif %}
+
+{# ── Welcome (fresh clone: no own studies yet) ─────────────────────────── #}
+{% if not own_studies %}
+<section class="welcome">
+  <div class="welcome-logo" aria-hidden="true">{{ logo_svg | safe }}</div>
+  <div class="welcome-text">
+    <h1>Welcome to the bioDYM SystemDefiner</h1>
+    <p>
+      Define a material flow system — processes, flows, compositions, stocks, scenarios and
+      uncertainty — and calculate it in the bioDYM Dashboard. The tutorials below each show one
+      feature on a small model. They are read-only; duplicate one to experiment.
+    </p>
+    <div class="btn-row">
+      {% if first_tutorial %}
+      <a class="btn btn-primary" href="/{{ first_tutorial.name }}">Start with {{ first_tutorial.num }} · {{ first_tutorial.title }}</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="#new-study">New empty study</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ── Own studies ───────────────────────────────────────────────────────── #}
 {% if own_studies %}
+<div class="index-head">
+  <h1>Your case studies</h1>
+  <a class="btn btn-secondary btn-sm" href="#new-study">+ New study</a>
+</div>
 {% set groups = own_studies | sort(attribute='group') | groupby('group') %}
 {% for group_name, group_studies in groups %}
-{% if group_name == '' %}
-<div class="card" style="padding:0;margin-bottom:1rem">
-  {{ study_table(group_studies) }}
+<div class="card study-table">
+  {% if group_name %}<div class="study-group">{{ group_name }} <span class="muted">({{ group_studies | length }})</span></div>{% endif %}
+  <table>
+    <thead><tr><th>Name</th><th class="num">Processes</th><th class="num">Flows</th><th></th></tr></thead>
+    <tbody>
+      {% for s in group_studies %}
+      <tr>
+        <td><a class="study-link" href="/{{ s.name }}">{{ s.name }}</a></td>
+        <td class="num">{{ s.processes }}</td>
+        <td class="num">{{ s.flows }}</td>
+        <td class="actions">
+          <details class="menu row-menu">
+            <summary class="row-menu-btn" aria-label="Actions for {{ s.name }}">⋯</summary>
+            <div class="menu-panel" role="menu">
+              <a href="/{{ s.name }}" role="menuitem">Open</a>
+              <form method="post" action="/{{ s.name }}/clone" data-no-guard>
+                <button type="submit" role="menuitem">Duplicate</button>
+              </form>
+              <form method="post" action="/{{ s.name }}/group" class="menu-inline" data-no-guard>
+                <input type="text" name="group" value="{{ s.group }}" placeholder="Group name" aria-label="Group for {{ s.name }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Set group</button>
+              </form>
+              <hr>
+              <form method="post" action="/{{ s.name }}/delete" data-no-guard
+                    onsubmit="return confirm('Delete case study {{ s.name }}? This cannot be undone.')">
+                <button type="submit" role="menuitem" class="danger">Delete…</button>
+              </form>
+            </div>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
-{% else %}
-<details class="card" style="padding:0;margin-bottom:1rem" open>
-  <summary style="cursor:pointer;font-weight:700;padding:0.75rem 1.25rem;background:var(--bg);border-radius:var(--radius)">
-    {{ group_name }} <span class="muted" style="font-weight:400">({{ group_studies | length }})</span>
-  </summary>
-  {{ study_table(group_studies) }}
-</details>
-{% endif %}
 {% endfor %}
-{% else %}
-<div class="alert alert-warn">No personal case studies yet — create one below or duplicate a tutorial.</div>
 {% endif %}
 
-{% if tutorials %}
-<details class="tutorials-section">
-  <summary>
-    Tutorials
-    <span class="muted" style="margin-left:0.4rem;font-weight:400">{{ tutorials | length }} guided examples</span>
-  </summary>
-  <div class="tutorials-intro muted">
-    Open a tutorial to explore it, or duplicate one to use it as the starting point for your own study.
+{# ── Tutorials ─────────────────────────────────────────────────────────── #}
+{% if topics or fixtures %}
+<details class="tutorials" {% if not own_studies %}open{% endif %} id="tutorials">
+  <summary><h2>Tutorials</h2> <span class="muted">{{ topics | map(attribute=1) | map('length') | sum }} guided examples, read-only</span></summary>
+  {% for topic, cards in topics %}
+  <h3 class="topic">{{ topic }}</h3>
+  <div class="cards">
+    {% for t in cards %}
+    <article class="tut-card">
+      <a class="tut-main" href="/{{ t.name }}">
+        <span class="tut-num">{{ t.num }}</span>
+        <span class="tut-title">{{ t.title }}</span>
+        {% if t.summary %}<span class="tut-summary">{{ t.summary }}</span>{% endif %}
+      </a>
+      <form method="post" action="/{{ t.name }}/clone" data-no-guard>
+        <button type="submit" class="tut-dup" title="Copy as your own editable study">Duplicate</button>
+      </form>
+    </article>
+    {% endfor %}
   </div>
-  <div class="details-body" style="padding:0">
-    {{ study_table(tutorials) }}
-  </div>
+  {% endfor %}
+  {% if fixtures %}
+  <details class="fixtures">
+    <summary>Test fixtures <span class="muted">({{ fixtures | length }}) — regression models for the test suite, not tutorials</span></summary>
+    <ul class="plain-list">
+      {% for f in fixtures %}<li><a href="/{{ f.name }}">{{ f.name }}</a></li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
 </details>
 {% endif %}
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
-
-  <div class="card">
-    <h2 style="margin-top:0">Import from Excel</h2>
-    <p class="muted" style="margin-bottom:1rem">
-      Reads elements, year range, processes, and flows directly from a BioDYM <code>.xlsx</code> / <code>.xlsm</code> file.
-      Fastest way to get started from an existing template.
-    </p>
-    {% if import_error %}
-    <div class="alert alert-err">{{ import_error }}</div>
-    {% endif %}
-    <form method="post" action="/create-from-excel" enctype="multipart/form-data">
-      <div class="field" style="margin-bottom:0.75rem">
-        <label>Name</label>
-        <input type="text" name="name" required placeholder="my_case_study">
+{# ── New study ─────────────────────────────────────────────────────────── #}
+<section id="new-study" class="new-study">
+  <h2>New study</h2>
+  <div class="new-study-grid">
+    <form class="card" method="post" action="/new">
+      <h3 class="card-title">Start empty</h3>
+      <div class="field">
+        <label for="new-name">Name</label>
+        <input id="new-name" type="text" name="name" required placeholder="wheat_straw_berlin">
       </div>
-      <div class="field" style="margin-bottom:1rem">
-        <label>Excel File (.xlsx / .xlsm)</label>
-        <input type="file" name="file" accept=".xlsx,.xlsm" required>
+      <div class="field">
+        <label for="new-elements">Elements (comma-separated)</label>
+        <input id="new-elements" type="text" name="elements" value="material, WC, DM, TC">
+        <div class="field-help">Total mass first; child elements are shares of their parent.</div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="new-start">Start year</label>
+          <input id="new-start" type="number" name="start_year" value="2025" min="1900" max="2200">
+        </div>
+        <div class="field">
+          <label for="new-end">End year</label>
+          <input id="new-end" type="number" name="end_year" value="2125" min="1900" max="2200">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Create</button>
+    </form>
+
+    <form class="card" method="post" action="/create-from-excel" enctype="multipart/form-data">
+      <h3 class="card-title">From an Excel file</h3>
+      <p class="muted" style="margin-bottom:0.75rem">
+        Reads elements, years, processes and flows from a bioDYM <code>.xlsx</code> / <code>.xlsm</code> Systemmanager.
+      </p>
+      <div class="field">
+        <label for="xl-name">Name</label>
+        <input id="xl-name" type="text" name="name" required placeholder="my_case_study">
+      </div>
+      <div class="field">
+        <label for="xl-file">Excel file</label>
+        <input id="xl-file" type="file" name="file" accept=".xlsx,.xlsm" required>
       </div>
       <button type="submit" class="btn btn-primary">Create from Excel</button>
     </form>
   </div>
-
-  <div class="card">
-    <h2 style="margin-top:0">New Empty Case Study</h2>
-    <p class="muted" style="margin-bottom:1rem">
-      Start from scratch — define elements and year range manually.
-    </p>
-    <form method="post" action="/new">
-      <div class="field" style="margin-bottom:0.75rem">
-        <label>Name</label>
-        <input type="text" name="name" required placeholder="wheat_straw_berlin">
-      </div>
-      <div class="field" style="margin-bottom:0.75rem">
-        <label>Elements (comma-separated)</label>
-        <input type="text" name="elements" value="material, WC, DM, TC">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem">
-        <div class="field">
-          <label>Start Year</label>
-          <input type="number" name="start_year" value="2025" min="1900" max="2200">
-        </div>
-        <div class="field">
-          <label>End Year</label>
-          <input type="number" name="end_year" value="2125" min="1900" max="2200">
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary">Create Empty</button>
-    </form>
-  </div>
-
-</div>
+</section>
 {% endblock %}

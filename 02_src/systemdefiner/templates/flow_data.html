@@ -1,11 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}Flow Data — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <strong>Flow Data</strong>
-{% endblock %}
 
 {% block content %}
 <h1>Input Flow Time Series</h1>
@@ -28,9 +23,6 @@
 </div>
 {% else %}
 
-{% if saved %}
-<div class="alert alert-ok">Flow data saved.</div>
-{% endif %}
 
 <form method="post" action="/{{ cfg.name }}/flow_data" id="flow-form">
 
@@ -137,9 +129,10 @@
 </div>
 {% endfor %}
 
-<div class="btn-row" style="margin-top:0.5rem">
+<div class="btn-row save-bar">
   <button type="submit" class="btn btn-primary">Save Flow Data</button>
   <a href="/{{ cfg.name }}" class="btn btn-secondary">Cancel</a>
+  <span class="dirty-note">Unsaved changes</span>
 </div>
 
 </form>

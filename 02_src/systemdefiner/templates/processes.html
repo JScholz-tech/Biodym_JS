@@ -1,10 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Processes — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <strong>Processes</strong>
-{% endblock %}
 
 {% block content %}
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
@@ -85,27 +80,30 @@
       </div>
       <div class="field">
         <label>Logic Type</label>
-        <select name="logic">
+        <select name="logic" data-terms="logic">
           {% for opt in logic_options %}
-          <option value="{{ opt.value }}">{{ opt.value }}</option>
+          <option value="{{ opt.value }}">{{ term_label("logic", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
       <div class="field">
         <label>Stock Configuration</label>
-        <select name="stock">
+        <select name="stock" data-terms="stock">
           {% for opt in stock_options %}
-          <option value="{{ opt.value }}">{{ opt.value }}</option>
+          <option value="{{ opt.value }}">{{ term_label("stock", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
       <div class="field">
         <label>TC Configuration</label>
-        <select name="tc_config">
+        <select name="tc_config" data-terms="tc_config">
           {% for opt in tc_options %}
-          <option value="{{ opt.value }}">{{ opt.value }}</option>
+          <option value="{{ opt.value }}">{{ term_label("tc_config", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
     </div>
 

@@ -8,6 +8,8 @@ Moved verbatim from ``main.py``.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
@@ -241,9 +243,11 @@ async def scenario_save(request: Request, name: str, sname: str):
         )
 
     scenario.modifications = mods
-    scenario.run_mc = "scenario_run_mc" in form
+    # run_mc ("Paired MC") is chosen in §2 Calculation Settings, not here.
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/scenarios", status_code=303)
+    return RedirectResponse(
+        f"/{name}/scenarios/{quote(scenario.name, safe='')}?saved=1", status_code=303
+    )
 
 
 @router.post("/{name}/scenarios/{sname}/delete")
@@ -337,4 +341,4 @@ async def mc_params_save(request: Request, name: str):
 
     cfg.mc_parameters = mc_params
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/mc_parameters", status_code=303)
+    return RedirectResponse(f"/{name}/mc_parameters?saved=1", status_code=303)

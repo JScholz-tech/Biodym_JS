@@ -9,9 +9,8 @@ from typing import Optional
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
-
 from systemdefiner import storage
-from systemdefiner.deps import _ctx, _render_markdown, templates
+from systemdefiner.deps import _ctx, templates
 from systemdefiner.forms import (
     _apply_extra_yaml,
     _parse_bom_from_yaml,
@@ -19,8 +18,8 @@ from systemdefiner.forms import (
     _slug,
 )
 from systemdefiner.health import _UOM_OPTIONS, _model_health
-from systemdefiner.models.config_schema import MAX_SELECTED_SCENARIOS
 from systemdefiner.models.config_schema import (
+    MAX_SELECTED_SCENARIOS,
     CaseStudyConfig,
     DsmParams,
     Flow,
@@ -33,11 +32,9 @@ from systemdefiner.models.config_schema import (
     StockConfig,
     TCConfig,
 )
+from systemdefiner.overview import issues_by_section, section_rows
 
 router = APIRouter()
-
-_GLOSSARY_PATH = Path(__file__).resolve().parents[1] / "content" / "glossary.md"
-
 
 @router.get("/")
 async def index(request: Request):
@@ -47,9 +44,10 @@ async def index(request: Request):
 
 @router.get("/glossary")
 async def glossary(request: Request):
-    text = _GLOSSARY_PATH.read_text(encoding="utf-8")
+    from systemdefiner import terms
+
     return templates.TemplateResponse(
-        request, "glossary.html", _ctx(glossary_html=_render_markdown(text))
+        request, "glossary.html", _ctx(sections=terms.catalogue())
     )
 
 
@@ -61,7 +59,6 @@ async def create_from_excel(
     import tempfile
 
     import pandas as pd
-
     from systemdefiner.yaml_schema import model_to_yaml
 
     slug = _slug(name)
@@ -168,6 +165,16 @@ async def create_from_excel(
     return RedirectResponse(f"/{slug}", status_code=303)
 
 
+def _refuse_tutorial_name(name: str) -> None:
+    """T##_… names are tracked by git and pinned by the golden suite."""
+    if storage._TUTORIAL_NAME_RE.match(name) and not storage.editing_unlocked():
+        raise HTTPException(
+            400,
+            f"'{name}': names starting with T and two digits are reserved for "
+            "tutorials. Choose another name, e.g. My_" + name + ".",
+        )
+
+
 @router.post("/new")
 async def new_case_study(
     name: str = Form(...),
@@ -180,6 +187,7 @@ async def new_case_study(
         raise HTTPException(400, "Invalid name")
     if storage.case_study_exists(slug):
         raise HTTPException(400, f"Case study '{slug}' already exists")
+    _refuse_tutorial_name(slug)
     cfg = CaseStudyConfig(
         name=slug,
         model=ModelSettings(
@@ -203,15 +211,11 @@ async def clone_case_study(request: Request, name: str):
     form = await request.form()
     new_name = _slug((form.get("new_name") or "").strip())
     if not new_name:
-        # Auto-name the copy ({name}_copy, _copy_2, …) so the button works
-        # without any client-side input.
-        base = _slug(f"{name}_copy")
-        new_name = base
-        i = 2
-        while storage.case_study_exists(new_name):
-            new_name = f"{base}_{i}"
-            i += 1
+        # Auto-name the copy (My_T06_… for tutorials, {name}_copy otherwise)
+        # so the button works without any client-side input.
+        new_name = storage.copy_name_for(name)
     try:
+        _refuse_tutorial_name(new_name)
         storage.clone_case_study(name, new_name)
     except ValueError as exc:
         studies = storage.list_case_studies()
@@ -229,24 +233,36 @@ async def case_study_overview(request: Request, name: str):
     if not storage.case_study_exists(name):
         raise HTTPException(404, f"Case study '{name}' not found")
     cfg = storage.load_case_study(name)
+    health = _model_health(cfg)
     return templates.TemplateResponse(
         request,
         "case_study.html",
-        _ctx(cfg=cfg, health=_model_health(cfg), uom_options=_UOM_OPTIONS),
+        _ctx(cfg=cfg, health=health, rows=section_rows(cfg, health),
+             general_issues=issues_by_section(health).get(None, [])),
     )
 
 
-@router.post("/{name}/settings")
-async def update_settings(request: Request, name: str):
-    form = await request.form()
-    cfg = storage.load_case_study(name)
+def _apply_general(form, cfg) -> None:
+    """§1 General System Configuration fields (absent keys keep stored values)."""
     m = cfg.model
+    cfg.description = form.get("description", cfg.description)
+    m.start_year = _form_int(form, "start_year", m.start_year)
+    m.end_year = _form_int(form, "end_year", m.end_year)
+    m.unit_of_measurement = form.get(
+        "unit_of_measurement", m.unit_of_measurement
+    ).strip()
+    m.sankey_title = form.get("sankey_title", m.sankey_title).strip()
+    m.input_file = form.get("input_file", m.input_file).strip()
+    m.output_file = form.get("output_file", m.output_file).strip()
 
-    def _int(key, default):
-        try:
-            return int(form.get(key, default))
-        except (ValueError, TypeError):
-            return default
+
+def _apply_calculation(form, cfg) -> Optional[str]:
+    """§2 Calculation Settings. Returns an error message instead of saving bad input.
+
+    Checkboxes are absent when unticked, so this must only run for a form that
+    actually renders them (the §2 page, or the legacy combined /settings form).
+    """
+    m = cfg.model
 
     def _bool(key):
         return key in form  # checkbox: present = True, absent = False
@@ -265,33 +281,130 @@ async def update_settings(request: Request, name: str):
             return current
         return value if math.isfinite(value) and value >= 0 else current
 
-    cfg.description = form.get("description", cfg.description)
-    m.start_year = _int("start_year", m.start_year)
-    m.end_year = _int("end_year", m.end_year)
-    m.unit_of_measurement = form.get(
-        "unit_of_measurement", m.unit_of_measurement
-    ).strip()
-    m.sankey_title = form.get("sankey_title", m.sankey_title).strip()
-    m.input_file = form.get("input_file", m.input_file).strip()
-    m.output_file = form.get("output_file", m.output_file).strip()
+    if "scenario_table" in form:
+        # §2 page: one row per defined scenario, "Run" and "Paired MC" ticks,
+        # addressed by position (scenario names may contain any character).
+        chosen = [
+            s.name for i, s in enumerate(cfg.scenarios) if f"run_{i}" in form
+        ]
+        if len(chosen) > MAX_SELECTED_SCENARIOS:
+            return (
+                f"{len(chosen)} scenarios are ticked to run; at most "
+                f"{MAX_SELECTED_SCENARIOS} can be compared in one run."
+            )
+        for i, s in enumerate(cfg.scenarios):
+            s.run_mc = f"mc_{i}" in form
+        m.selected_scenarios = chosen
+    else:
+        # Legacy combined form: up to MAX_SELECTED_SCENARIOS name dropdowns.
+        m.selected_scenarios = [
+            (form.get(f"scenario_{i}", "") or "").strip()
+            for i in range(MAX_SELECTED_SCENARIOS)
+        ]
+
     m.run_dsm_calculation = _bool("run_dsm_calculation")
     m.run_fomp_calculation = _bool("run_fomp_calculation")
+    if "lfg_switch_shown" in form:
+        m.run_lfg_calculation = _bool("run_lfg_calculation")
     m.run_monte_carlo = _bool("run_monte_carlo")
-    m.mc_iterations = _int("mc_iterations", m.mc_iterations)
+    m.mc_iterations = _form_int(form, "mc_iterations", m.mc_iterations)
     m.mc_seed = (form.get("mc_seed", m.mc_seed) or "42").strip()
     m.mc_record_flows = _bool("mc_record_flows")
     m.solver_strict = _bool("solver_strict")
-    m.solver_max_iterations = _int("solver_max_iterations", m.solver_max_iterations)
+    m.solver_max_iterations = _form_int(
+        form, "solver_max_iterations", m.solver_max_iterations
+    )
     m.solver_rtol = _tolerance("solver_rtol", m.solver_rtol, 1e-5)
     m.solver_atol = _tolerance("solver_atol", m.solver_atol, 1e-8)
     m.run_scenario_analysis = _bool("run_scenario_analysis")
-    m.selected_scenarios = [
-        (form.get(f"scenario_{i}", "") or "").strip()
-        for i in range(MAX_SELECTED_SCENARIOS)
-    ]
+    return None
 
+
+def _form_int(form, key, default):
+    try:
+        return int(form.get(key, default))
+    except (ValueError, TypeError):
+        return default
+
+
+@router.post("/{name}/settings")
+async def update_settings(request: Request, name: str):
+    """Legacy combined form (§1 + §2 in one POST); kept for scripts and tests."""
+    form = await request.form()
+    cfg = storage.load_case_study(name)
+    _apply_general(form, cfg)
+    _apply_calculation(form, cfg)
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}", status_code=303)
+    return RedirectResponse(f"/{name}?saved=1", status_code=303)
+
+
+@router.get("/{name}/general")
+async def general_page(request: Request, name: str):
+    cfg = storage.load_case_study(name)
+    return templates.TemplateResponse(
+        request, "general.html", _ctx(cfg=cfg, uom_options=_UOM_OPTIONS)
+    )
+
+
+@router.post("/{name}/general")
+async def general_save(request: Request, name: str):
+    form = await request.form()
+    cfg = storage.load_case_study(name)
+    _apply_general(form, cfg)
+    storage.save_case_study(cfg)
+    return RedirectResponse(f"/{name}/general?saved=1", status_code=303)
+
+
+def _calculation_ctx(cfg, error: Optional[str] = None) -> dict:
+    modules = [
+        ("DSM", "Dynamic stock model — product lifetimes and cohorts",
+         "run_dsm_calculation", (ProcessLogic.dsm, ProcessLogic.dsm_component)),
+        ("FOMP", "First-order decay in a fast and a slow pool",
+         "run_fomp_calculation", (ProcessLogic.fomp,)),
+        ("LFG", "Landfill gas (UNFCCC multi-pool first-order decay)",
+         "run_lfg_calculation", (ProcessLogic.lfg,)),
+    ]
+    rows = [
+        {
+            "label": label,
+            "explain": explain,
+            "field": field,
+            "on": getattr(cfg.model, field),
+            "users": [p for p in cfg.processes if p.logic in logics],
+        }
+        for label, explain, field, logics in modules
+    ]
+    return _ctx(cfg=cfg, modules=rows, max_scenarios=MAX_SELECTED_SCENARIOS,
+                error=error)
+
+
+@router.get("/{name}/calculation")
+async def calculation_page(request: Request, name: str):
+    cfg = storage.load_case_study(name)
+    return templates.TemplateResponse(
+        request, "calculation.html", _calculation_ctx(cfg)
+    )
+
+
+@router.post("/{name}/calculation")
+async def calculation_save(request: Request, name: str):
+    form = await request.form()
+    cfg = storage.load_case_study(name)
+    error = _apply_calculation(form, cfg)
+    if error:
+        return templates.TemplateResponse(
+            request, "calculation.html",
+            _calculation_ctx(storage.load_case_study(name), error=error),
+            status_code=422,
+        )
+    storage.save_case_study(cfg)
+    return RedirectResponse(f"/{name}/calculation?saved=1", status_code=303)
+
+
+@router.get("/{name}/indicators")
+async def indicators_page(request: Request, name: str):
+    cfg = storage.load_case_study(name)
+    return templates.TemplateResponse(request, "indicators.html", _ctx(cfg=cfg))
 
 
 @router.post("/{name}/group")

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}General — {{ cfg.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>General System Configuration</h1>
+  <p class="muted">What the model is about, when it runs, and in which unit. Elements and their hierarchy are on the next tab.</p>
+</div>
+
+<form method="post" action="/{{ cfg.name }}/general" class="card">
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="7"
+              placeholder="What does this model describe? Shown on the study overview. Markdown is rendered.">{{ cfg.description }}</textarea>
+    <div class="field-help">Markdown supported: headings, lists, links, <code>**bold**</code>.</div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="start_year">Start year</label>
+      <input id="start_year" type="number" name="start_year" value="{{ cfg.model.start_year }}" min="1900" max="2200">
+    </div>
+    <div class="field">
+      <label for="end_year">End year</label>
+      <input id="end_year" type="number" name="end_year" value="{{ cfg.model.end_year }}" min="1900" max="2200">
+    </div>
+    <div class="field">
+      <label for="unit_of_measurement">Unit of measurement</label>
+      <select id="unit_of_measurement" name="unit_of_measurement">
+        {% set cur_uom = cfg.model.unit_of_measurement %}
+        {% for value, label in uom_options %}
+        <option value="{{ value }}" {% if value == cur_uom %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+        {% if cur_uom and cur_uom not in (uom_options | map(attribute=0) | list) %}
+        <option value="{{ cur_uom }}" selected>{{ cur_uom }} (custom)</option>
+        {% endif %}
+      </select>
+      <div class="field-help">Every flow and stock is in this unit per year.</div>
+    </div>
+    <div class="field">
+      <label for="sankey_title">Sankey title</label>
+      <input id="sankey_title" type="text" name="sankey_title" value="{{ cfg.model.sankey_title }}" placeholder="{{ cfg.name }}">
+      <div class="field-help">Shown on the Sankey diagram; blank uses the study name.</div>
+    </div>
+  </div>
+
+  <div class="btn-row save-bar">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <span class="dirty-note">Unsaved changes</span>
+  </div>
+</form>
+
+<div class="card">
+  <h2 class="card-title">System diagram</h2>
+  <p class="muted" style="margin-bottom:0.75rem">
+    An image of the system (for example a draw.io PNG export), shown on the study overview.
+  </p>
+  {% if study_has_diagram(cfg.name) %}
+  <img class="diagram-preview" src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}">
+  {% endif %}
+  <div class="btn-row">
+    <form method="post" action="/{{ cfg.name }}/diagram" enctype="multipart/form-data" class="btn-row" data-no-guard>
+      <input type="file" name="file" accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp" required>
+      <button type="submit" class="btn btn-secondary btn-sm">{{ 'Replace' if study_has_diagram(cfg.name) else 'Upload' }}</button>
+    </form>
+    {% if study_has_diagram(cfg.name) %}
+    <form method="post" action="/{{ cfg.name }}/diagram/delete" data-no-guard
+          onsubmit="return confirm('Remove the diagram?')">
+      <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

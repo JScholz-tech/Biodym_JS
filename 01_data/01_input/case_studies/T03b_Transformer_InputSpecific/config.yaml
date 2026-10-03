@@ -7,6 +7,7 @@ description: Behaviour fixture, not a tutorial. Two wet streams of different moi
   the exhaustive-parent derivation and the material recomputation, which run once
   after the per-inflow contributions are summed. See 04_tests/test_input_specific_tcs.py.
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

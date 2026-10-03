@@ -1,0 +1,24 @@
+{# Shared header for every per-process page: identity, in/out flows, tabs.
+   Usage:  {% set active_tab = "tcs" %}{% include "_process_header.html" %} #}
+{% set _in = cfg.flows | selectattr("to_process", "equalto", process.id) | list %}
+{% set _out = cfg.flows | selectattr("from_process", "equalto", process.id) | list %}
+<div class="process-head">
+  <a class="back-link" href="/{{ cfg.name }}/processes">← All processes</a>
+  <h1><span class="tag">P{{ process.id }}</span> {{ process.name }} <span class="logic-badge">{{ process.logic.value }}</span></h1>
+  <div class="process-flows">
+    <span><span class="muted">in</span>
+      {% for f in _in %}<a class="tag" href="/{{ cfg.name }}/flows/{{ f.id }}/edit" title="{{ f.name }}">{{ f.id }}</a> {% else %}<span class="muted">—</span>{% endfor %}
+    </span>
+    <span><span class="muted">out</span>
+      {% for f in _out %}<a class="tag" href="/{{ cfg.name }}/flows/{{ f.id }}/edit" title="{{ f.name }}">{{ f.id }}</a> {% else %}<span class="muted">—</span>{% endfor %}
+    </span>
+  </div>
+  {% set _tabs = process_tabs(cfg, process) %}
+  {% if _tabs | length > 1 %}
+  <nav class="process-tabs" aria-label="Process P{{ process.id }}">
+    {% for t in _tabs %}
+    <a class="tab{% if t.key == active_tab %} active{% endif %}" href="{{ t.href }}">{{ t.label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+</div>

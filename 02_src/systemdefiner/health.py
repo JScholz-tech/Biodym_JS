@@ -29,24 +29,39 @@ _UOM_OPTIONS = [
 
 
 def _model_health(cfg) -> list[dict]:
-    """Return a list of {level, message} issues that would hinder a model run.
+    """Return a list of issues that would hinder a model run.
 
-    level is 'error' (likely breaks the engine) or 'warn' (probably unintended).
+    Each issue is ``{level, message, section, url}``: level is 'error' (likely
+    breaks the engine) or 'warn' (probably unintended); section is the study
+    section number (nav.SECTIONS) it belongs to, url the page that fixes it
+    (None = the section's first page). ``at()`` sets both for a block of checks.
     """
     issues: list[dict] = []
+    here = {"section": None, "url": None}
+    b = f"/{cfg.name}"
 
-    def err(msg):
-        issues.append({"level": "error", "message": msg})
+    def at(section, url=None):
+        here.update(section=section, url=url)
 
-    def warn(msg):
-        issues.append({"level": "warn", "message": msg})
+    def err(msg, url=None):
+        issues.append({"level": "error", "message": msg,
+                       "section": here["section"], "url": url or here["url"]})
+
+    def warn(msg, url=None):
+        issues.append({"level": "warn", "message": msg,
+                       "section": here["section"], "url": url or here["url"]})
+
+    def edit(pid):
+        return f"{b}/processes/{pid}/edit"
 
     proc_ids = {p.id for p in cfg.processes}
     flow_ids = {f.id for f in cfg.flows}
     boundary = proc_ids | {0}  # process 0 is the implicit system boundary
 
+    at(3, f"{b}/processes")
     if not cfg.processes:
         err("No processes defined.")
+    at(4, f"{b}/flows")
     if cfg.processes and not cfg.flows:
         warn("No flows defined.")
 
@@ -54,6 +69,7 @@ def _model_health(cfg) -> list[dict]:
     # root. The engine hard-codes the name "material" (index lookups plus
     # element == "material" gates), so renaming it breaks FOMP, composition
     # plots, flow-data matching and hierarchy recalculation.
+    at(1, f"{b}/elements")
     elems = cfg.model.elements
     if elems and elems[0] != "material":
         err(
@@ -63,17 +79,21 @@ def _model_health(cfg) -> list[dict]:
         )
 
     # Flows pointing at processes that don't exist
+    at(4)
     for f in cfg.flows:
         if f.from_process not in boundary:
-            err(f"Flow {f.id}: source process P{f.from_process} does not exist.")
+            err(f"Flow {f.id}: source process P{f.from_process} does not exist.",
+                f"{b}/flows/{f.id}/edit")
         if f.to_process not in boundary:
-            err(f"Flow {f.id}: target process P{f.to_process} does not exist.")
+            err(f"Flow {f.id}: target process P{f.to_process} does not exist.",
+                f"{b}/flows/{f.id}/edit")
 
     # Disconnected processes
     touched = {f.from_process for f in cfg.flows} | {f.to_process for f in cfg.flows}
+    at(3)
     for p in cfg.processes:
         if p.id not in touched:
-            warn(f"P{p.id} {p.name}: no flows (disconnected).")
+            warn(f"P{p.id} {p.name}: no flows (disconnected).", edit(p.id))
 
     # DSM inflow split must sum to 1
     for p in cfg.processes:
@@ -81,7 +101,8 @@ def _model_health(cfg) -> list[dict]:
             s = sum((c.inflow_split or 0.0) for c in p.dsm.categories)
             if abs(s - 1.0) > 1e-6:
                 warn(
-                    f"P{p.id} {p.name}: DSM inflow split sums to {s * 100:.1f}% (should be 100%)."
+                    f"P{p.id} {p.name}: DSM inflow split sums to {s * 100:.1f}% (should be 100%).",
+                    edit(p.id),
                 )
 
     # TC-eligible processes with outgoing flows but no TCs (or only empty TC stubs)
@@ -94,17 +115,20 @@ def _model_health(cfg) -> list[dict]:
         if p.logic in _tc_elig and p.tc_config != TCConfig.no_tc:
             if any(f.from_process == p.id for f in cfg.flows) and p.id not in tc_pids_with_data:
                 warn(
-                    f"P{p.id} {p.name}: outgoing flows but no transfer coefficients defined."
+                    f"P{p.id} {p.name}: outgoing flows but no transfer coefficients defined.",
+                    f"{b}/tcs/{p.id}",
                 )
 
     # Input flows without flow data
     input_pids = {p.id for p in cfg.processes if p.logic == ProcessLogic.input} | {0}
     fd_ids = {fd.flow_id for fd in cfg.flow_data}
+    at(4, f"{b}/flow_data")
     for f in cfg.flows:
         if f.from_process in input_pids and f.id not in fd_ids:
             warn(f"Input flow {f.id} has no flow data.")
 
     # BOM processes without a target_Product
+    at(3)
     for p in cfg.processes:
         if p.logic == ProcessLogic.bom_assembler:
             # The BOM Assembler derives its element split from transfer
@@ -113,17 +137,21 @@ def _model_health(cfg) -> list[dict]:
             if p.tc_config == TCConfig.no_tc:
                 err(
                     f"P{p.id} {p.name}: BOM_Assembler requires transfer coefficients "
-                    f"(set TC Configuration to Static or Dynamic in the process editor)."
+                    f"(set TC Configuration to Static or Dynamic in the process editor).",
+                    edit(p.id),
                 )
             entry = next((e for e in cfg.bom_assembly if e.process_id == p.id), None)
             if not entry or not any(
                 bf.output_flow_type == "target_Product" for bf in entry.flows
             ):
-                warn(f"P{p.id} {p.name}: BOM process has no target_Product flow.")
+                warn(f"P{p.id} {p.name}: BOM process has no target_Product flow.",
+                     f"{b}/bom/{p.id}")
 
     # FOMP processes: must have parameters and a (sensible) primary outflow
+    at(3)
     for p in cfg.processes:
         if p.logic == ProcessLogic.fomp:
+            here["url"] = edit(p.id)
             fm = p.fomp
             if not fm:
                 warn(f"P{p.id} {p.name}: FOMP process has no FOMP parameters defined.")
@@ -153,6 +181,7 @@ def _model_health(cfg) -> list[dict]:
             return max(fd.values.values())
         return None
 
+    at(5, f"{b}/mc_parameters")
     for mp in cfg.mc_parameters:
         pid = (mp.parameter_id or "").strip()
         if not pid:
@@ -205,6 +234,7 @@ def _model_health(cfg) -> list[dict]:
                         )
 
     # InitialStock processes without a defined stock
+    at(3)
     for p in cfg.processes:
         if p.stock in (
             StockConfig.initial_stock_cohort,
@@ -213,12 +243,14 @@ def _model_health(cfg) -> list[dict]:
             e = next((s for s in cfg.initial_stocks if s.process_id == p.id), None)
             if not e or (e.material_quantity or 0) <= 0:
                 warn(
-                    f"P{p.id} {p.name}: initial-stock process has no initial stock quantity."
+                    f"P{p.id} {p.name}: initial-stock process has no initial stock quantity.",
+                    f"{b}/initial_stock/{p.id}",
                 )
             elif p.logic not in (ProcessLogic.dsm, ProcessLogic.dsm_component):
                 warn(
                     f"P{p.id} {p.name}: initial stock only depletes through a DSM process "
-                    f"(set logic to DSM or DSM_Component); on '{p.logic.value}' the stock is placed but never released."
+                    f"(set logic to DSM or DSM_Component); on '{p.logic.value}' the stock is placed but never released.",
+                    edit(p.id),
                 )
 
     # Orphaned initial-stock entries: present in the config but the process is
@@ -235,12 +267,14 @@ def _model_health(cfg) -> list[dict]:
             warn(
                 f"P{s.process_id} {p.name}: has an initial-stock entry but its stock "
                 f"config is '{p.stock.value}' — the entry is ignored (set an InitialStock "
-                f"stock config, or remove it via the process editor)."
+                f"stock config, or remove it via the process editor).",
+                edit(s.process_id),
             )
 
     # FlowCap processes without a defined cap (otherwise the cap is silently ignored)
     for p in cfg.processes:
         if p.logic == ProcessLogic.flowcap:
+            here["url"] = edit(p.id)
             fc = p.flowcap
             if not fc or not fc.capped_flow_id:
                 warn(
@@ -258,6 +292,7 @@ def _model_health(cfg) -> list[dict]:
     _flow_data_ids = {fd.flow_id for fd in cfg.flow_data}
     for p in cfg.processes:
         if p.logic == ProcessLogic.input_substitution:
+            here["url"] = edit(p.id)
             is_ = p.input_substitution
             if not is_ or not is_.consumed_flow_id:
                 warn(
@@ -311,7 +346,8 @@ def _model_health(cfg) -> list[dict]:
                 warn(
                     f"P{p.id} {p.name}: no demand target defined for the System input "
                     f"flow '{residual_flow.id}' — add its time series on the Input Flow "
-                    f"Time Series page."
+                    f"Time Series page.",
+                    f"{b}/flow_data",
                 )
             # Supply flows must be genuine inflows. A supply entry pointing at
             # this process's own outflow (easy to pick by accident before the
@@ -335,7 +371,7 @@ def _model_health(cfg) -> list[dict]:
     # Dangling outflow pointers
     def _chk(pid, pname, label, fid):
         if fid and fid not in flow_ids:
-            warn(f"P{pid} {pname}: {label} '{fid}' is not a defined flow.")
+            warn(f"P{pid} {pname}: {label} '{fid}' is not a defined flow.", edit(pid))
 
     for p in cfg.processes:
         if p.fomp:
@@ -368,6 +404,7 @@ def _model_health(cfg) -> list[dict]:
                 _chk(p.id, p.name, "Input_Substitution supply flow", fid)
 
     # Selected scenarios that aren't defined
+    at(2, f"{b}/calculation")
     defined = {s.name for s in cfg.scenarios}
     for nm in cfg.model.selected_scenarios:
         if nm and nm not in defined:

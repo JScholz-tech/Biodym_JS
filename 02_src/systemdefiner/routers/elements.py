@@ -278,7 +278,7 @@ async def elements_save(request: Request, name: str):
     ]
 
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/elements", status_code=303)
+    return RedirectResponse(f"/{name}/elements?saved=1", status_code=303)
 
 
 # Keep /hierarchy as alias for backwards compatibility

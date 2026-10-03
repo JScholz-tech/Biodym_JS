@@ -205,4 +205,4 @@ async def references_delete(request: Request, name: str):
     cite_key = (form.get("cite_key") or "").strip()
     cfg.references = [r for r in cfg.references if r.cite_key != cite_key]
     storage.save_case_study(cfg)
-    return RedirectResponse(f"/{name}/references", status_code=303)
+    return RedirectResponse(f"/{name}/references?saved=1", status_code=303)

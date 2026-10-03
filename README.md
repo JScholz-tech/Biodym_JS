@@ -9,28 +9,19 @@ BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzi
 
 ## ⚡ Quick Start (5 minutes)
 
-### Windows launcher (no terminal needed)
-
-After BioDYM has been installed with `uv sync`, double-click
-**`Start_BioDYM.vbs`** in the BioDYM folder. The launcher can start or stop the
-BioDYM Dashboard and SystemDefiner and opens them in the default web browser.
-
-The launcher must remain in the BioDYM folder. Use **Open logs** in the launcher
-if an application does not start. If Windows blocks VBScript, use
-`Start_BioDYM.cmd` instead.
-
-If an older BioDYM instance is still running, the launcher can identify and
-stop it after confirmation. Unrelated port conflicts are handled by offering
-the next available local port.
-
 1. **Install**: `uv sync` (or `conda env create -f environment.yml && conda activate biodym_env`)
 
-2. **Define your system**: `uv run python -m systemdefiner` → opens **bioDYM SystemDefiner** at http://localhost:8001
-   Tutorial studies T01–T14 are pre-loaded. Export your study as `config.yaml`.
+2. **Start bioDYM**: `uv run biodym` — starts the **SystemDefiner** and the **Dashboard**
+   together and opens the SystemDefiner in your browser (Ctrl+C stops both). On Windows you can
+   double-click **`Start_BioDYM.cmd`** instead. The tutorial studies are pre-loaded.
 
 3. **Run the analysis** — choose one:
-   - **Dashboard** *(no code)*: `uv run voila 01_BioDYM_Dashboard.ipynb`
+   - **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the SystemDefiner, or
+     `uv run voila 01_BioDYM_Dashboard.ipynb` on its own
    - **Notebook** *(full control)*: `uv run jupyter lab` → open `00_BioDYM_Workflow.ipynb`
+
+   Each app also starts on its own: `uv run python -m systemdefiner` (port 8001),
+   `uv run voila 01_BioDYM_Dashboard.ipynb` (port 8866).
 
 4. **Explore**: Interactive visualizations and exports appear automatically.
 
@@ -49,7 +40,7 @@ the next available local port.
 
 ### Process Logic & Configuration
 - **bioDYM SystemDefiner** - Visual web app for defining case studies and exporting YAML configs
-  (`uv run python -m systemdefiner` → http://localhost:8001)
+  (`uv run biodym` starts it together with the dashboard)
 - **YAML-only workflow** - Run the full engine from a `config.yaml` without an Excel file
 - **Excel-based Configuration** - Pure data input via Excel Systemmanager, no programming required
 - **Interactive Jupyter Notebook** - Step-by-step analysis workflow with guided execution
@@ -123,7 +114,7 @@ cp 01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm my_
 uv run voila 01_BioDYM_Dashboard.ipynb
 ```
 
-A clean browser interface opens — enter the path to your `config.yaml` or `.xlsm` file and click Run. No coding required.
+A clean browser interface opens — pick a study (or "Other file…" for an Excel file) and click Run. No coding required. Exports go to `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM version, seed).
 
 **🔬 Option B: Jupyter Notebook (recommended for developers)**
 
@@ -175,7 +166,7 @@ Your Excel file contains several sheets that define your material flow system:
 2. **Set Your Input File**: Update the `input_file` variable to point to your Excel file
 3. **Run All Cells**: Execute the notebook cells in order (Kernel → Restart & Run All)
 4. **Explore Results**: Interactive visualizations will appear automatically
-5. **Export Data**: Results are saved to Excel files in `01_data/02_output/`
+5. **Export Data**: Results are saved to Excel files in `01_data/02_output/<study>/`
 
 ## 🔧 Project Structure
 
@@ -228,16 +219,20 @@ The repository includes the BioDYM Systemmanager template:
 
 ### Generated Outputs
 
-After running the workflow, results are written to `01_data/02_output/`:
+The workflow and the dashboard write each study's results to its own folder,
+`01_data/02_output/<study>/` (the case-study folder name, or the Excel file name):
 
-| Folder | Content |
-|--------|---------|
-| `results/` | Baseline MFA results (Excel) |
+| Folder / file | Content |
+|---------------|---------|
+| `run_info.yaml` | Which run produced the files: configuration SHA-256, bioDYM version, solver result, Monte Carlo seed |
+| `results/` | Baseline MFA results and parameter overview (Excel) |
 | `composition/` | Flow composition data (Excel) |
 | `kpi/` | System KPI dashboard (Excel) |
-| `mc/` | Monte Carlo uncertainty results (Excel) |
-| `figures/` | All exported publication figures (PNG/SVG) |
-| `scenarios/` | Scenario comparison results (Excel) |
+| `mc/` | Monte Carlo results and sensitivity (Excel) |
+| `scenarios/` | Scenario results (Excel) |
+| `sankey/` | Sankey exports (HTML, JSON, SankeyMATIC, xlsx) |
+
+Figures saved with a plot's export button still go to the shared `01_data/02_output/figures/`.
 
 ## 💡 Common Use Cases
 

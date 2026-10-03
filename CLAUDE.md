@@ -3,6 +3,7 @@
 ## Commands
 - **Run anything**: always prefix with `uv run` (e.g. `uv run python`, `uv run jupyter`)
 - **Sync notebook**: `uv run jupytext --to notebook <file>.py`
+- **Launch SystemDefiner + dashboard together**: `uv run biodym` (entry point `systemdefiner/launch.py`; picks free ports, `--only`, `--no-browser`)
 - **Launch dashboard (Voilà — primary)**: `uv run voila 01_BioDYM_Dashboard.ipynb`
 - **Launch bioDYM SystemDefiner**: `uv run python -m systemdefiner` → opens at http://localhost:8001
 - **Execute notebook**: `uv run jupyter nbconvert --to notebook --execute <file>.ipynb`

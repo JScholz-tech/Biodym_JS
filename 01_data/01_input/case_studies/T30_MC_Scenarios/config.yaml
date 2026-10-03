@@ -33,6 +33,7 @@ description: "\U0001F4D8 Tutorial T30 — Monte Carlo inside scenarios (paired)\
   \ instead;\nthose are renormalised across siblings. The consistency checker refuses the\n\
   combination."
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2075

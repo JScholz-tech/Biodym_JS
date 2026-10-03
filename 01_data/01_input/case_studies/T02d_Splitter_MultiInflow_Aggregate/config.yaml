@@ -4,6 +4,7 @@ description: 'Aggregate twin of T02c_Splitter_InputSpecific_MultiInflow: the sam
   topology and data with a plain Splitter. Exists only so the equivalence test has
   something to compare against.'
 group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

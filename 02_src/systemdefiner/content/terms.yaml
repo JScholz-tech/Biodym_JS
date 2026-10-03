@@ -1,0 +1,201 @@
+# bioDYM term catalogue — the single source for dropdown labels, the help box
+# under each dropdown, and the Glossary page.
+#
+#   key:    the stored value (enum value in config.yaml) — never change it here
+#   short:  one line, shown after the value in the dropdown
+#   long:   one or two sentences, shown under the dropdown for the selection
+#
+# Wording is reviewed by the author; keep it consistent with the paper.
+
+sections:
+  - id: concepts
+    title: Concepts
+    intro: The building blocks every bioDYM model is made of.
+    terms:
+      - key: Element hierarchy
+        long: >-
+          Every flow and stock is tracked in nested elements. material is the total mass;
+          it splits into WC (water content) and DM (dry matter); DM splits into TC (total
+          carbon) and Ash_content; TC splits into TOC and TIC. Each element is entered as a
+          share of its parent, so the hierarchy stays mass-balanced at every level. CC is an
+          older name for TC used in some legacy studies.
+      - key: Transfer coefficient (TC)
+        long: >-
+          The share of a process's inflow that leaves through one outflow. The coefficients
+          of one process sum to 1 per element. Static TCs are constant; dynamic TCs change
+          over time.
+      - key: Scenario
+        long: >-
+          A named set of changes applied on top of the baseline, for a what-if run. Up to six
+          scenarios can be compared in one run; each is calculated as its own variant of the
+          baseline. Which ones run is chosen in Calculation Settings.
+      - key: Monte Carlo (MC)
+        long: >-
+          Repeats the calculation many times with uncertain inputs drawn from distributions.
+          The spread of the results is the uncertainty; which inputs drive it is the
+          sensitivity (partial rank correlation, PRCC).
+
+  - id: logic
+    title: Process logic
+    intro: How a process turns its inflows into outflows. Set per process.
+    terms:
+      - key: Input
+        short: brings material into the system
+        long: >-
+          A source at the system boundary. Its outflows are prescribed as input time series
+          (Input Data) with a composition.
+      - key: Output
+        short: material leaving the system
+        long: >-
+          A sink at the system boundary. It collects what flows into it and has no outflows.
+      - key: Splitter
+        short: divides the inflow by fixed shares
+        long: >-
+          Divides the total inflow between its outflows with material transfer coefficients.
+          The composition passes through unchanged — every outflow has the inflow's mix.
+      - key: Transformer
+        short: changes composition, one share per element
+        long: >-
+          Applies a transfer coefficient per element, so each outflow can have a different
+          composition (for example drying removes water but keeps dry matter).
+      - key: Pass-through
+        short: hands the inflow on unchanged
+        long: >-
+          Copies the inflow to its outflow without transfer coefficients. Useful as a
+          labelled node in the diagram.
+      - key: DSM
+        short: dynamic stock with product lifetimes
+        long: >-
+          Products enter a stock and leave after a lifetime drawn from a distribution
+          (Normal, LogNormal, Weibull, …), tracked as age cohorts. Outflows are split with
+          transfer coefficients.
+      - key: DSM_Component
+        short: dynamic stock with component replacement
+        long: >-
+          A DSM whose components are replaced during use: worn parts leave and new parts
+          enter at a rate set by the component lifetime, while the product itself follows
+          the DSM.
+      - key: FOMP
+        short: first-order decay in a fast and a slow pool
+        long: >-
+          Incoming carbon is split into a labile and a recalcitrant pool, each decaying at
+          its own rate; the decayed carbon leaves as CO2. Used for soil carbon, compost and
+          biochar.
+      - key: LFG
+        short: landfill gas, UNFCCC multi-pool decay
+        long: >-
+          Models methane and CO2 generation from landfilled waste with a multi-pool
+          first-order decay (UNFCCC AM-Tool-04), including methane correction, oxidation and
+          the methane fraction.
+      - key: FlowCap
+        short: caps one outflow, routes the excess elsewhere
+        long: >-
+          Limits one outflow to a maximum throughput; anything above the cap goes to a
+          separate overflow flow.
+      - key: Input_Substitution
+        short: recycled supply displaces virgin input
+        long: >-
+          Meets a demand target first from secondary supply and buys in virgin material only
+          for the shortfall; a surplus can be diverted to an overflow.
+      - key: BOM_Assembler
+        short: builds a product from a recipe of inputs
+        long: >-
+          Assembles an outgoing product from a fixed bill of materials, so its composition
+          comes from the recipe instead of from transfer coefficients.
+      - key: Splitter_InputSpecific
+        short: splitter with shares per inflow
+        long: >-
+          Like Splitter, but each inflow has its own outflow shares, for processes where
+          material from different sources is routed differently.
+      - key: Transformer_InputSpecific
+        short: transformer with shares per inflow
+        long: >-
+          Like Transformer, but each inflow has its own per-element coefficients.
+
+  - id: stock
+    title: Stock configuration
+    intro: Whether a process holds material over time.
+    terms:
+      - key: No_Stock
+        short: nothing accumulates
+        long: Everything that enters leaves in the same year.
+      - key: Stock
+        short: accumulates the difference of in- and outflow
+        long: >-
+          The process holds a stock that grows or shrinks by the yearly difference between
+          inflow and outflow.
+      - key: Stock_with_InitialStock_Cohort
+        short: starts with an age-distributed stock
+        long: >-
+          Starts the horizon with an existing stock whose age distribution you set, so old
+          products already leave in the first years (DSM age-cohort method).
+      - key: Stock_with_InitialStock_Decay
+        short: starts with a stock that decays
+        long: >-
+          Starts the horizon with an existing stock treated as one cohort that leaves along
+          the lifetime distribution, or with a decay constant.
+
+  - id: tc_config
+    title: Transfer coefficient type
+    intro: How the shares of a process's outflows are given.
+    terms:
+      - key: No TC
+        short: the logic sets the outflows
+        long: >-
+          For processes whose outflows come from their module (Input, Output, FOMP, LFG,
+          FlowCap, BOM) rather than from transfer coefficients.
+      - key: Static
+        short: constant shares
+        long: One value per outflow and element, used in every year.
+      - key: Dynamic
+        short: shares that change over time
+        long: >-
+          A time series per outflow and element. Values between the years you enter are
+          interpolated linearly.
+
+  - id: mc_distribution
+    title: Monte Carlo distribution
+    intro: The shape of an uncertain input.
+    terms:
+      - key: normal
+        short: mean and standard deviation
+        long: Symmetric around the mean; optional min and max bounds reject draws outside them.
+      - key: lognormal
+        short: positive, right-skewed
+        long: >-
+          For quantities that cannot be negative and have a long upper tail; given by mean
+          and standard deviation of the value itself.
+      - key: uniform
+        short: every value between min and max equally likely
+        long: Use when only a plausible range is known.
+      - key: triangular
+        short: min, most likely, max
+        long: Use when a range and a best guess are known.
+
+  - id: mc_operation
+    title: Monte Carlo operation
+    intro: How a sampled value is applied to its target.
+    terms:
+      - key: set
+        short: replace the value
+        long: The target takes the sampled value outright.
+      - key: multiply
+        short: scale the value
+        long: The target is multiplied by the sample — a factor near 1.0 expresses a relative uncertainty.
+      - key: add
+        short: shift the value
+        long: The sample is added to the target — an absolute uncertainty in the model unit.
+
+  - id: scenario_operation
+    title: Scenario operation
+    intro: How a scenario changes a parameter.
+    terms:
+      - key: replace
+        short: use a new value
+        long: The parameter takes the scenario value in the chosen years.
+      - key: multiply
+        short: scale the baseline value
+        long: The baseline value is multiplied by the scenario value.
+      - key: add
+        short: shift the baseline value
+        long: The scenario value is added to the baseline value.

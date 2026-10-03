@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}TCs P{{ process.id }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/tcs">TCs</a> <span>/</span>
-  <strong>P{{ process.id }} {{ process.name }}</strong>
-{% endblock %}
 
 {% block content %}
-<h1>Transfer Coefficients — P{{ process.id }} {{ process.name }}</h1>
+{% set active_tab = "tcs" %}{% include "_process_header.html" %}
 
 {% if is_splitter %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
@@ -135,9 +129,10 @@
       </table>
     </div>
 
-    <div class="btn-row" style="margin-top:1.25rem">
+    <div class="btn-row save-bar">
       <button type="submit" class="btn btn-primary">Save TCs</button>
       <a href="/{{ cfg.name }}/tcs" class="btn btn-secondary">Cancel</a>
+      <span class="dirty-note">Unsaved changes</span>
     </div>
   </form>
 </div>

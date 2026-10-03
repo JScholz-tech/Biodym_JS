@@ -42,6 +42,8 @@ description: '📘 Tutorial T17 — Demand substitution (Input_Substitution)
 
   • Surplus recycled material (beyond the target) is diverted to storage instead of
   being wasted.'
+group: Tutorials
+readonly: true
 model:
   start_year: 2025
   end_year: 2125

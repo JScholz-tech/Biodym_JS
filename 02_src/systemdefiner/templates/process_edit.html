@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
 {% block title %}Edit {{ process.name }} — {{ cfg.name }}{% endblock %}
-{% block breadcrumb %}
-  <a href="/">Case Studies</a> <span>/</span>
-  <a href="/{{ cfg.name }}">{{ cfg.name }}</a> <span>/</span>
-  <a href="/{{ cfg.name }}/processes">Processes</a> <span>/</span>
-  <strong>Edit P{{ process.id }}</strong>
-{% endblock %}
 
 {% block content %}
-<h1>Edit Process — {{ process.name }}</h1>
+{% set active_tab = "params" %}{% include "_process_header.html" %}
 
 <div class="card">
   <form method="post" action="/{{ cfg.name }}/processes/{{ process.id }}/edit">
@@ -20,27 +14,30 @@
       </div>
       <div class="field">
         <label>Logic Type</label>
-        <select name="logic" id="edit-logic-select" onchange="toggleParamBlocks(this.value)">
+        <select name="logic" data-terms="logic" id="edit-logic-select" onchange="toggleParamBlocks(this.value)">
           {% for opt in logic_options %}
-          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %}>{{ opt.value }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %}>{{ term_label("logic", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
       <div class="field">
         <label>Stock Configuration</label>
-        <select name="stock">
+        <select name="stock" data-terms="stock">
           {% for opt in stock_options %}
-          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %}>{{ opt.value }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %}>{{ term_label("stock", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
       <div class="field">
         <label>TC Configuration</label>
-        <select name="tc_config">
+        <select name="tc_config" data-terms="tc_config">
           {% for opt in tc_options %}
-          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %}>{{ opt.value }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %}>{{ term_label("tc_config", opt) }}</option>
           {% endfor %}
         </select>
+        <div class="term-help"></div>
       </div>
     </div>
 
@@ -526,9 +523,10 @@
       </div>
     </details>
 
-    <div style="margin-top:1.25rem" class="btn-row">
+    <div class="btn-row save-bar">
       <button type="submit" class="btn btn-primary">Save Changes</button>
       <a href="/{{ cfg.name }}/processes" class="btn btn-secondary">Cancel</a>
+      <span class="dirty-note">Unsaved changes</span>
     </div>
   </form>
 </div>
