@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into one sink, so the final stock is exactly linear and the Spearman and PRCC
   values are known in closed form. Used to verify the sensitivity analysis
   (bioDYM's PRCC/Spearman agree with R `sensitivity::pcc` to 4e-16).
+- Benchmark study `BX09_Cohort_Composition`: two product generations with
+  different water and carbon content feed one use phase while the mix shifts.
+  bioDYM keeps each age cohort's composition and matches the exact solution and
+  flodym to 3e-16; a well-mixed stock would misplace the end-of-life carbon by up
+  to 39 % in single years.
 
 ### Changed
 - **Solver: default cap 500 passes instead of 30.** Strong recycling loops
