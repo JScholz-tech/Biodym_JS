@@ -89,6 +89,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (T13: 369.6 of 1,000 Mg unbooked by 2125). The LFG process now writes its
   stock; T13's landfill is set to `Stock`, and the model checks warn when an LFG
   process has no stock.
+- Tutorial T15 "DSM components" was a copy of T04 and never used the
+  DSM_Component logic. It now models printers with replaceable cartridges
+  (spare parts in, worn parts out, closed-form results in the description), and
+  DSM_Component has engine tests. The model checks no longer warn about missing
+  flow data for a spare-part inflow, which the engine computes.
 - Monte Carlo time paths computed the mean and bands from the 100 drawn paths
   only; they now use every iteration (the median replaces the mean).
 - Monte Carlo views opened on DM instead of material (alphabetical element order).
