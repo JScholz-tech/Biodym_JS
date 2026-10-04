@@ -76,7 +76,7 @@ processes:
 - id: 1
   name: Landfill (LFG)
   logic: LFG
-  stock: No_Stock
+  stock: Stock
   tc_config: No TC
   fomp: null
   dsm: null

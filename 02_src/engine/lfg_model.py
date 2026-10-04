@@ -154,13 +154,17 @@ def _calculate_lfg_series(
             stocks[name][t] = new_stock
             current_stocks[name] = new_stock
 
-            # e. Carbon in gas outputs (Mg C, IPCC FOD equation)
-            #    MCF, OX, and φ (UNFCCC model correction) apply to the methane
-            #    pathway only — the CO2 share of decayed carbon is emitted
-            #    directly and is not corrected. Consequently
-            #    CH4_C + CO2_C <= decay_C whenever MCF·(1-OX)·φ <= 1.
-            ch4_carbon_total[t] += decay * F_CH4 * MCF * (1.0 - OX) * phi
-            co2_carbon_total[t] += decay * (1.0 - F_CH4)
+            # f. Carbon in gas outputs (Mg C, IPCC FOD equation).
+            #    MCF, OX and φ (UNFCCC model correction) apply to the methane
+            #    pathway. Every unit of decayed carbon that does not leave as
+            #    CH4 leaves as CO2: methane oxidised in the cover soil (OX,
+            #    IPCC), carbon decomposed aerobically (1 - MCF), and the share
+            #    discounted by φ, which is a reporting discount on the methane
+            #    estimate, not slower decay. Hence CH4_C + CO2_C = decay_C
+            #    exactly, and no decayed carbon stays in the landfill stock.
+            ch4_c = decay * F_CH4 * MCF * (1.0 - OX) * phi
+            ch4_carbon_total[t] += ch4_c
+            co2_carbon_total[t] += decay - ch4_c
 
         ash_stock_total[t] = cumulative_ash
 
@@ -297,6 +301,31 @@ def calculate_lfg(mfa_system, lfg_params_config):
         )
         print(
             f"   Final ash stock:           {results['ash_stock_total'][-1]:.2f} Mg"
+        )
+
+    # Landfill stock: everything that enters and is not released as gas or
+    # leachate stays in the landfill — ash, inert dry matter, carbon that never
+    # decomposes (DOC_j·(1-DOCf) and non-DOC carbon) and the not-yet-decayed
+    # organic carbon. The solver skips LFG processes in its final stock
+    # balance (they count as "writes its own stock"), so the stock is written
+    # here, per element, as the cumulative balance. Initial landfill stocks are
+    # not supported by calculate_lfg (initial_stocks is not passed above).
+    stock_key = f"S_{process_id}"
+    if stock_key in mfa_system.StockDict:
+        outflows = [
+            f.Values for f in mfa_system.FlowDict.values() if f.P_Start == process_id
+        ]
+        total_outflow_values = (
+            sum(outflows) if outflows else np.zeros_like(total_inflow_values)
+        )
+        mfa_system.StockDict[stock_key].Values = np.cumsum(
+            total_inflow_values - total_outflow_values, axis=0
+        )
+    else:
+        print(
+            f"⚠️ LFG process {process_id} has no stock: the retained waste "
+            f"(ash, inert and undecayed carbon) is not booked. Set its stock "
+            f"configuration to 'Stock'."
         )
 
     try:

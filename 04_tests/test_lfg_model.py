@@ -123,20 +123,24 @@ def test_lfg_multi_fraction_independence():
 # Test: carbon mass balance (CH4-C + CO2-C + stock = cumulative DOC inflow)
 # ---------------------------------------------------------------------------
 
-def test_lfg_gas_output_mass_balance():
-    """CH4-C + CO2-C + organic_stock == cumulative active C inflow."""
+@pytest.mark.parametrize("MCF, OX, phi", [(1.0, 0.0, 1.0), (0.8, 0.1, 0.75), (0.4, 0.2, 0.9)])
+def test_lfg_gas_output_mass_balance(MCF, OX, phi):
+    """CH4-C + CO2-C + organic_stock == cumulative active C inflow.
+
+    Holds for every MCF, OX and phi: carbon that decays but does not leave as
+    CH4 (oxidised in the cover, decomposed aerobically, or discounted by the
+    model correction phi) leaves as CO2 and does not stay in the landfill.
+    """
     T = 10
     waste_in = np.ones(T) * 200.0
     wc_in = np.zeros(T)
     k = 0.15
     DOC_j = 0.3
     DOCf = 0.8
-    MCF = 1.0
-    OX = 0.0
 
     params = _single_fraction_params(
         k_j=k, DOC_j=DOC_j, f_input_j=1.0, f_ash_j=0.0,
-        MCF=MCF, DOCf=DOCf, OX=OX
+        MCF=MCF, DOCf=DOCf, OX=OX, phi=phi
     )
 
     results = _calculate_lfg_series(waste_in, wc_in, params)
@@ -147,7 +151,7 @@ def test_lfg_gas_output_mass_balance():
     final_organic_stock = results["stocks"]["Test_fraction"][-1]
 
     total_accounted = cumulative_CH4_C + cumulative_CO2_C + final_organic_stock
-    assert np.isclose(total_accounted, cumulative_C_in, rtol=1e-6), (
+    assert np.isclose(total_accounted, cumulative_C_in, rtol=1e-12), (
         f"Carbon balance mismatch: {total_accounted:.4f} != {cumulative_C_in:.4f}"
     )
 
@@ -201,7 +205,7 @@ def test_lfg_leachate_equals_wc_in():
 # ---------------------------------------------------------------------------
 
 def test_lfg_site_params_mcf_effect():
-    """MCF applies to the methane pathway only: MCF=0 zeroes CH4, not CO2."""
+    """MCF=0 zeroes CH4; all decayed carbon then leaves as CO2 (aerobic)."""
     T = 5
     waste_in = np.ones(T) * 100.0
     wc_in = np.zeros(T)
@@ -210,8 +214,10 @@ def test_lfg_site_params_mcf_effect():
     results = _calculate_lfg_series(waste_in, wc_in, params)
 
     assert np.all(results["ch4_carbon_total"] == 0), "CH4 should be 0 when MCF=0"
-    assert np.all(results["co2_carbon_total"] > 0), (
-        "CO2 must be unaffected by MCF (direct emission of the non-CH4 share)"
+    mcf1 = _calculate_lfg_series(waste_in, wc_in, _single_fraction_params(MCF=1.0))
+    decay = mcf1["ch4_carbon_total"] + mcf1["co2_carbon_total"]  # decay is MCF-independent
+    assert np.allclose(results["co2_carbon_total"], decay, rtol=1e-12), (
+        "With MCF=0 every unit of decayed carbon must leave as CO2"
     )
 
 
@@ -275,7 +281,11 @@ def test_lfg_organic_and_ash_stocks_separate():
 # ---------------------------------------------------------------------------
 
 def test_lfg_phi_scales_ch4_only():
-    """phi=0.75 must reduce CH4 to 75% of phi=1.0; CO2 is not corrected."""
+    """phi=0.75 reduces CH4 to 75 % of phi=1.0; the discounted carbon is CO2.
+
+    phi is a reporting discount on the methane estimate (UNFCCC AM-Tool-04
+    model correction), not a slower decay, so total gas carbon is unchanged.
+    """
     T = 5
     waste_in = np.ones(T) * 100.0
     wc_in = np.zeros(T)
@@ -290,8 +300,13 @@ def test_lfg_phi_scales_ch4_only():
     assert np.allclose(r075["ch4_carbon_total"], r1["ch4_carbon_total"] * 0.75), (
         "CH4 with phi=0.75 should be 75% of phi=1.0"
     )
-    assert np.allclose(r075["co2_carbon_total"], r1["co2_carbon_total"]), (
-        "CO2 must be unaffected by phi (correction applies to CH4 only)"
+    gas1 = r1["ch4_carbon_total"] + r1["co2_carbon_total"]
+    gas075 = r075["ch4_carbon_total"] + r075["co2_carbon_total"]
+    assert np.allclose(gas075, gas1, rtol=1e-12), (
+        "phi must not change the total gas carbon, only its CH4/CO2 split"
+    )
+    assert np.allclose(r075["stocks"]["Test_fraction"], r1["stocks"]["Test_fraction"]), (
+        "phi must not change the remaining landfill carbon"
     )
 
 
@@ -305,12 +320,16 @@ def test_lfg_phi_zero_suppresses_ch4_only():
 
     assert np.all(results["ch4_carbon_total"] == 0), "CH4 should be 0 when phi=0"
     assert np.all(results["co2_carbon_total"] > 0), (
-        "CO2 must be unaffected by phi"
+        "With phi=0 the decayed carbon must still leave the landfill as CO2"
     )
 
 
-def test_lfg_gas_carbon_never_exceeds_decay():
-    """CH4_C + CO2_C must never exceed the decayed carbon (validation note)."""
+def test_lfg_gas_carbon_equals_decay():
+    """CH4_C + CO2_C equals the decayed carbon exactly (no carbon stays behind).
+
+    Before v1.5.1 the share F*(1 - MCF*(1-OX)*phi) of the decayed carbon left
+    neither as CH4 nor as CO2 and stayed booked in the landfill stock.
+    """
     T = 10
     waste_in = np.ones(T) * 100.0
     wc_in = np.zeros(T)
@@ -324,7 +343,7 @@ def test_lfg_gas_carbon_never_exceeds_decay():
     total_gas = np.sum(results["ch4_carbon_total"]) + np.sum(
         results["co2_carbon_total"]
     )
-    assert total_gas <= total_decay + 1e-9
+    assert np.isclose(total_gas, total_decay, rtol=1e-12)
 
 
 # ---------------------------------------------------------------------------

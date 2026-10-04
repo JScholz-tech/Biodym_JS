@@ -105,6 +105,16 @@ def _model_health(cfg) -> list[dict]:
                     edit(p.id),
                 )
 
+    # An LFG landfill releases only gas carbon and leachate; ash, inert dry matter
+    # and undecayed carbon stay behind. Without a stock that mass is not booked.
+    for p in cfg.processes:
+        if p.logic == ProcessLogic.lfg and p.stock == StockConfig.no_stock:
+            warn(
+                f"P{p.id} {p.name}: LFG process has no stock. The waste it retains "
+                f"(ash, inert and undecayed carbon) is not booked; set Stock to 'Stock'.",
+                edit(p.id),
+            )
+
     # TC-eligible processes with outgoing flows but no TCs (or only empty TC stubs)
     _tc_elig = TC_ELIGIBLE_LOGICS
     tc_pids_with_data = {
