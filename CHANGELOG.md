@@ -15,6 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   values are known in closed form. Used to verify the sensitivity analysis
   (bioDYM's PRCC/Spearman agree with R `sensitivity::pcc` to 4e-16).
 
+### Changed
+- **Solver: default cap 500 passes instead of 30.** Strong recycling loops
+  (above ~80 % recycled) did not converge within 30 passes and bioDYM only
+  warned — a benchmark on 300 random loop networks found errors up to 26 %. Every
+  converging study stops long before the cap, so their results and run times are
+  unchanged. Configs store the cap explicitly: the tutorials are updated; **for
+  your own studies, set "Max iterations" to 500** on the Calculation Settings page
+  (the model checks now warn below 100).
+- Solver: a run whose largest change per pass stops shrinking (a loop without
+  enough outflow, an oscillating FlowCap/BOM/Input_Substitution process) is
+  stopped after 50 passes with a clear message instead of running to the cap.
+- The dashboard's status line and Checks tab report whether the solver
+  converged.
+
 ---
 
 ## [1.5.1] - 2026-10-04
