@@ -10,9 +10,8 @@ description: 'Benchmark BX07 - IPCC Tier 2 harvested wood products (HWP), EU-28,
   Three FOMP pools, single pool each (f_labile = 0, k = ln2/HL): sawnwood 35 a, panels
   25 a, paper 2 a.
 
-  IPCC Eq. 12.1 assumes inflow spread over the year; bioDYM''s FOMP adds inflow at
-  the start of the year. Exact agreement needs inflow_timing: uniform (W2); until
-  then the gap is reported.
+  inflow_timing: uniform (inflow spread over the year) reproduces IPCC Eq. 12.1 exactly;
+  with the default ''start'' the sink would be 1.6 % lower (paper pool -16 %).
 
 
   Reference: independent calculation hwp_ipcc_tier2.py: EU-28 sink 2000-2012 = -43,359
@@ -22,9 +21,10 @@ description: 'Benchmark BX07 - IPCC Tier 2 harvested wood products (HWP), EU-28,
 
   What you should see
 
-  EU-28 HWP sink 2000-2012 (mean, Gg CO2/yr): bioDYM -42,681 (start-of-year inflow);
-  IPCC Eq. 12.1 -43,359 (inflow spread over the year); Pilli 2015 -44,731. Per pool
-  bioDYM vs IPCC: sawnwood -1.0 %, panels -1.4 %, paper -16.3 % (inflow-timing convention).'
+  EU-28 HWP sink 2000-2012 (mean): -43,359 Gg CO2/yr, identical to the independent
+  IPCC Eq. 12.1 calculation; Pilli 2015 reports -44,731 (-3.1 %: FAOSTAT revisions
+  since 2014 and unpublished per-country corrections). With inflow_timing ''start''
+  instead: -42,681.'
 group: Benchmarks
 readonly: true
 model:
@@ -81,6 +81,7 @@ processes:
     k_recalcitrant: 0.01980420515885558
     outflow_id: F_01_00
     outflow_id_2: F_01_04
+    inflow_timing: uniform
   dsm: null
   lfg: null
   flowcap: null
@@ -99,6 +100,7 @@ processes:
     k_recalcitrant: 0.027725887222397813
     outflow_id: F_02_00
     outflow_id_2: F_02_04
+    inflow_timing: uniform
   dsm: null
   lfg: null
   flowcap: null
@@ -117,6 +119,7 @@ processes:
     k_recalcitrant: 0.34657359027997264
     outflow_id: F_03_00
     outflow_id_2: F_03_04
+    inflow_timing: uniform
   dsm: null
   lfg: null
   flowcap: null
