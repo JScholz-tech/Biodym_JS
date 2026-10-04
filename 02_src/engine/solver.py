@@ -36,6 +36,12 @@ from . import bom_assembler as _bom_assembler
 from . import flow_cap as _flow_cap
 from . import input_substitution as _input_substitution
 from .convergence import DEFAULT_ATOL, DEFAULT_RTOL, changed as _changed
+from .convergence import (
+    DEFAULT_MAX_ITERATIONS,
+    STAGNATION_WINDOW,
+    flow_snapshot as _flow_snapshot,
+    pass_residual as _pass_residual,
+)
 from .convergence import resolve_tolerances as _resolve_tolerances
 
 
@@ -1124,9 +1130,12 @@ def run_mfa_calculation(
         f"--> Flow dependency graph sorted ({len(sorted_flow_names)} flows in topological order)."
     )
 
-    # Safeguard against infinite loops; complex cyclic systems may need more —
-    # add a Configuration-sheet row "Solver_Max_Iterations" to raise the cap.
-    max_iterations = int(getattr(config, "SOLVER_MAX_ITERATIONS", 30))
+    # Safeguard against infinite loops. A pass costs ~0.002-0.3 s, and every
+    # converging study stops long before the cap, so the cap only matters for
+    # strong loops: at rtol 1e-5 the solver needs ~110 passes for a loop gain of
+    # 0.95 and ~285 for 0.98 (random-network benchmark). YAML
+    # model.solver_max_iterations / Configuration-sheet row "Solver_Max_Iterations".
+    max_iterations = int(getattr(config, "SOLVER_MAX_ITERATIONS", DEFAULT_MAX_ITERATIONS))
     # Convergence tolerance (numpy.allclose semantics; defaults are numpy's).
     # YAML model.solver_rtol / solver_atol, Configuration-sheet rows
     # "Solver_Rtol" / "Solver_Atol".
@@ -1134,6 +1143,10 @@ def run_mfa_calculation(
     tol = {"rtol": rtol, "atol": atol}
     convergence_log = []
     converged = False
+    stagnated = False
+    residual_log = []  # largest change per pass / tolerance (allclose ratio)
+    change_log = []  # largest absolute change per pass
+    previous_values = _flow_snapshot(mfa_system)
 
     for i in range(max_iterations):
         pass_changes = []
@@ -1217,16 +1230,44 @@ def run_mfa_calculation(
             }
         )
 
+        # Size of this pass's largest change (relative ratio for diagnostics,
+        # absolute value for the stagnation test). It does not decide
+        # convergence (the per-module flags above do).
+        current_values = _flow_snapshot(mfa_system)
+        ratio, absolute = _pass_residual(previous_values, current_values, rtol, atol)
+        residual_log.append(ratio)
+        change_log.append(absolute)
+        previous_values = current_values
+
         # --- Convergence Check ---
         if not any(pass_changes):
             converged = True
             print(f"--> System converged after {i + 1} iterations.")
             break
-    else:
-        message = (
-            f"System did not converge after {max_iterations} iterations. "
-            f"Results may be unstable."
-        )
+
+        # --- Early stop: no progress over STAGNATION_WINDOW passes ---
+        # (divergent loops, loop gain >= 1, or an oscillating non-linear logic)
+        if (
+            i + 1 > STAGNATION_WINDOW
+            and change_log[-1] >= change_log[-1 - STAGNATION_WINDOW]
+        ):
+            stagnated = True
+            break
+
+    if not converged:
+        if stagnated:
+            message = (
+                f"System did not converge: the largest change per pass did not "
+                f"shrink over {STAGNATION_WINDOW} passes (stopped after {i + 1}). "
+                f"A loop without enough outflow (loop gain >= 1) or an oscillating "
+                f"FlowCap/BOM/Input_Substitution process is likely. Results are unreliable."
+            )
+        else:
+            message = (
+                f"System did not converge after {max_iterations} iterations "
+                f"(solver_max_iterations). Strong recycling loops need more passes: "
+                f"raise solver_max_iterations. Results are unreliable."
+            )
         if getattr(config, "SOLVER_STRICT", False):
             raise RuntimeError(message)
         warnings.warn(message, RuntimeWarning, stacklevel=2)
@@ -1235,7 +1276,10 @@ def run_mfa_calculation(
         "iterations": i + 1,
         "converged": converged,
         "max_iterations": max_iterations,
-        "max_iterations_hit": not converged,
+        "max_iterations_hit": not converged and not stagnated,
+        "stagnated": stagnated,
+        "residual_log": residual_log,
+        "change_log": change_log,
         "rtol": rtol,
         "atol": atol,
         "convergence_log": convergence_log,

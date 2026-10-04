@@ -206,14 +206,33 @@ def _run_from_parts(parts):
 
 
 def test_nonconvergence_warns_and_flags_solver_info(monkeypatch):
+    """A cap below the stagnation window is hit and reported as such."""
     parts = _build_nonconverging_run(monkeypatch)
+    parts["config_obj"].SOLVER_MAX_ITERATIONS = 30
 
     with pytest.warns(RuntimeWarning, match="did not converge"):
         _, _, solver_info = _run_from_parts(parts)
 
     assert solver_info["converged"] is False
     assert solver_info["max_iterations_hit"] is True
+    assert solver_info["stagnated"] is False
     assert solver_info["iterations"] == solver_info["max_iterations"]
+
+
+def test_nonconvergence_without_progress_stops_early(monkeypatch):
+    """A pass that keeps reporting changes while no value moves is stopped
+    after STAGNATION_WINDOW + 1 passes instead of running to the cap."""
+    from engine.convergence import STAGNATION_WINDOW
+
+    parts = _build_nonconverging_run(monkeypatch)
+
+    with pytest.warns(RuntimeWarning, match="did not shrink"):
+        _, _, solver_info = _run_from_parts(parts)
+
+    assert solver_info["converged"] is False
+    assert solver_info["stagnated"] is True
+    assert solver_info["max_iterations_hit"] is False
+    assert solver_info["iterations"] == STAGNATION_WINDOW + 1
 
 
 def test_nonconvergence_raises_under_solver_strict(monkeypatch):

@@ -87,7 +87,7 @@ class TestModelSettings:
         assert m.solver_rtol == 1e-5
         assert m.solver_atol == 1e-8
         assert m.solver_strict is False
-        assert m.solver_max_iterations == 30
+        assert m.solver_max_iterations == 500
 
     def test_solver_tolerance_accepts_scientific_notation(self):
         m = ModelSettings(solver_rtol="1e-12", solver_atol=0)

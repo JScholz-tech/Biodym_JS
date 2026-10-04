@@ -122,7 +122,7 @@
 
   {# ── Solver (collapsed; non-default values in the summary) ───────────── #}
   {% set solver_nondefault = [] %}
-  {% if m.solver_max_iterations != 30 %}{% set _ = solver_nondefault.append('max iterations ' ~ m.solver_max_iterations) %}{% endif %}
+  {% if m.solver_max_iterations != 500 %}{% set _ = solver_nondefault.append('max iterations ' ~ m.solver_max_iterations) %}{% endif %}
   {% if m.solver_rtol != 1e-5 %}{% set _ = solver_nondefault.append('rtol ' ~ m.solver_rtol) %}{% endif %}
   {% if m.solver_atol != 1e-8 %}{% set _ = solver_nondefault.append('atol ' ~ m.solver_atol) %}{% endif %}
   {% if m.solver_strict %}{% set _ = solver_nondefault.append('strict') %}{% endif %}
@@ -132,7 +132,7 @@
       <div class="field">
         <label for="solver_max_iterations">Max iterations</label>
         <input id="solver_max_iterations" type="number" name="solver_max_iterations" value="{{ m.solver_max_iterations }}" min="1" max="1000">
-        <div class="field-help">Passes before the solver gives up. Default 30; raise for recycle loops or a tight tolerance.</div>
+        <div class="field-help">Passes before the solver gives up. Default 500: converging studies stop long before it; a recycling loop of 95 % needs about 110 passes, 98 % about 285. Values below 100 can leave strong loops unconverged.</div>
       </div>
       <div class="field">
         <label for="solver_rtol">Relative tolerance (rtol)</label>

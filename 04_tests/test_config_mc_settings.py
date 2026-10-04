@@ -31,7 +31,7 @@ def test_yaml_without_settings_uses_defaults(tmp_path):
     # Defaults surface through the engine resolver
     assert _resolve_mc_seed(cfg) == 42
     assert getattr(cfg, "SOLVER_STRICT") is False
-    assert int(getattr(cfg, "SOLVER_MAX_ITERATIONS")) == 30
+    assert int(getattr(cfg, "SOLVER_MAX_ITERATIONS")) == 500
 
 
 def test_yaml_integer_seed_is_read(tmp_path):

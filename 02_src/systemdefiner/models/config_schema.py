@@ -324,7 +324,7 @@ class ModelSettings(BaseModel):
     mc_record_flows: bool = False
     # Solver controls
     solver_strict: bool = False
-    solver_max_iterations: int = 30
+    solver_max_iterations: int = 500  # = engine.convergence.DEFAULT_MAX_ITERATIONS
     # Fixed-point convergence tolerance (numpy.allclose semantics): converged
     # when no flow/stock moved by more than atol + rtol * |value| in a pass.
     # Defaults are numpy's; tighten for large recycle loops or benchmarks.

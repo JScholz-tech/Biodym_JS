@@ -423,6 +423,15 @@ def _model_health(cfg) -> list[dict]:
 
     # Selected scenarios that aren't defined
     at(2, f"{b}/calculation")
+    # A low pass cap leaves strong recycling loops unconverged (the solver only
+    # warns unless solver_strict). 30 was the default before v1.5.1 and is
+    # stored in most older configs.
+    if cfg.model.solver_max_iterations < 100:
+        warn(
+            f"Solver: max iterations is {cfg.model.solver_max_iterations}"
+            f"{' (the old default)' if cfg.model.solver_max_iterations == 30 else ''}. "
+            f"Recycling loops above ~80 % may not converge; the default is now 500."
+        )
     defined = {s.name for s in cfg.scenarios}
     for nm in cfg.model.selected_scenarios:
         if nm and nm not in defined:

@@ -24,10 +24,48 @@ import numpy as np
 DEFAULT_RTOL = 1e-5
 DEFAULT_ATOL = 1e-8
 
+#: Default cap on fixed-point passes. Every converging study stops long before
+#: it; strong loops need ~110 passes (loop gain 0.95) to ~285 (0.98) at rtol 1e-5.
+#: Mirrored as literals in config.py and systemdefiner/models/config_schema.py.
+DEFAULT_MAX_ITERATIONS = 500
+#: Early stop: no decrease of the largest per-pass change over this many passes.
+STAGNATION_WINDOW = 50
+
 
 def changed(old, new, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL):
     """True when ``new`` differs from ``old`` beyond the tolerance."""
     return not np.allclose(old, new, rtol=rtol, atol=atol)
+
+
+def flow_snapshot(mfa_system):
+    """Copy of every flow's values, for measuring the change of one pass."""
+    return {k: np.array(f.Values, dtype=float, copy=True) for k, f in mfa_system.FlowDict.items()}
+
+
+def pass_residual(old, new, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL):
+    """Size of one pass's change -> ``(ratio, absolute)``.
+
+    ratio     max |new - old| / (atol + rtol·|new|) over all flows and cells —
+              the numpy.allclose ratio (<= 1 everywhere means "no change");
+              a diagnostic in units of the tolerance.
+    absolute  max |new - old|. Decides stagnation: it shrinks geometrically
+              while a loop converges, but stays level for a loop without an
+              outlet (values grow by the same amount every pass, so the
+              *relative* ratio keeps falling) and for an oscillation.
+    Neither decides convergence.
+    """
+    ratio = absolute = 0.0
+    for key, n in new.items():
+        o = old.get(key)
+        if o is None or o.shape != n.shape or n.size == 0:
+            continue
+        diff = np.abs(n - o)
+        if np.isnan(diff).all():
+            continue
+        absolute = max(absolute, float(np.nanmax(diff)))
+        with np.errstate(invalid="ignore"):
+            ratio = max(ratio, float(np.nanmax(diff / (atol + rtol * np.abs(n)))))
+    return ratio, absolute
 
 
 def _coerce(value, default, name):
