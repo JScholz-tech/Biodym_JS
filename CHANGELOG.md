@@ -64,6 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rebuilds of ODYM tutorials 1, 2, 3 and 6 (also flodym examples 1–3) and of
   the IPCC Tier 2 harvested-wood-products calculation after Pilli et al. (2015)
   with FAOSTAT inflows. Each config carries its sources and the expected results.
+- FOMP inflow timing per process (`fomp.inflow_timing`, dropdown in the FOMP
+  parameters): `start` (default, unchanged: the year's inflow decays for the
+  whole first year, as in RothC and UNFCCC AM-Tool-04), `middle` (inflow on
+  1 July, flodym's default) or `uniform` (inflow spread over the year, IPCC 2006
+  Vol. 4 Eq. 12.1). With `uniform`, benchmark BX07 reproduces the IPCC
+  harvested-wood-products equation exactly.
 
 ### Fixed
 - **Results change for studies with LogNormal lifetimes.** A LogNormal DSM
