@@ -1,47 +1,68 @@
 schema_version: '1.0'
 name: T15_DSM_Components
-description: '📘 Tutorial T04 — Dynamic Stock Modelling
+description: '📘 Tutorial T15 — DSM components (spare parts)
 
 
-  Introduces the DSM process: an inflow accumulates in a stock and leaves years later
-  according to a product-lifetime distribution.
+  A product stays in use for years, but some of its parts wear out much faster and are replaced during
+  its life. The DSM_Component logic adds these replacements on top of the product''s dynamic stock model.
 
 
   What it shows
 
-  • A DSM process receives an inflow that is split into several product fractions
-  (categories).
+  • Printers in use (P1, DSM_Component): 100 Mg/yr of new printers from 2025, fixed product lifetime 10
+  years.
 
-  • Each fraction has its own lifetime distribution — Normal, LogNormal or Weibull
-  — so cohorts leave the stock at different times.
+  • A printer is 90 % Housing and 10 % Cartridge (child elements of material).
 
-  • The in-use stock builds up over time and releases material as each cohort reaches
-  end-of-life.
+  • The Cartridge is a component with a mean lifetime of 2 years. Every year the worn cartridges leave
+  to Worn cartridges (P4, F_01_04) and the same mass of new cartridges arrives from Spare part supply
+  (P2, F_02_01).
+
+  • Replacement = stock of printers x cartridge share / cartridge lifetime. Worn and new parts have the
+  same mass, so the printer stock itself is not changed by the replacements.
+
+
+  What you should see
+
+  • Printer stock S(n) = 100 x min(n+1, 10) Mg: it grows to 1,000 Mg by 2034 and stays there.
+
+  • Spare cartridges in = worn cartridges out = 5 x min(n+1, 10) Mg/yr: 5 Mg/yr in 2025, 50 Mg/yr from
+  2034 (= 1,000 x 0.1 / 2).
+
+  • End-of-life printers (F_01_03): 0 until 2034, then 100 Mg/yr, still with their original 10 % cartridge
+  share.
+
+  • Over a printer''s 10-year life its cartridge is replaced 5 times: 50 Mg of spare cartridges per 100
+  Mg of printers.
+
+
+  Note
+
+  • This is a stationary renewal approximation: the replacement rate is applied to the whole stock from
+  the first year. It is exact once the stock is in steady state (here from 2034); during the build-up
+  a brand-new printer already counts towards replacements.
 
 
   Try it
 
-  • Open the DSM process to see its categories: inflow split (%), distribution type
-  and lifetime parameters.
+  • Change the cartridge lifetime to 1 year and re-run: replacements double to 100 Mg/yr.
 
-  • Switch a category''s distribution and re-run to see how the outflow timing changes.
+  • Split the printers into two categories with their own cartridge lifetime (component lifetime per category)
+  and compare.
 
 
   Look for
 
-  • Stock plot: the in-use stock grows, then turns over as old cohorts retire.
-
-  • Outflow lags the inflow by roughly the mean product lifetime.'
+  • Sankey: two flows of equal size around the printer stock — spare cartridges in, worn cartridges out.'
 group: Tutorials
 readonly: true
 model:
   start_year: 2025
-  end_year: 2125
+  end_year: 2075
   elements:
   - material
-  - WC
-  - DM
-  - TC
+  - Housing
+  - Cartridge
   unit_of_measurement: Mg
   sankey_title: ''
   hierarchy_level_names:
@@ -61,12 +82,9 @@ model:
   run_scenario_analysis: false
   selected_scenarios:
   - ''
-  - ''
-  - ''
-  - ''
 processes:
 - id: 0
-  name: Process 0
+  name: Printer production
   logic: Input
   stock: Stock
   tc_config: No TC
@@ -76,8 +94,8 @@ processes:
   flowcap: null
   expected_inflow_composition: null
 - id: 1
-  name: Process 1 (Construction Material)
-  logic: DSM
+  name: Printers in use
+  logic: DSM_Component
   stock: Stock
   tc_config: Static
   fomp: null
@@ -85,45 +103,25 @@ processes:
     ref: ''
     refs: []
     categories:
-    - name: Material 1
-      inflow_split: 0.25
+    - name: Printers
+      inflow_split: 1.0
       lifetime_type: Fixed
-      lifetime_mean: 20.0
+      lifetime_mean: 10.0
       lifetime_std: null
       lifetime_shape: null
       lifetime_scale: null
       component_lifetimes: {}
-    - name: Material 2
-      inflow_split: 0.25
-      lifetime_type: Normal
-      lifetime_mean: 20.0
-      lifetime_std: 5.0
-      lifetime_shape: null
-      lifetime_scale: null
-      component_lifetimes: {}
-    - name: Material 3
-      inflow_split: 0.25
-      lifetime_type: LogNormal
-      lifetime_mean: 20.0
-      lifetime_std: 5.0
-      lifetime_shape: null
-      lifetime_scale: null
-      component_lifetimes: {}
-    - name: Material 4
-      inflow_split: 0.25
-      lifetime_type: Weibull
-      lifetime_mean: null
-      lifetime_std: null
-      lifetime_shape: 3.0
-      lifetime_scale: 20.0
-      component_lifetimes: {}
-    components: []
+    components:
+    - element: Cartridge
+      mean_lifetime: 2.0
+      sparepart_outflow: F_01_04
+      sparepart_inflow: F_02_01
   lfg: null
   flowcap: null
   expected_inflow_composition: null
 - id: 2
-  name: Process 2
-  logic: Output
+  name: Spare part supply
+  logic: Input
   stock: Stock
   tc_config: No TC
   fomp: null
@@ -132,7 +130,17 @@ processes:
   flowcap: null
   expected_inflow_composition: null
 - id: 3
-  name: Process 3
+  name: End-of-life printers
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 4
+  name: Worn cartridges
   logic: Output
   stock: Stock
   tc_config: No TC
@@ -143,57 +151,43 @@ processes:
   expected_inflow_composition: null
 flows:
 - id: F_00_01
-  name: Flow 1
+  name: New printers (to Printers in use)
   from_process: 0
   to_process: 1
-- id: F_01_02
-  name: Flow 2
-  from_process: 1
-  to_process: 2
+- id: F_02_01
+  name: Spare cartridges (to Printers in use)
+  from_process: 2
+  to_process: 1
 - id: F_01_03
-  name: Flow 3
+  name: Discarded printers (to End-of-life printers)
   from_process: 1
   to_process: 3
+- id: F_01_04
+  name: Worn cartridges (to Worn cartridges)
+  from_process: 1
+  to_process: 4
 transfer_coefficients:
-- ref: ''
-  refs: []
-  process_id: 1
-  flow_id: F_01_02
-  tc_type: static
-  values:
-    material: 0.5
-    WC: 0.0
-    DM: 0.0
-    TC: 0.0
-  time_series: []
 - ref: ''
   refs: []
   process_id: 1
   flow_id: F_01_03
   tc_type: static
   values:
-    material: 0.5
-    WC: 0.0
-    DM: 0.0
-    TC: 0.0
+    material: 1.0
   time_series: []
 element_hierarchy:
 - parent: material
   children:
-  - DM
-  - WC
-- parent: DM
-  children:
-  - TC
+  - Housing
+  - Cartridge
 flow_compositions:
 - ref: ''
   refs: []
   flow_id: F_00_01
   values:
     material: 1.0
-    WC: 0.3
-    DM: 0.7
-    TC: 0.35
+    Housing: 0.9
+    Cartridge: 0.1
 flow_data:
 - ref: ''
   refs: []
@@ -201,9 +195,11 @@ flow_data:
   element: material
   values:
     '2025': 100.0
-    '2026': 0.0
+    '2075': 100.0
 bom_assembly: []
-scenarios: []
+scenarios:
+- name: Scenario 1
+  modifications: []
 mc_parameters: []
 initial_stocks: []
 references: []

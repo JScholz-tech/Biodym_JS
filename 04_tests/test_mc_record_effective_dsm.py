@@ -25,8 +25,11 @@ from golden_utils import build_case_study_yaml
 
 _TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 _PROJECT_ROOT = os.path.dirname(_TESTS_DIR)
+# Any tutorial with a multi-category DSM in P1 works. T15 used to be a copy of
+# T04 and was used here; it now teaches DSM_Component with a single category,
+# so the fixture reads T04 itself (five categories in P1).
 T15_YAML = os.path.join(
-    _PROJECT_ROOT, "01_data", "01_input", "case_studies", "T15_DSM_Components", "config.yaml"
+    _PROJECT_ROOT, "01_data", "01_input", "case_studies", "T04_Dynamic_Stock_Modelling", "config.yaml"
 )
 
 SPLIT_1 = "P01_DSM_Inflow_Split_[%]_Cat_1"
@@ -56,6 +59,10 @@ def test_helper_returns_the_renormalized_split():
 def _t15_with_dsm_uncertainty(tmp_path):
     with open(T15_YAML, encoding="utf-8") as f:
         doc = yaml.safe_load(f)
+    # Rebuild the structure the assertions below rely on (the former T15):
+    # four categories at 25 % each, so Cat 3/4 contribute 0.25 + 0.25.
+    dsm = next(p for p in doc["processes"] if p["id"] == 1)["dsm"]
+    dsm["categories"] = [dict(c, inflow_split=0.25) for c in dsm["categories"][:4]]
     doc["model"]["run_monte_carlo"] = True
     base = {
         "ref": "", "refs": [], "enabled": True, "min": None, "max": None,

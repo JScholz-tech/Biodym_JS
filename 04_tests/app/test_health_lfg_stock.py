@@ -50,3 +50,16 @@ def test_lfg_without_stock_is_flagged():
 
 def test_lfg_with_stock_is_not_flagged():
     assert _lfg_stock_issues(_study(StockConfig.stock)) == []
+
+
+def test_dsm_component_spare_inflow_needs_no_flow_data():
+    """The engine computes a DSM_Component spare-part inflow; no 'no flow data' warning."""
+    import os
+
+    import yaml
+
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "01_data", "01_input", "case_studies",
+                        "T15_DSM_Components", "config.yaml")
+    cfg = CaseStudyConfig(**yaml.safe_load(open(path, encoding="utf-8")))
+    msgs = [i["message"] for i in _model_health(cfg)]
+    assert not any("F_02_01" in m for m in msgs), msgs

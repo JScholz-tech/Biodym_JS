@@ -129,12 +129,20 @@ def _model_health(cfg) -> list[dict]:
                     f"{b}/tcs/{p.id}",
                 )
 
-    # Input flows without flow data
+    # Input flows without flow data. A DSM_Component spare-part inflow is
+    # computed by the engine (stock x component share / component lifetime),
+    # so it needs no data of its own.
     input_pids = {p.id for p in cfg.processes if p.logic == ProcessLogic.input} | {0}
     fd_ids = {fd.flow_id for fd in cfg.flow_data}
+    spare_inflows = {
+        c.sparepart_inflow
+        for p in cfg.processes
+        if p.logic == ProcessLogic.dsm_component and p.dsm
+        for c in p.dsm.components
+    }
     at(4, f"{b}/flow_data")
     for f in cfg.flows:
-        if f.from_process in input_pids and f.id not in fd_ids:
+        if f.from_process in input_pids and f.id not in fd_ids and f.id not in spare_inflows:
             warn(f"Input flow {f.id} has no flow data.")
 
     # BOM processes without a target_Product
