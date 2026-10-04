@@ -232,6 +232,7 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             "outflow_id_2": "outflow_id_2",
             "output_carbon_id": "outflow_id",
             "output_environmental_id": "outflow_id_2",
+            "inflow_timing": "inflow_timing",
         }
         for _, row in fomp_df.iterrows():
             # Detect format: FOMP_Parameter_ID → "P04_Inflow_fraction_f (Labile pool)"
@@ -282,6 +283,9 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             entry = _fomp_raw.setdefault(pid, {})
             if yaml_key in ("outflow_id", "outflow_id_2"):
                 entry[yaml_key] = str(val) if pd.notna(val) else ""
+            elif yaml_key == "inflow_timing":
+                if isinstance(val, str) and val.strip():
+                    entry[yaml_key] = val.strip().lower()
             else:
                 try:
                     entry[yaml_key] = float(val)
@@ -302,6 +306,7 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             "k_recalcitrant": fomp_params.get("k_recalcitrant", 0.01),
             "outflow_id": fomp_params.get("outflow_id", ""),
             "outflow_id_2": fomp_params.get("outflow_id_2", None),
+            "inflow_timing": fomp_params.get("inflow_timing", "start"),
         }
 
     # ---- DSM params (3_1_Definition_DSM) ----

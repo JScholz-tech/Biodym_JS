@@ -196,6 +196,7 @@ def _parse_fomp(form) -> FompParams:
         f_labile=_flt("fomp_f_labile", 0.5),
         k_labile=_flt("fomp_k_labile", 1.0),
         k_recalcitrant=_flt("fomp_k_recalcitrant", 0.01),
+        inflow_timing=(form.get("fomp_inflow_timing") or "start").strip() or "start",
         outflow_id=form.get("fomp_outflow_id", "") or "",
         outflow_id_2=form.get("fomp_outflow_id_2", "") or "",
         refs=[c.strip() for c in form.getlist("fomp_refs") if c.strip()],

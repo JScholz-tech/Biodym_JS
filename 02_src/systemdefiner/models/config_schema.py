@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from enum import Enum
 from uuid import uuid4
-from typing import Dict, Optional
+from typing import Dict, Literal, Optional
 
 from pydantic import BaseModel, field_validator, model_validator
 
@@ -114,6 +114,10 @@ class FompParams(_Referenced):
     k_recalcitrant: float = 0.01
     outflow_id: str = ""
     outflow_id_2: Optional[str] = None
+    # When a year's inflow enters the pools (engine/fomp_model._inflow_retention):
+    # "start" = 1 January (default; RothC, AM-Tool-04), "middle" = 1 July,
+    # "uniform" = spread over the year (IPCC 2006 Vol. 4 Eq. 12.1).
+    inflow_timing: Literal["start", "middle", "uniform"] = "start"
 
 
 class DsmCategory(BaseModel):

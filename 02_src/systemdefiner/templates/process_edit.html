@@ -63,6 +63,16 @@
                    value="{{ process.fomp.k_recalcitrant if process.fomp else 0.01 }}"
                    step="any" min="0">
           </div>
+          <div class="field">
+            <label>Inflow timing</label>
+            {% set _timing = process.fomp.inflow_timing if process.fomp else "start" %}
+            <select name="fomp_inflow_timing">
+              <option value="start" {% if _timing == "start" %}selected{% endif %}>Start of year (default; RothC, AM-Tool-04)</option>
+              <option value="middle" {% if _timing == "middle" %}selected{% endif %}>Middle of year (pulse on 1 July)</option>
+              <option value="uniform" {% if _timing == "uniform" %}selected{% endif %}>Spread over the year (IPCC Eq. 12.1)</option>
+            </select>
+            <div class="muted" style="font-size:0.8rem">When a year's inflow enters the pools. Start: it decays for the whole first year. Uniform: as in the IPCC harvested-wood-products method.</div>
+          </div>
         </div>
         <div class="form-grid" style="margin-top:0.75rem">
           <div class="field">

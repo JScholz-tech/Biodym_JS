@@ -22,6 +22,45 @@ except ImportError:  # flat import with 02_src/engine directly on sys.path
     from element_utils import get_carbon_element_name, get_element_index
 
 
+#: When a year's inflow enters the pool (``fomp.inflow_timing``). The value is
+#: the share of that inflow still in the pool at the end of the year.
+INFLOW_TIMINGS = ("start", "middle", "uniform")
+
+
+def _inflow_retention(k, timing):
+    """Share of one year's inflow left at year end for decay constant ``k``.
+
+    start    e^-k          whole inflow on 1 January (RothC, UNFCCC AM-Tool-04)
+    middle   e^-k/2        whole inflow on 1 July (flodym's default)
+    uniform  (1 - e^-k)/k  inflow spread evenly over the year (IPCC 2006
+                           Vol. 4 Eq. 12.1, harvested wood products)
+    """
+    if timing == "start":
+        return np.exp(-k)
+    if timing == "middle":
+        return np.exp(-k / 2.0)
+    if timing == "uniform":
+        return 1.0 if k == 0 else -np.expm1(-k) / k
+    raise ValueError(
+        f"FOMP inflow_timing must be one of {INFLOW_TIMINGS}, got {timing!r}"
+    )
+
+
+def _pool_step(stock, inflow, k, timing):
+    """One year of first-order decay for one pool -> (end-of-year stock, decay).
+
+    ``start`` keeps the original add-before-decay arithmetic bit for bit, so
+    existing results do not move. ``middle``/``uniform``:
+    end = stock·e^-k + inflow·g(k), decay = stock + inflow - end.
+    """
+    if timing == "start":
+        pre_decay = stock + inflow
+        decay = pre_decay * (1 - np.exp(-k))
+        return pre_decay - decay, decay
+    end = stock * np.exp(-k) + inflow * _inflow_retention(k, timing)
+    return end, stock + inflow - end
+
+
 def _calculate_fomp_series(
     dm_inflow_series, params, initial_stock_labile, initial_stock_recalcitrant
 ):
@@ -32,10 +71,13 @@ def _calculate_fomp_series(
     analytical solution for first-order decay for each time step:
     `decay = (stock + inflow) * (1 - exp(-k))`.
 
-    The model follows the **start-of-period (add-before-decay) convention**:
-    inflow at year t is added to the stock before decay is applied, so it begins
-    decomposing within the same year. This is consistent with RothC, CENTURY,
-    and the UNFCCC AM-Tool-04 landfill FOD model used in the LFG module.
+    By default the model follows the **start-of-period (add-before-decay)
+    convention**: inflow at year t is added to the stock before decay is applied,
+    so it begins decomposing within the same year. This is consistent with RothC,
+    CENTURY, and the UNFCCC AM-Tool-04 landfill FOD model used in the LFG module.
+    ``params["inflow_timing"]`` selects ``"middle"`` (inflow on 1 July) or
+    ``"uniform"`` (inflow spread over the year, IPCC 2006 Vol. 4 Eq. 12.1)
+    instead; see ``_inflow_retention``.
 
     Carbon (TC) pools are tracked independently from DM pools using the same
     decay constants. This correctly handles time-varying carbon fractions
@@ -80,6 +122,8 @@ def _calculate_fomp_series(
     k_labile = params["k_labile"]
     k_recalcitrant = params["k_recalcitrant"]
     cc_dm = params["cc_dm"]  # scalar or np.ndarray
+    timing = params.get("inflow_timing") or "start"
+    _inflow_retention(k_labile, timing)  # validates the value before the loop
 
     # Initialize stocks for the loop
     current_stock_labile = initial_stock_labile
@@ -91,13 +135,11 @@ def _calculate_fomp_series(
         # Extract year-specific cc_dm (handles both scalar and time-series)
         cc_dm_t = cc_dm[t] if isinstance(cc_dm, np.ndarray) else cc_dm
 
-        # a. Add inflow first (start-of-period convention, consistent with RothC/CENTURY
-        #    and UNFCCC AM-Tool-04 LFG model): organic matter deposited in year t starts
-        #    decomposing within the same year.
+        # a. Split the year's inflow into the pools. With the default "start"
+        #    timing (RothC/CENTURY, UNFCCC AM-Tool-04) organic matter deposited in
+        #    year t starts decomposing within the same year.
         inflow_labile = dm_inflow_series[t] * f_labile
         inflow_recalcitrant = dm_inflow_series[t] * (1 - f_labile)
-        pre_decay_labile = current_stock_labile + inflow_labile
-        pre_decay_recalcitrant = current_stock_recalcitrant + inflow_recalcitrant
 
         # TC pools follow the same dynamics as DM pools.
         # Tracking TC separately preserves the vintage carbon fraction of each
@@ -105,22 +147,20 @@ def _calculate_fomp_series(
         # of applying the current year's cc_dm to all accumulated pool material.
         tc_inflow_labile = dm_inflow_series[t] * cc_dm_t * f_labile
         tc_inflow_recalcitrant = dm_inflow_series[t] * cc_dm_t * (1 - f_labile)
-        pre_decay_tc_labile = current_tc_labile + tc_inflow_labile
-        pre_decay_tc_recalcitrant = current_tc_recalcitrant + tc_inflow_recalcitrant
 
-        # b. Calculate Decay for Each Pool using analytical solution
-        decay_labile = pre_decay_labile * (1 - np.exp(-k_labile))
-        decay_recalcitrant = pre_decay_recalcitrant * (1 - np.exp(-k_recalcitrant))
-        tc_decay_labile = pre_decay_tc_labile * (1 - np.exp(-k_labile))
-        tc_decay_recalcitrant = pre_decay_tc_recalcitrant * (
-            1 - np.exp(-k_recalcitrant)
+        # b./c. Decay and end-of-year stock of each pool (analytical solution)
+        end_of_year_labile, decay_labile = _pool_step(
+            current_stock_labile, inflow_labile, k_labile, timing
         )
-
-        # c. Calculate Stocks at End of Year
-        end_of_year_labile = pre_decay_labile - decay_labile
-        end_of_year_recalcitrant = pre_decay_recalcitrant - decay_recalcitrant
-        end_tc_labile = pre_decay_tc_labile - tc_decay_labile
-        end_tc_recalcitrant = pre_decay_tc_recalcitrant - tc_decay_recalcitrant
+        end_of_year_recalcitrant, decay_recalcitrant = _pool_step(
+            current_stock_recalcitrant, inflow_recalcitrant, k_recalcitrant, timing
+        )
+        end_tc_labile, tc_decay_labile = _pool_step(
+            current_tc_labile, tc_inflow_labile, k_labile, timing
+        )
+        end_tc_recalcitrant, tc_decay_recalcitrant = _pool_step(
+            current_tc_recalcitrant, tc_inflow_recalcitrant, k_recalcitrant, timing
+        )
 
         stock_labile_series[t] = end_of_year_labile
         stock_recalcitrant_series[t] = end_of_year_recalcitrant
@@ -240,11 +280,15 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
         )
 
     f_labile = fomp_excel_params.get("Inflow_fraction_f (Labile pool)", 0.7)
+    # An absent Excel row arrives as None/NaN/"" -> the default "start" timing
+    timing = fomp_excel_params.get("inflow_timing")
+    timing = timing.strip().lower() if isinstance(timing, str) and timing.strip() else "start"
     params_for_calc = {
         "f_labile": f_labile,
         "k_labile": fomp_excel_params.get("decay_k1 (Labile pool)", 0.5),
         "k_recalcitrant": fomp_excel_params.get("decay_k2 (Recalcitrant pool)", 0.025),
         "cc_dm": cc_dm_series,
+        "inflow_timing": timing,
     }
 
     # The recalcitrant inflow fraction is hardcoded to (1 - f_labile); any
