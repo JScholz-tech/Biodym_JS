@@ -74,6 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   StdDev' = Mean²/StdDev, which yields the textbook distribution. Affects the
   T04 and T15 tutorials and every study with a LogNormal category or initial
   stock; other lifetime types are unchanged.
+- **Results change for studies with an LFG landfill.** (1) Decayed carbon that
+  did not leave as methane was lost: methane oxidised in the cover soil (OX),
+  carbon decomposed aerobically (1 − MCF) and the share discounted by the model
+  correction φ now leave as CO2, so CH4-C + CO2-C equals the decayed carbon
+  (CH4 is unchanged). (2) The landfill never held a stock: ash, inert dry matter
+  and undecayed carbon were booked nowhere and ODYM's mass balance did not close
+  (T13: 369.6 of 1,000 Mg unbooked by 2125). The LFG process now writes its
+  stock; T13's landfill is set to `Stock`, and the model checks warn when an LFG
+  process has no stock.
 - Monte Carlo time paths computed the mean and bands from the 100 drawn paths
   only; they now use every iteration (the median replaces the mean).
 - Monte Carlo views opened on DM instead of material (alphabetical element order).
