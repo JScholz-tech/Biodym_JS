@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.5.1] - 2026-10-04
+
+Verification release. Adds the cross-tool benchmark studies and the FOMP inflow
+timing, and **fixes defects that change results** (see *Fixed*): studies with
+LogNormal DSM lifetimes, with an LFG landfill, or using tutorial T15 should re-run.
+Studies without these features are unchanged (all other tutorial goldens are
+byte-identical).
+
 ### Added
 - `uv run biodym` starts the SystemDefiner and the dashboard together on every
   platform: free ports are chosen automatically, each app is told where the other
