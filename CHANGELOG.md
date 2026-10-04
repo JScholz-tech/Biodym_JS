@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Benchmark study `BX08_Sensitivity_Linear`: four normal inflow multipliers
+  into one sink, so the final stock is exactly linear and the Spearman and PRCC
+  values are known in closed form. Used to verify the sensitivity analysis
+  (bioDYM's PRCC/Spearman agree with R `sensitivity::pcc` to 4e-16).
+
 ---
 
 ## [1.5.1] - 2026-10-04
