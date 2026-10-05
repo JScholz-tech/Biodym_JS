@@ -354,7 +354,7 @@ function applyParamMeta(tr, param) {
   // Update value input
   const valInp = tr.querySelector('.val-input');
   if (valInp) {
-    valInp.step = param.step || 'any';
+    valInp.step = 'any';  // never a finite step: it blocks submit for finer values
     valInp.min  = param.min  || '0';
     valInp.max  = param.max  || '';
     if (param.max) valInp.setAttribute('max', param.max);

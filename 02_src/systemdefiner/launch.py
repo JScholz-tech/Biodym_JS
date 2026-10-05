@@ -10,6 +10,16 @@ Replaces the Windows-only tkinter launcher (``BioDYM_Launcher.py``).
     uv run biodym                  # both apps, browser opens
     uv run biodym --no-browser
     uv run biodym --only systemdefiner
+    uv run biodym --open editor    # VS Code: no external tab, click the link
+
+Where the app opens is ``--open`` or, as a standing setting, the environment
+variable ``BIODYM_OPEN`` (``browser`` | ``editor`` | ``none``; default
+``browser``). VS Code has no command-line way to open its integrated browser,
+so ``editor`` skips the external tab and relies on VS Code opening localhost
+links from its terminal in the integrated browser
+(``workbench.browser.openLocalhostLinks``, on by default since 1.109).
+Set it per workspace with ``"terminal.integrated.env.windows":
+{"BIODYM_OPEN": "editor"}`` in ``.vscode/settings.json``.
 """
 from __future__ import annotations
 
@@ -26,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]       # repo root (…/02_src/systemdefiner/launch.py)
 DASHBOARD_NOTEBOOK = "01_BioDYM_Dashboard.ipynb"
 HOST = "127.0.0.1"
+OPEN_MODES = ("browser", "editor", "none")
 
 
 def _port_free(port: int) -> bool:
@@ -82,10 +93,19 @@ def main(argv: list[str] | None = None) -> int:
         prog="biodym",
         description="Start the bioDYM SystemDefiner and dashboard together.",
     )
-    ap.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
+    ap.add_argument("--open", choices=OPEN_MODES,
+                    default=os.environ.get("BIODYM_OPEN", "browser").strip().lower() or "browser",
+                    help="where to open the app: external browser, the code editor "
+                         "(VS Code integrated browser, via the terminal link) or nowhere "
+                         "(default: $BIODYM_OPEN, else browser)")
+    ap.add_argument("--no-browser", action="store_true", help="same as --open none")
     ap.add_argument("--only", choices=("systemdefiner", "dashboard"),
                     help="start only one of the two apps")
     args = ap.parse_args(argv)
+    if args.open not in OPEN_MODES:
+        ap.error(f"BIODYM_OPEN={args.open!r}: expected one of {', '.join(OPEN_MODES)}")
+    if args.no_browser:
+        args.open = "none"
 
     want_sd = args.only in (None, "systemdefiner")
     want_db = args.only in (None, "dashboard")
@@ -128,9 +148,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"    SystemDefiner  {sd_url}")
         if want_db:
             print(f"    Dashboard      {db_url}   (starts its kernel on first visit)")
+        if args.open == "editor":
+            print("  Ctrl+click a link above to open it in the editor's browser.")
         print("  Press Ctrl+C to stop.")
         print(flush=True)
-        if not args.no_browser:
+        if args.open == "browser":
             webbrowser.open(sd_url if want_sd else db_url)
 
         # Stop everything as soon as one app exits on its own.

@@ -33,7 +33,14 @@ _DIST_FIELDS = {
 
 
 def _build_scenario_params(cfg) -> list[dict]:
-    """Build the list of known, selectable parameters for the scenario editor."""
+    """Build the list of known, selectable parameters for the scenario editor.
+
+    ``step`` is always ``"any"``: the editors copy it onto ``<input type=number>``,
+    and a finite step makes the browser reject every finer value (0.0005 with
+    step 0.001) and silently block the whole form's submit — small literature
+    values could not be entered, and any other edit on the page (e.g. deleting a
+    row) was lost with it.
+    """
     params: list[dict] = []
     unit = cfg.model.unit_of_measurement or "Mg"
 
@@ -131,7 +138,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                             "group": f"TCs — Transformer (per element){group_note}",
                             "type": "TC",
                             "hint": f"fraction 0–1  ({elem})",
-                            "step": "0.001",
+                            "step": "any",
                             "min": "0",
                             "max": "1",
                         }
@@ -154,7 +161,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": f"TCs — Splitter / DSM (material){group_note}",
                         "type": "TC",
                         "hint": "fraction 0–1  (material)",
-                        "step": "0.001",
+                        "step": "any",
                         "min": "0",
                         "max": "1",
                     }
@@ -177,7 +184,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "fraction 0–1",
-                        "step": "0.01",
+                        "step": "any",
                         "min": "0",
                         "max": "1",
                     },
@@ -187,7 +194,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "years",
-                        "step": "0.1",
+                        "step": "any",
                         "min": "0",
                         "max": "",
                     },
@@ -197,7 +204,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "years",
-                        "step": "0.1",
+                        "step": "any",
                         "min": "0",
                         "max": "",
                     },
@@ -207,7 +214,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "shape k>0",
-                        "step": "0.01",
+                        "step": "any",
                         "min": "0",
                         "max": "",
                     },
@@ -217,7 +224,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "scale λ>0",
-                        "step": "0.1",
+                        "step": "any",
                         "min": "0",
                         "max": "",
                     },
@@ -238,7 +245,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "fraction 0–1",
-                    "step": "0.001",
+                    "step": "any",
                     "min": "0",
                     "max": "1",
                 },
@@ -248,7 +255,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "yr⁻¹",
-                    "step": "0.001",
+                    "step": "any",
                     "min": "0",
                     "max": "",
                 },
@@ -258,7 +265,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "fraction 0–1 (inert — vary the labile fraction instead)",
-                    "step": "0.001",
+                    "step": "any",
                     "min": "0",
                     "max": "1",
                 },
@@ -268,7 +275,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "yr⁻¹",
-                    "step": "0.0001",
+                    "step": "any",
                     "min": "0",
                     "max": "",
                 },
@@ -338,7 +345,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "group": "Initial Stock",
                     "type": "IS",
                     "hint": f"fraction 0–1  ({elem})",
-                    "step": "0.001",
+                    "step": "any",
                     "min": "0",
                     "max": "1",
                     "scenario_only": True,

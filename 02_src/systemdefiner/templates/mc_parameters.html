@@ -289,10 +289,14 @@ function applyParamMeta(tr, param) {
       inp.title = '';
       return;
     }
-    inp.step = param.step || 'any';
+    inp.step = 'any';  // never a finite step: it blocks submit for finer values
     // Bounds apply to the value the parameter takes, so they constrain the
-    // location fields — not `std`, which is a spread and has its own scale.
-    if (f === 'std') {
+    // location fields — not `std`, which is a spread and has its own scale —
+    // and only under 'set'. With 'multiply'/'add' the fields hold a factor or
+    // an offset, which a flow's ≥ 0 bound does not apply to (an 'add' offset
+    // is often negative).
+    const op = tr.querySelector('.op-sel');
+    if (f === 'std' || (op && op.value !== 'set')) {
       inp.removeAttribute('min');
       inp.removeAttribute('max');
     } else {
@@ -325,6 +329,13 @@ function applyOperationLock(tr) {
     op.title = '';
   }
 }
+
+// Operation decides whether the parameter's bounds apply (see applyParamMeta).
+document.getElementById('mc-body').addEventListener('change', e => {
+  if (!e.target.matches('.op-sel')) return;
+  const tr = e.target.closest('tr');
+  applyParamMeta(tr, PARAMS.find(p => p.name === tr.querySelector('.param-hidden').value));
+});
 
 function onParamCustom(inp) {
   const tr = inp.closest('tr');
@@ -372,11 +383,11 @@ document.querySelectorAll('#mc-body tr').forEach(tr => {
   if (sel) sel.innerHTML = buildSelectOptions(curName);
   const isCustom = curName && !PARAMS.find(p => p.name === curName);
   if (isCustom) { sel.value = '__custom__'; custom.style.display = 'block'; }
+  // Lock operation to 'set' for TC parameters (before the bounds, which read it)
+  applyOperationLock(tr);
   applyParamMeta(tr, PARAMS.find(p => p.name === curName));
   // Init distribution field visibility
   applyDist(tr);
-  // Lock operation to 'set' for TC parameters
-  applyOperationLock(tr);
 });
 
 // ── Add / remove rows ──────────────────────────────────────────────────────────
