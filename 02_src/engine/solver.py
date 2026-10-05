@@ -31,6 +31,7 @@ import system_setup as _system_setup
 from . import dsm_model
 from . import element_utils as _element_utils
 from . import fomp_model
+from . import initial_stock_engine as _initial_stock_engine
 from . import lfg_model
 from . import bom_assembler as _bom_assembler
 from . import flow_cap as _flow_cap
@@ -155,18 +156,18 @@ def calculate_final_balances(mfa_system, dsm_processes=None, fomp_processes=None
             total_outflows = (
                 sum(outflows) if outflows else np.zeros_like(stock_s.Values)
             )
-            # DSM/FOMP processes write their own correct absolute stock values.
-            # Derive dS from the stock derivative so that an initial stock at t=0
-            # is reflected as a positive dS[0] rather than a large phantom outflow.
-            # A FOMP initial stock is the pool before the first year, so dS[0]
-            # is measured against it (balance: inflow - outflow = dS every year).
+            # The initial stock is the stock at the end of the year before the
+            # first simulation year (ODYM convention), so S[-1] = opening and
+            # inflow - outflow = S[t] - S[t-1] holds in every year, the first
+            # one included.
+            opening = _initial_stock_engine.opening_stock(mfa_system, pid)
+
+            # DSM/FOMP processes write their own absolute stock values; dS is
+            # their derivative, the first year measured against the opening.
             if pid in special_processes:
                 dS_values = np.zeros_like(stock_s.Values)
                 dS_values[1:, :] = stock_s.Values[1:, :] - stock_s.Values[:-1, :]
-                fomp_init = getattr(mfa_system, "_fomp_initial_stocks", {}).get(pid)
-                dS_values[0, :] = stock_s.Values[0, :] - (
-                    fomp_init if fomp_init is not None else 0.0
-                )
+                dS_values[0, :] = stock_s.Values[0, :] - opening
                 stock_ds.Values = dS_values
                 print(f"  -> Skipping stock recalculation for Process {pid} (DSM/FOMP)")
                 continue
@@ -174,10 +175,9 @@ def calculate_final_balances(mfa_system, dsm_processes=None, fomp_processes=None
             dS_values = total_inflows - total_outflows
             stock_ds.Values = dS_values
 
-            initial_stock_vector = stock_s.Values[0, :].copy()
-            # S[t] = initial_stock + cumulative_sum(dS[0:t+1])
-            # This ensures S[0] includes dS[0], not just initial_stock
-            new_s_values = initial_stock_vector + np.cumsum(dS_values, axis=0)
+            # S[t] = opening + cumulative_sum(dS[0:t+1]). Read from the opening
+            # register, never from S[0]: that holds last solve's year-0 stock.
+            new_s_values = opening + np.cumsum(dS_values, axis=0)
             stock_s.Values = new_s_values
 
     print("--> Stock balance calculation finished.")
@@ -601,8 +601,9 @@ def _calculate_dsm_flows(
             "Stock_with_InitialStock_Cohort",
             "Stock_with_InitialStock_Decay",
         ):
-            _s_chk = mfa_system.StockDict.get(f"S_{process_id}")
-            _has_initial = _s_chk is not None and float(_s_chk.Values[0, 0]) > 0
+            _has_initial = bool(
+                np.any(_initial_stock_engine.opening_stock(mfa_system, process_id) > 0)
+            )
         else:
             _has_initial = False
 

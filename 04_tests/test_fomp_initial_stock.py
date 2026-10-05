@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""FOMP initial pool stock (initial_stock_dm / initial_stock_tc / initial_labile_share).
+"""FOMP initial pool stock (an ``initial_stocks`` entry on a FOMP process).
 
-The pool stock before the first year. Each pool follows
+The initial stock is the pool at the end of the year before the first
+simulation year (ODYM convention). Each pool follows
     S(t) = e^-k S(t-1) + g(k) I(t),   S(-1) = S0
 so an initial stock decays on its own, independent of (and additive to) the
 inflow's contribution — the model stays linear. A pool that starts at the
@@ -13,7 +14,7 @@ import numpy as np
 import pytest
 
 import data_loader
-from engine import fomp_model, solver
+from engine import fomp_model, initial_stock_engine, solver
 from engine.fomp_model import _calculate_fomp_series, equilibrium_stock
 
 K_L, K_R, F_L, CC = 0.8, 0.0198, 0.4, 0.5
@@ -73,16 +74,19 @@ def test_tc_initial_stock_was_not_silently_zero():
 
 
 # ---------------------------------------------------------------------------
-# Integration: calculate_fomp + solver final balance
+# Integration: initial_stocks entry -> calculate_fomp -> solver final balance
 # ---------------------------------------------------------------------------
 
-def _system():
+ELEMENTS = ["material", "WC", "DM", "TC"]
+
+
+def _system(initial=None):
+    """Env (0) -> Soil (1, FOMP) -> Env, constant inflow. ``initial`` is an
+    initial_stock_engine config entry for P1 (or None)."""
     import ODYM_Classes as msc
     import system_setup
 
-    model_class, index_table = system_setup.define_model_scope(
-        2020, 2029, ["material", "WC", "DM", "TC"]
-    )
+    model_class, index_table = system_setup.define_model_scope(2020, 2029, ELEMENTS)
     mfa = system_setup.initialize_mfa_system(model_class, index_table)
     for pid, name in [(0, "Env"), (1, "Soil")]:
         mfa.ProcessList.append(msc.Process(Name=name, ID=pid))
@@ -95,68 +99,78 @@ def _system():
     mfa.Initialize_FlowValues()
     mfa.FlowDict["F_0_1"].Values = inflow.copy()
     mfa.Initialize_StockValues()
+    if initial is not None:
+        initial_stock_engine.apply_initial_stock_values(mfa, {1: initial})
     return mfa
 
 
-def _fomp(**extra):
-    p = {"Inflow_fraction_f (Labile pool)": F_L, "decay_k1 (Labile pool)": K_L,
-         "decay_k2 (Recalcitrant pool)": K_R, "outflow_id": "F_1_0",
-         "outflow_id_2": "F_1_0_2"}
-    p.update(extra)
-    return {1: p}
+def _entry(material=1000.0, dm=1.0, tc=0.45, wc=0.0, labile_share=None):
+    cfg = {"process_id": 1, "elements": ELEMENTS, "initial_stock_values": {
+        "Initial_Stock_material": material, "Initial_Stock_WC[%]": wc,
+        "Initial_Stock_DM[%]": dm, "Initial_Stock_TC[%]": tc}}
+    if labile_share is not None:
+        cfg["labile_share"] = labile_share
+    return cfg
 
 
-def test_calculate_fomp_writes_initial_stock_and_balances():
-    mfa = _system()
-    mfa, _ = fomp_model.calculate_fomp(
-        mfa, _fomp(Initial_stock_DM=1000.0, Initial_stock_TC=450.0,
-                   Initial_stock_labile_share=0.1), None)
-    init = mfa._fomp_initial_stocks[1]
-    assert init[2] == 1000.0 and init[3] == 450.0 and init[0] == 1000.0
+FOMP = {1: {"Inflow_fraction_f (Labile pool)": F_L, "decay_k1 (Labile pool)": K_L,
+            "decay_k2 (Recalcitrant pool)": K_R, "outflow_id": "F_1_0",
+            "outflow_id_2": "F_1_0_2"}}
+
+
+def test_calculate_fomp_uses_initial_stock_entry_and_balances():
+    mfa = _system(_entry(labile_share=0.1))
+    _, pools = fomp_model.calculate_fomp(mfa, FOMP, None)
+    # 1000 Mg DM / 450 Mg C at the opening, 10 % of it labile
+    first = (100 * 0.8 * (1 - F_L) + 900.0) * np.exp(-K_R)
+    assert pools["stock_recalcitrant"][0] == pytest.approx(first)
+    opening = initial_stock_engine.opening_stock(mfa, 1)
+    assert list(opening) == [1000.0, 0.0, 1000.0, 450.0]
 
     solver.calculate_final_balances(mfa, fomp_processes={1})
     S = mfa.StockDict["S_1"].Values
     dS = mfa.StockDict["dS_1"].Values
-    assert np.allclose(dS[0], S[0] - init)
+    assert np.allclose(dS[0], S[0] - opening)
     net = (mfa.FlowDict["F_0_1"].Values - mfa.FlowDict["F_1_0"].Values
            - mfa.FlowDict["F_1_0_2"].Values)
-    # every element balances every year, including the first
-    for e in (0, 1, 2, 3):
+    for e in range(4):  # every element balances every year, the first included
         assert np.allclose(net[:, e], dS[:, e], atol=1e-8), e
-    # the initial carbon shows up in the stock, not as first-year accumulation
-    assert S[0, 3] > 400.0 and dS[0, 3] < 0.0
 
 
-def test_no_initial_stock_is_bit_identical_to_before():
-    a, b = _system(), _system()
-    fomp_model.calculate_fomp(a, _fomp(), None)
-    fomp_model.calculate_fomp(b, _fomp(Initial_stock_DM=0.0, Initial_stock_TC=0.0), None)
-    for fid in ("F_1_0", "F_1_0_2"):
-        assert np.array_equal(a.FlowDict[fid].Values, b.FlowDict[fid].Values)
+def test_no_entry_is_bit_identical_to_empty_pool():
+    a, b = _system(), _system(_entry(material=0.0))
+    fomp_model.calculate_fomp(a, FOMP, None)
+    fomp_model.calculate_fomp(b, FOMP, None)
     assert np.array_equal(a.StockDict["S_1"].Values, b.StockDict["S_1"].Values)
 
 
-@pytest.mark.parametrize("extra, match", [
-    ({"Initial_stock_DM": 10.0, "Initial_stock_TC": 20.0}, "exceeds"),
-    ({"Initial_stock_DM": -1.0}, ">= 0"),
-    ({"Initial_stock_DM": 10.0, "Initial_stock_labile_share": 1.5}, r"\[0, 1\]"),
+def test_repeated_calls_do_not_grow_the_initial_stock():
+    """The solver calls FOMP every iteration; the opening must not drift."""
+    mfa = _system(_entry())
+    first = fomp_model.calculate_fomp(mfa, FOMP, None)[0].StockDict["S_1"].Values.copy()
+    for _ in range(3):
+        fomp_model.calculate_fomp(mfa, FOMP, None)
+    assert np.array_equal(mfa.StockDict["S_1"].Values, first)
+
+
+def test_water_in_entry_is_ignored_with_warning(capsys):
+    mfa = _system(_entry(dm=0.8, tc=0.36, wc=0.2))
+    _, pools = fomp_model.calculate_fomp(mfa, FOMP, None)
+    assert "IGNORED" in capsys.readouterr().out
+    assert initial_stock_engine.opening_stock(mfa, 1)[0] == 800.0  # pool: DM only
+
+
+@pytest.mark.parametrize("entry, match", [
+    (_entry(tc=1.2), "exceeds"),
+    (_entry(labile_share=1.5), r"\[0, 1\]"),
 ])
-def test_invalid_initial_stock_is_rejected(extra, match):
+def test_invalid_initial_stock_is_rejected(entry, match):
     with pytest.raises(ValueError, match=match):
-        fomp_model.calculate_fomp(_system(), _fomp(**extra), None)
-
-
-def test_nan_and_blank_mean_no_initial_stock():
-    a, b = _system(), _system()
-    fomp_model.calculate_fomp(a, _fomp(), None)
-    fomp_model.calculate_fomp(b, _fomp(Initial_stock_DM=float("nan"),
-                                       Initial_stock_TC="",
-                                       Initial_stock_labile_share=None), None)
-    assert np.array_equal(a.StockDict["S_1"].Values, b.StockDict["S_1"].Values)
+        fomp_model.calculate_fomp(_system(entry), FOMP, None)
 
 
 # ---------------------------------------------------------------------------
-# YAML wiring: both loader paths carry the three fields
+# YAML wiring: labile_share survives both loader paths
 # ---------------------------------------------------------------------------
 
 YAML = """
@@ -170,34 +184,30 @@ processes:
 - id: 1
   name: Soil
   logic: FOMP
-  stock: Stock
+  stock: Stock_with_InitialStock_Decay
   tc_config: No TC
-  fomp: {f_labile: 0.4, k_labile: 0.8, k_recalcitrant: 0.02, outflow_id: F_01_00,
-         initial_stock_dm: 1000.0, initial_stock_tc: 450.0, initial_labile_share: 0.1}
+  fomp: {f_labile: 0.4, k_labile: 0.8, k_recalcitrant: 0.02, outflow_id: F_01_00}
 flows:
 - {id: F_00_01, name: In, from_process: 0, to_process: 1}
 - {id: F_01_00, name: Out, from_process: 1, to_process: 0}
+initial_stocks:
+- process_id: 1
+  material_quantity: 1000.0
+  composition: {material: 1.0, WC: 0.0, DM: 1.0, TC: 0.45}
+  labile_share: 0.1
 """
 
 
-def test_yaml_loaders_carry_initial_stock(tmp_path):
+def test_yaml_initial_stock_carries_labile_share(tmp_path):
     path = tmp_path / "config.yaml"
     path.write_text(textwrap.dedent(YAML), encoding="utf-8")
-
-    direct = data_loader.load_fomp_from_yaml(str(path))[1]
-    assert direct["Initial_stock_DM"] == 1000.0
-    assert direct["Initial_stock_TC"] == 450.0
-    assert direct["Initial_stock_labile_share"] == 0.1
-
     sheets = data_loader.yaml_to_excel_dataframes(str(path))
-    via_excel = data_loader.load_fomp_parameters(sheets)[1]
-    assert via_excel["Initial_stock_DM"] == 1000.0
-    assert via_excel["Initial_stock_TC"] == 450.0
-    assert via_excel["Initial_stock_labile_share"] == 0.1
+    cfgs = initial_stock_engine.load_initial_stock_parameters(sheets, ELEMENTS)
+    assert cfgs[1]["labile_share"] == 0.1
+    assert cfgs[1]["initial_stock_values"]["Initial_Stock_material"] == 1000.0
 
 
-def test_schema_default_is_empty_pool():
-    from systemdefiner.models.config_schema import FompParams
+def test_schema_default_labile_share_is_zero():
+    from systemdefiner.models.config_schema import InitialStockEntry
 
-    fp = FompParams()
-    assert (fp.initial_stock_dm, fp.initial_stock_tc, fp.initial_labile_share) == (0.0, 0.0, 0.0)
+    assert InitialStockEntry(process_id=1).labile_share == 0.0

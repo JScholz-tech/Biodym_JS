@@ -179,6 +179,8 @@ def _apply_extra_yaml(yaml_data: dict, cfg) -> None:
                 cohort_std_age=s.get("cohort_std_age"),
                 cohort_max_age=s.get("cohort_max_age"),
                 cohort_decay_constant=s.get("cohort_decay_constant"),
+                labile_share=float(s.get("labile_share", 0.0) or 0.0),
+                refs=list(s.get("refs") or []),
             )
             for s in yaml_data["initial_stocks"]
         ]
@@ -197,9 +199,6 @@ def _parse_fomp(form) -> FompParams:
         k_labile=_flt("fomp_k_labile", 1.0),
         k_recalcitrant=_flt("fomp_k_recalcitrant", 0.01),
         inflow_timing=(form.get("fomp_inflow_timing") or "start").strip() or "start",
-        initial_stock_dm=_flt("fomp_initial_stock_dm", 0.0),
-        initial_stock_tc=_flt("fomp_initial_stock_tc", 0.0),
-        initial_labile_share=_flt("fomp_initial_labile_share", 0.0),
         outflow_id=form.get("fomp_outflow_id", "") or "",
         outflow_id_2=form.get("fomp_outflow_id_2", "") or "",
         refs=[c.strip() for c in form.getlist("fomp_refs") if c.strip()],

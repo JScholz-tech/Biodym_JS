@@ -399,23 +399,3 @@ def test_fomp_warns_on_ignored_recalcitrant_fraction(capsys):
     fomp_model.calculate_fomp(mfa_system, fomp_params, None)
     out = capsys.readouterr().out
     assert "IGNORED" in out and "Recalcitrant" in out
-
-
-def test_fomp_warns_on_defined_initial_stock(capsys):
-    from engine import fomp_model
-
-    mfa_system = _minimal_fomp_system()
-    mfa_system._process_initial_stock_configs = {
-        1: {"initial_stock_values": {"Initial_Stock_material": 500.0}}
-    }
-    fomp_params = {
-        1: {
-            "Inflow_fraction_f (Labile pool)": 0.7,
-            "decay_k1 (Labile pool)": 0.5,
-            "decay_k2 (Recalcitrant pool)": 0.025,
-            "outflow_id": "F_1_2",
-        }
-    }
-    fomp_model.calculate_fomp(mfa_system, fomp_params, None)
-    out = capsys.readouterr().out
-    assert "initial stock" in out.lower() and "IGNORED" in out

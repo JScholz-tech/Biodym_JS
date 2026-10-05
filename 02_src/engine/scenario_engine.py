@@ -570,6 +570,13 @@ def _run_single_scenario(
 
         _fc.register_cap_parameters(mfa_system_scenario, flow_cap_params)
 
+    # Callers rarely pass the initial-stock configs; the configured system
+    # carries them (initial_stock_engine.apply_initial_stock_values).
+    if initial_stock_configs is None:
+        initial_stock_configs = getattr(
+            mfa_system_configured, "_process_initial_stock_configs", None
+        )
+
     # Apply scenario modifications (now returns modified parameters too)
     (
         mfa_system_scenario,
@@ -584,6 +591,15 @@ def _run_single_scenario(
         fomp_params=fomp_params,
         initial_stock_configs=initial_stock_configs,
     )
+    # Register the scenario's initial stocks on its system. Without this an
+    # 'IS' modification was computed and then dropped: the solver kept the
+    # baseline initial stock.
+    if initial_stock_configs_scenario:
+        from . import initial_stock_engine as _ise
+
+        _ise.apply_initial_stock_values(
+            mfa_system_scenario, initial_stock_configs_scenario
+        )
 
     # Create scenario-specific config
     # Note: We keep RUN_MONTE_CARLO setting to allow both scenario and MC analysis

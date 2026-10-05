@@ -185,21 +185,6 @@ def _model_health(cfg) -> list[dict]:
                 )
             if (fm.k_labile or 0.0) < 0 or (fm.k_recalcitrant or 0.0) < 0:
                 warn(f"P{p.id} {p.name}: FOMP decay rate is negative.")
-            # Same rules the engine enforces (fomp_model._initial_stock_params),
-            # surfaced before a run so the solver does not stop on them.
-            i_dm, i_tc = fm.initial_stock_dm or 0.0, fm.initial_stock_tc or 0.0
-            if i_dm < 0 or i_tc < 0:
-                warn(f"P{p.id} {p.name}: FOMP initial stock is negative.")
-            if i_tc > i_dm:
-                warn(
-                    f"P{p.id} {p.name}: FOMP initial TC stock ({i_tc:g}) exceeds the "
-                    f"initial DM stock ({i_dm:g}) — the run will stop on this."
-                )
-            if not (0.0 <= (fm.initial_labile_share or 0.0) <= 1.0):
-                warn(
-                    f"P{p.id} {p.name}: FOMP initial labile share "
-                    f"{fm.initial_labile_share} is outside 0–1."
-                )
 
     # Monte Carlo parameter sanity — catches the percentage-vs-fraction trap.
     # TC_… are fractions (0–1); F_… flows are absolute amounts (a multiplier near
@@ -279,10 +264,39 @@ def _model_health(cfg) -> list[dict]:
                     f"P{p.id} {p.name}: initial-stock process has no initial stock quantity.",
                     f"{b}/initial_stock/{p.id}",
                 )
+            elif p.logic == ProcessLogic.fomp:
+                url = f"{b}/initial_stock/{p.id}"
+                if p.stock == StockConfig.initial_stock_cohort:
+                    warn(
+                        f"P{p.id} {p.name}: age cohorts apply to DSM only — a FOMP initial "
+                        f"stock decays in its pools; use Stock_with_InitialStock_Decay.",
+                        edit(p.id),
+                    )
+                comp = e.composition or {}
+                carbon = next((c for c in ("TC", "CC") if c in comp), None)
+                if (comp.get("WC") or 0) > 0:
+                    warn(
+                        f"P{p.id} {p.name}: FOMP pools hold dry matter only — the initial "
+                        f"stock's water (WC {comp['WC']:g}) is ignored; set it to 0.",
+                        url,
+                    )
+                if carbon and (comp.get(carbon) or 0) > (comp.get("DM") or 0):
+                    warn(
+                        f"P{p.id} {p.name}: initial stock has more {carbon} than DM — "
+                        f"the run will stop on this.",
+                        url,
+                    )
+                if not 0.0 <= (e.labile_share or 0.0) <= 1.0:
+                    warn(
+                        f"P{p.id} {p.name}: initial stock labile share {e.labile_share:g} "
+                        f"is outside 0–1.",
+                        url,
+                    )
             elif p.logic not in (ProcessLogic.dsm, ProcessLogic.dsm_component):
                 warn(
-                    f"P{p.id} {p.name}: initial stock only depletes through a DSM process "
-                    f"(set logic to DSM or DSM_Component); on '{p.logic.value}' the stock is placed but never released.",
+                    f"P{p.id} {p.name}: initial stock only decays through a DSM or FOMP "
+                    f"process; on '{p.logic.value}' it stays in the stock and only the "
+                    f"flows change it.",
                     edit(p.id),
                 )
 

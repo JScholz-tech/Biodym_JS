@@ -22,6 +22,7 @@ import scipy.special
 import scipy.optimize
 import dynamic_stock_model as dsm
 from .element_utils import recalculate_hierarchical_elements
+from .initial_stock_engine import opening_stock as _opening_stock
 
 
 # ODYM's DynamicStockModel matches lifetime types by exact string ("Fixed",
@@ -249,9 +250,13 @@ def _calculate_outflow_from_initial_stock(
 ):
     """Calculate the stock decay and outflow generated from the initial stock.
 
-    The initial stock is treated as a single cohort installed at t=0 that
-    decays along the same lifetime distribution(s) as new inflows: one ODYM
-    survival function per DSM category, weighted by ``inflow_split``.
+    The initial stock is the stock at the end of the year before the first
+    simulation year (ODYM convention). It is treated as a single cohort that
+    entered in that year and decays along the same lifetime distribution(s) as
+    new inflows: one ODYM survival function per DSM category, weighted by
+    ``inflow_split``. At the end of simulation year t it has age t + 1, so
+    S[t] = S0 · sf(t + 1) / sf(0), and the first year already has an outflow
+    O[0] = S0 - S[0].
 
     The former implementation used fixed-rate exponential decay with
     k = 1/mean(lifetimes), which is exact only for exponential lifetime
@@ -290,34 +295,35 @@ def _calculate_outflow_from_initial_stock(
 
     # Weighted survival function across categories (skip categories whose
     # mean lifetime is undefined — their split weight is redistributed).
-    sf_combined = np.zeros(num_years)
+    # One year longer than the run: the cohort is one year old at the end of
+    # the first simulation year.
+    ages = np.arange(num_years + 1)
+    sf_combined = np.zeros(num_years + 1)
     total_weight = 0.0
     for i, split in enumerate(inflow_split):
         mean_i = mean_lifetimes[i] if i < len(mean_lifetimes) else None
         if mean_i is None or np.isnan(float(mean_i)):
             continue
         lt_dict = _build_category_lt_dict(params, i)
-        dsm_instance = dsm.DynamicStockModel(t=time_vector, lt=lt_dict)
+        dsm_instance = dsm.DynamicStockModel(t=ages, lt=lt_dict)
         sf = dsm_instance.compute_sf()  # (T, T): sf[m, n] = survival at age m-n
         sf_combined += float(split) * sf[:, 0]
         total_weight += float(split)
 
-    if total_weight <= 0:
+    if total_weight <= 0 or sf_combined[0] <= 0:
         # No usable lifetime — stock persists unchanged (no decay information)
         decaying_stock_ts[:, :] = initial_stock_vector
         return decaying_stock_ts, outflow_from_initial_stock_ts
-    sf_combined /= total_weight
+    # Normalise to the opening: the cohort holds exactly S0 at the end of the
+    # year before the run (sf(0) < 1 when a lifetime allows age-0 losses).
+    remaining = sf_combined[1:] / sf_combined[0]
 
-    # The initial stock is established at t=0, so there is no outflow in the
-    # first year. In every later year the amount leaving the stock is exactly
-    # the stock's decrease, O[t] = S[t-1] - S[t], which keeps the process
-    # mass-balanced.
-    decaying_stock_ts[0, :] = initial_stock_vector
-    for t in range(1, num_years):
-        decaying_stock_ts[t, :] = initial_stock_vector * sf_combined[t]
-        outflow_from_initial_stock_ts[t, :] = (
-            decaying_stock_ts[t - 1, :] - decaying_stock_ts[t, :]
-        )
+    # The amount leaving the stock is exactly its decrease,
+    # O[t] = S[t-1] - S[t] with S[-1] = S0, which keeps the process
+    # mass-balanced in every year, the first one included.
+    decaying_stock_ts[:, :] = np.outer(remaining, initial_stock_vector)
+    previous = np.vstack([initial_stock_vector, decaying_stock_ts[:-1, :]])
+    outflow_from_initial_stock_ts[:, :] = previous - decaying_stock_ts
 
     return decaying_stock_ts, outflow_from_initial_stock_ts
 
@@ -378,15 +384,26 @@ def _calculate_outflow_from_initial_stock_cohort(
     initial_stock_cohort_matrix = apply_element_composition_to_cohorts(
         material_cohorts, cohort_params["element_fractions"]
     )
+    # generate_age_cohorts indexes by AGE (0 = youngest); ODYM indexes by
+    # BIRTH YEAR (0 = oldest; cohort c is SwitchTime - c years old at the
+    # switch). Reverse, or the age distribution is mirrored — a young stock
+    # (mean age 2 of max 12) was retired as if 10 years old. Symmetric
+    # distributions (T07: Normal 20 ± 5 of 40) hid it. Age bucket a is then
+    # a + 1 years old at the end of the year before the run.
+    initial_stock_cohort_matrix = initial_stock_cohort_matrix[::-1].copy()
 
     max_age = cohort_params["max_age"]
 
     # ODYM's compute_evolution_initialstock places the initial stock at index
-    # SwitchTime in the time array.  To make SwitchTime=max_age correspond to
-    # the first simulation year (t=0), we build an extended time vector that
-    # prepends max_age "past" steps.  We then take only the [max_age:] slice.
-    n_extended = num_years + max_age
+    # SwitchTime: the stock at the END of that year, its cohorts at indices
+    # 0 … SwitchTime-1. The initial stock is the stock at the end of the year
+    # before the first simulation year (ODYM convention), so SwitchTime=max_age
+    # is that year and the simulation starts one index later: the extended
+    # vector is max_age history steps + the switch year + the run, and the run
+    # is the slice [max_age + 1:].
+    n_extended = num_years + max_age + 1
     t_extended = np.arange(n_extended)
+    first = max_age + 1
 
     # Build a normalised single-category lt_dict for ODYM.
     # params["lifetimes"]["Type"] comes from _parse_parameter_based_dsm as a list
@@ -466,12 +483,13 @@ def _calculate_outflow_from_initial_stock_cohort(
         dsm_obj.compute_stock_total()
         s_full = dsm_obj.s  # length = n_extended
 
-        stock_ts[:, elem_idx] = s_full[max_age:]
+        stock_ts[:, elem_idx] = s_full[first:]
 
-        # Outflow = non-negative stock decrease per year
+        # Outflow = non-negative stock decrease per year; the first run year
+        # is measured against the switch-year stock (= the initial stock).
         o_full = np.zeros(n_extended)
         o_full[1:] = np.maximum(0.0, s_full[:-1] - s_full[1:])
-        outflow_ts[:, elem_idx] = o_full[max_age:]
+        outflow_ts[:, elem_idx] = o_full[first:]
 
     if stock_ts[:, 0].max() > 0:
         print(
@@ -830,16 +848,15 @@ def calculate_dynamic_stock(
     # Check stock configuration FIRST to determine if we should use initial stock
     stock_configuration = params.get("stock_configuration", "Stock")
 
-    # Only read initial stock from StockDict if configuration requires it
+    # Only use an initial stock if the configuration requires it. It comes from
+    # the opening register, never from StockDict[S][0]: after the first solver
+    # iteration that holds the end-of-year-0 stock, which already contains the
+    # year-0 inflow — re-reading it grew the initial stock on every iteration.
     if stock_configuration in [
         "Stock_with_InitialStock_Decay",
         "Stock_with_InitialStock_Cohort",
     ]:
-        initial_stock_vector = (
-            stock_s.Values[0, :].copy()
-            if stock_s is not None
-            else np.zeros(num_elements)
-        )
+        initial_stock_vector = _opening_stock(mfa_system, process_id)
         print(
             f"  -> Stock_Configuration: {stock_configuration} - Reading initial stock from system"
         )

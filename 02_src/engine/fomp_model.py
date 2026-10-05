@@ -20,8 +20,10 @@ import numpy as np
 
 try:
     from .element_utils import get_carbon_element_name, get_element_index
+    from .initial_stock_engine import opening_stock as _opening_stock
 except ImportError:  # flat import with 02_src/engine directly on sys.path
     from element_utils import get_carbon_element_name, get_element_index
+    from initial_stock_engine import opening_stock as _opening_stock
 
 
 #: When a year's inflow enters the pool (``fomp.inflow_timing``). The value is
@@ -235,36 +237,26 @@ def _calculate_fomp_series(
     return results
 
 
-#: FOMP parameter keys of the initial pool stock (YAML: initial_stock_dm,
-#: initial_stock_tc, initial_labile_share).
-INITIAL_STOCK_KEYS = (
-    "Initial_stock_DM",
-    "Initial_stock_TC",
-    "Initial_stock_labile_share",
-)
-
-
-def _initial_stock_params(fomp_excel_params, process_id):
+def _initial_stock_params(mfa_system, process_id, dm_idx, cc_idx, wc_idx):
     """``(dm, tc, labile_share)`` of the initial pool stock, validated.
 
-    Absent / blank / NaN values mean "no initial stock" (0, 0) and a fully
-    recalcitrant split (share 0) — old soil carbon is the slow pool.
+    The initial stock comes from the process's ``initial_stocks`` entry (stock
+    configuration ``Stock_with_InitialStock_Decay``), registered by
+    initial_stock_engine.apply_initial_stock_values: material quantity x
+    element fractions, plus the FOMP-only ``labile_share`` (default 0 — old
+    soil carbon sits in the slow pool). No entry means an empty pool.
+    The pools hold dry matter only; water in the entry is ignored (warned).
     """
-    def _num(key, default):
-        raw = fomp_excel_params.get(key)
-        if raw is None or (isinstance(raw, str) and not raw.strip()):
-            return default
-        try:
-            val = float(raw)
-        except (TypeError, ValueError):
-            raise ValueError(
-                f"FOMP Error (process {process_id}): '{key}' must be a number, got {raw!r}"
-            )
-        return default if np.isnan(val) else val
-
-    dm = _num(INITIAL_STOCK_KEYS[0], 0.0)
-    tc = _num(INITIAL_STOCK_KEYS[1], 0.0)
-    share = _num(INITIAL_STOCK_KEYS[2], 0.0)
+    vec = _opening_stock(mfa_system, process_id)
+    configs = getattr(mfa_system, "_process_initial_stock_configs", {}) or {}
+    share = float((configs.get(process_id) or {}).get("labile_share", 0.0) or 0.0)
+    dm, tc = float(vec[dm_idx]), float(vec[cc_idx])
+    if vec[wc_idx] > 0:
+        print(
+            f"⚠️  FOMP (process {process_id}): the initial stock carries "
+            f"{vec[wc_idx]:.1f} Mg water (WC). FOMP pools hold dry matter only — "
+            f"the water is IGNORED. Set the WC fraction of the initial stock to 0."
+        )
     if dm < 0 or tc < 0:
         raise ValueError(
             f"FOMP Error (process {process_id}): initial stock must be >= 0 "
@@ -277,8 +269,8 @@ def _initial_stock_params(fomp_excel_params, process_id):
         )
     if not 0.0 <= share <= 1.0:
         raise ValueError(
-            f"FOMP Error (process {process_id}): Initial_stock_labile_share must lie "
-            f"in [0, 1], got {share}."
+            f"FOMP Error (process {process_id}): the initial stock's labile share "
+            f"must lie in [0, 1], got {share}."
         )
     return dm, tc, share
 
@@ -316,23 +308,6 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     process_id = list(fomp_params_config.keys())[0]
     fomp_excel_params = fomp_params_config[process_id]
 
-    # A FOMP initial stock is set on the FOMP parameters themselves
-    # (Initial_stock_DM / Initial_stock_TC / Initial_stock_labile_share), not in
-    # 2_4_Initial_Stock: that sheet has no labile/recalcitrant split. An entry
-    # there is still ignored — warn so the mismatch is visible.
-    _is_configs = getattr(mfa_system, "_process_initial_stock_configs", {}) or {}
-    _is_cfg = _is_configs.get(process_id)
-    if _is_cfg:
-        _material_qty = (_is_cfg.get("initial_stock_values", {}) or {}).get(
-            "Initial_Stock_material", 0.0
-        )
-        if _material_qty:
-            print(
-                f"⚠️  FOMP (process {process_id}): an initial stock of "
-                f"{_material_qty:.1f} Mg is defined in 2_4_Initial_Stock but FOMP "
-                f"ignores that sheet — set the FOMP initial stock parameters "
-                f"instead. The 2_4_Initial_Stock entry is IGNORED."
-            )
 
     try:
         material_idx = mfa_system.Elements.index("material")
@@ -405,11 +380,14 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
         except (TypeError, ValueError):
             pass
 
-    # Pre-existing pool stock at the start of the first year (default: empty
-    # pool). The DM and TC totals are split over the two pools by one share, so
-    # the initial stock has a single C/DM ratio. equilibrium_stock() gives the
-    # values for a pool in steady state with a known inflow.
-    init_dm, init_tc, init_share = _initial_stock_params(fomp_excel_params, process_id)
+    # Initial stock = pool at the end of the year before the first simulation
+    # year (default: empty pool). The DM and TC totals are split over the two
+    # pools by one share, so the initial stock has a single C/DM ratio.
+    # equilibrium_stock() gives the values for a pool in steady state with a
+    # known inflow.
+    init_dm, init_tc, init_share = _initial_stock_params(
+        mfa_system, process_id, dm_idx, cc_idx, wc_idx
+    )
     initial_stock_labile = init_dm * init_share
     initial_stock_recalcitrant = init_dm * (1.0 - init_share)
 
@@ -422,17 +400,19 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
         initial_tc_labile=init_tc * init_share,
         initial_tc_recalcitrant=init_tc * (1.0 - init_share),
     )
-    # The solver's final balance needs S(t0) to keep dS[0] = S[0] - S(t0);
-    # without it the initial stock would read as first-year accumulation.
-    init_vector = np.zeros(num_elements)
-    init_vector[material_idx] = init_dm
-    init_vector[dm_idx] = init_dm
-    init_vector[cc_idx] = init_tc
-    if "TOC" in mfa_system.Elements:
-        init_vector[mfa_system.Elements.index("TOC")] = init_tc
-    if not hasattr(mfa_system, "_fomp_initial_stocks"):
-        mfa_system._fomp_initial_stocks = {}
-    mfa_system._fomp_initial_stocks[process_id] = init_vector
+    # The pool holds dry matter only (material = DM, like the stock written
+    # below), so register the opening in that form: the solver's final balance
+    # measures dS[0] = S[0] - opening against it. Idempotent across iterations.
+    if init_dm > 0 or init_tc > 0:
+        init_vector = np.zeros(num_elements)
+        init_vector[material_idx] = init_dm
+        init_vector[dm_idx] = init_dm
+        init_vector[cc_idx] = init_tc
+        if "TOC" in mfa_system.Elements:
+            init_vector[mfa_system.Elements.index("TOC")] = init_tc
+        if not hasattr(mfa_system, "_opening_stocks"):
+            mfa_system._opening_stocks = {}
+        mfa_system._opening_stocks[process_id] = init_vector
 
     # --- 3. Assign results back to the MFA System in a physically consistent way ---
 

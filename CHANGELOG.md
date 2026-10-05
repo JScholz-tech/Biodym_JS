@@ -10,16 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- FOMP initial pool stock: `fomp.initial_stock_dm`, `initial_stock_tc` and
-  `initial_labile_share` (YAML, SystemDefiner process editor, Excel keys
-  `Initial_stock_DM` / `Initial_stock_TC` / `Initial_stock_labile_share`). The
-  stock sits in the pools before the first year and decays with them; default is
-  an empty pool, so existing studies do not move. `fomp_model.equilibrium_stock()`
-  gives the steady state of a constant inflow, for a pool that is already in
-  equilibrium with current practice. The solver's final balance measures `dS[0]`
-  against the initial stock, so it does not read as first-year accumulation.
-  Fixed on the way: the TC pools always started at 0, even when a DM initial
-  stock was passed to `_calculate_fomp_series`.
+- FOMP processes can start with an initial stock: the same Initial Stock tab
+  and `initial_stocks` entry as DSM (stock config `Stock_with_InitialStock_Decay`),
+  plus a FOMP-only `labile_share` (default 0 = all recalcitrant). The tab can fill
+  the entry from the steady state of a constant inflow
+  (`fomp_model.equilibrium_stock()`), for a soil pool that is already in
+  equilibrium with current practice.
 - Benchmark study `BX08_Sensitivity_Linear`: four normal inflow multipliers
   into one sink, so the final stock is exactly linear and the Spearman and PRCC
   values are known in closed form. Used to verify the sensitivity analysis
@@ -61,6 +57,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stopped after 50 passes with a clear message instead of running to the cap.
 - The dashboard's status line and Checks tab report whether the solver
   converged.
+- **Initial stocks follow ODYM's convention for every process logic**: stocks at
+  the end of a year, flows during the year, and the initial stock is the stock
+  at the end of the year *before* the first simulation year (ODYM,
+  `compute_stock_driven_model_initialstock`). It therefore already releases in
+  the first year, and inflow − outflow = ΔS holds in every year, the first one
+  included — for DSM it was off by the whole initial stock in year 0. DSM
+  results with an initial stock shift by one year (T07, T14 goldens
+  regenerated). The Monte Carlo mass-balance check now covers year 0 as well.
+- Initial Stock tab: the Decay variant no longer shows a "decay constant" — the
+  engine never used it (the stock leaves along the process's own DSM lifetime or
+  FOMP pools). The Cohort variant offers the distributions the engine supports
+  (Normal, LogNormal, Uniform, Exponential with its age scale); Weibull was
+  offered but failed with an error.
+
+### Fixed
+- `Stock_with_InitialStock_Decay` with inflows: the initial stock was re-read
+  from the solved year-0 stock on every solver iteration and grew by one
+  inflow cohort each time (1,000 Mg became 6,200 Mg after 52 iterations in a
+  test case). It is now registered once (`initial_stock_engine.opening_stock`).
+- `Stock_with_InitialStock_Cohort` mirrored the age distribution: ages were
+  handed to ODYM in age order, which ODYM reads in birth order, so a young stock
+  retired as if old (mean age 2 of 12 → 67 % gone in year 1). Symmetric
+  distributions such as T07's hid it.
+- Scenario modifications of an initial stock (`P##_IS_*`) were computed and then
+  dropped — the scenario ran with the baseline initial stock.
+- FOMP TC pools started at 0 even when a DM initial stock was given.
+- Importing a YAML study dropped the references of its initial stocks.
 
 ---
 
