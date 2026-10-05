@@ -308,6 +308,7 @@ async def initial_stock_save(request: Request, name: str, pid: int):
                 cohort_std_age=_flt("is_cohort_std_age"),
                 cohort_max_age=_iv("is_cohort_max_age"),
                 cohort_decay_constant=_flt("is_cohort_decay_constant"),
+                labile_share=_flt("is_labile_share", 0.0) or 0.0,
                 refs=[c.strip() for c in form.getlist("is_refs") if c.strip()],
             )
         )

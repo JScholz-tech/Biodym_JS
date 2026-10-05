@@ -233,9 +233,6 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             "output_carbon_id": "outflow_id",
             "output_environmental_id": "outflow_id_2",
             "inflow_timing": "inflow_timing",
-            "Initial_stock_DM": "initial_stock_dm",
-            "Initial_stock_TC": "initial_stock_tc",
-            "Initial_stock_labile_share": "initial_labile_share",
         }
         for _, row in fomp_df.iterrows():
             # Detect format: FOMP_Parameter_ID → "P04_Inflow_fraction_f (Labile pool)"
@@ -310,9 +307,6 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             "outflow_id": fomp_params.get("outflow_id", ""),
             "outflow_id_2": fomp_params.get("outflow_id_2", None),
             "inflow_timing": fomp_params.get("inflow_timing", "start"),
-            "initial_stock_dm": fomp_params.get("initial_stock_dm", 0.0),
-            "initial_stock_tc": fomp_params.get("initial_stock_tc", 0.0),
-            "initial_labile_share": fomp_params.get("initial_labile_share", 0.0),
         }
 
     # ---- DSM params (3_1_Definition_DSM) ----
@@ -855,6 +849,9 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
             elif pname == "Cohort_Decay_Constant[years]":
                 if pnum is not None:
                     entry["cohort_decay_constant"] = pnum
+            elif pname == "FOMP_Labile_Share":
+                if pnum is not None:
+                    entry["labile_share"] = pnum
             else:
                 for elem, cands in elem_candidates.items():
                     if pname in cands and pnum is not None:

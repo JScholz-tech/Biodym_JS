@@ -3,21 +3,24 @@ name: T07_Initial_Stock
 description: '📘 Tutorial T07 — Initial stock
 
 
-  Some processes start with material already in place at t = 0 — a legacy stock that
-  then feeds into the system over time. This model shows the two ways an initial stock
-  is released, side by side.
+  Some processes start with material already in place — a legacy stock that then feeds
+  into the system over time. The initial stock is the stock at the end of the year
+  before the first simulation year (ODYM convention: stocks at year end, flows during
+  the year), so it already releases in the first year. This model shows the two ways
+  an initial stock is released, side by side.
 
 
   What it shows
 
-  • An initial stock only depletes through a DSM process: the stock is placed at t
-  = 0 and the DSM module releases it over time.
+  • Here both initial stocks sit in DSM processes, which release them along their
+  lifetime distribution (a FOMP process would decay one in its pools).
 
-  • P1 "Legacy stock — cohort" uses the age-cohort method — the stock retires on a
-  lifetime distribution (Normal, mean 20 yr, std 5).
+  • P1 "Legacy stock — cohort" uses the age-cohort method: the items already have
+  an age (Normal, mean 20 yr, std 5) and retire on the lifetime distribution (Normal,
+  mean 20 yr, std 5) — most are close to their end.
 
-  • P3 "Legacy stock — decay" uses simple exponential decay (characteristic time ~20
-  yr).
+  • P3 "Legacy stock — decay" treats the whole stock as one cohort that entered the
+  year before the start and retires on the same lifetime distribution.
 
   • Neither process has an inflow, so the curves are pure legacy-stock drawdown.
 
@@ -27,14 +30,15 @@ description: '📘 Tutorial T07 — Initial stock
   • Open each DSM process''s Initial Stock editor to see the quantity, composition
   and cohort/decay settings.
 
-  • Compare the P1 and P3 stock curves: the cohort retires as a delayed, bell-shaped
-  wave; decay falls fastest at the start.
+  • Compare the P1 and P3 stock curves: the old cohorts of P1 drain from the start
+  (half gone after 3 years); the single young cohort of P3 stays nearly complete for
+  about 10 years and is half gone after 20.
 
 
   Look for
 
-  • Stock plot: both stocks start at 1000 Mg and drain toward 0; the released material
-  accumulates in the two sinks (P2, P4).'
+  • Stock plot: both stocks start from 1000 Mg at the end of the year before the start
+  and drain toward 0; the released material accumulates in the two sinks (P2, P4).'
 group: Tutorials
 readonly: true
 model:
@@ -56,13 +60,19 @@ model:
   output_file: ''
   run_dsm_calculation: true
   run_fomp_calculation: false
+  run_lfg_calculation: true
   run_monte_carlo: false
   mc_iterations: 1000
   mc_seed: '42'
+  mc_record_flows: false
   solver_strict: false
   solver_max_iterations: 500
+  solver_rtol: 1.0e-05
+  solver_atol: 1.0e-08
   run_scenario_analysis: false
   selected_scenarios:
+  - ''
+  - ''
   - ''
   - ''
   - ''
@@ -77,6 +87,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 1
   name: Legacy stock — cohort
@@ -99,6 +110,7 @@ processes:
     components: []
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 2
   name: Sink (cohort)
@@ -109,6 +121,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 3
   name: Legacy stock — decay
@@ -131,6 +144,7 @@ processes:
     components: []
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 - id: 4
   name: Sink (decay)
@@ -141,6 +155,7 @@ processes:
   dsm: null
   lfg: null
   flowcap: null
+  input_substitution: null
   expected_inflow_composition: null
 flows:
 - id: F_01_02
@@ -163,6 +178,7 @@ transfer_coefficients:
     DM: 1.0
     TC: 1.0
   time_series: []
+  inflow_id: ''
 - ref: ''
   refs: []
   process_id: 3
@@ -174,6 +190,7 @@ transfer_coefficients:
     DM: 1.0
     TC: 1.0
   time_series: []
+  inflow_id: ''
 element_hierarchy:
 - parent: material
   children:
@@ -202,6 +219,7 @@ initial_stocks:
   cohort_std_age: 5.0
   cohort_max_age: 40
   cohort_decay_constant: null
+  labile_share: 0.0
 - ref: ''
   refs: []
   process_id: 3
@@ -215,5 +233,6 @@ initial_stocks:
   cohort_mean_age: null
   cohort_std_age: null
   cohort_max_age: null
-  cohort_decay_constant: 20.0
+  cohort_decay_constant: null
+  labile_share: 0.0
 references: []

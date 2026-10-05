@@ -7,8 +7,10 @@
 
 <div class="card" style="margin-bottom:1.25rem">
   <p class="muted" style="margin:0">
-    Stock present at <strong>t = 0</strong> for this process
-    (<code>{{ process.stock.value }}</code>). Set the total material quantity and the
+    Stock at the <strong>end of the year before the first simulation year</strong>
+    ({{ cfg.model.start_year - 1 }}) for this process (<code>{{ process.stock.value }}</code>);
+    stocks are measured at year end and flows during the year, as in ODYM. It takes part in the
+    first simulation year. Set the total material quantity and the
     element composition — each level is <strong>% of its parent</strong>, mirroring the
     <a href="/{{ cfg.name }}/elements">element hierarchy</a> (same as
     <a href="/{{ cfg.name }}/compositions">Flow Compositions</a>).
@@ -39,18 +41,20 @@
 
   <div class="card" style="margin-bottom:1.25rem">
     <h2 style="margin-top:0;font-size:1rem">
-      {% if is_cohort %}Cohort age distribution{% else %}Stock decay{% endif %}
+      {% if is_cohort %}Cohort age distribution{% else %}How the initial stock leaves{% endif %}
     </h2>
     {% if is_cohort %}
     <p class="muted" style="margin-top:0;font-size:0.85rem">
-      How the initial stock is distributed across age cohorts at t = 0.
+      How the initial stock is distributed across age cohorts at the start; each cohort then
+      follows the process's DSM lifetime distribution.
     </p>
+    {% set _dist = entry.cohort_age_distribution_type if entry else "Normal" %}
     <div class="form-grid">
       <div class="field">
         <label>Age distribution</label>
-        <select name="is_cohort_age_distribution_type">
-          {% for d in ["Normal", "LogNormal", "Weibull", "Uniform"] %}
-          <option value="{{ d }}" {% if entry and entry.cohort_age_distribution_type == d %}selected{% endif %}>{{ d }}</option>
+        <select name="is_cohort_age_distribution_type" id="is_dist">
+          {% for d in ["Normal", "LogNormal", "Uniform", "Exponential"] %}
+          <option value="{{ d }}" {% if _dist|lower == d|lower %}selected{% endif %}>{{ d }}</option>
           {% endfor %}
         </select>
       </div>
@@ -69,21 +73,67 @@
         <input type="number" name="is_cohort_max_age" step="1" min="0" placeholder="—"
                value="{{ entry.cohort_max_age if entry and entry.cohort_max_age is not none else '' }}">
       </div>
+      <div class="field" id="is_expo_field">
+        <label>Age scale (years, Exponential)</label>
+        <input type="number" name="is_cohort_decay_constant" step="any" min="0" placeholder="max age / 3"
+               value="{{ entry.cohort_decay_constant if entry and entry.cohort_decay_constant is not none else '' }}">
+        <div class="muted" style="font-size:0.8rem">Share of cohorts falls as e<sup>−age/scale</sup>.</div>
+      </div>
     </div>
-    {% else %}
+    <div class="muted" style="font-size:0.8rem">Normal / LogNormal use mean and std dev; Uniform and Exponential use max age.</div>
+    {% elif process.logic.value in ("DSM", "DSM_Component") %}
+    <p class="muted" style="margin:0;font-size:0.85rem">
+      One cohort that leaves along the process's own DSM lifetime distribution (all categories,
+      weighted by their inflow split) — set the lifetimes in the process editor.
+    </p>
+    {% elif process.logic.value == "FOMP" %}
     <p class="muted" style="margin-top:0;font-size:0.85rem">
-      First-order decay of the initial stock from t = 0.
+      Decays in the process's two FOMP pools with their own decay constants. The pools hold dry
+      matter only — keep the WC fraction at 0.
     </p>
     <div class="form-grid">
       <div class="field">
-        <label>Decay constant (yr⁻¹)</label>
-        <input type="number" name="is_cohort_decay_constant" step="any" min="0" placeholder="—"
-               value="{{ entry.cohort_decay_constant if entry and entry.cohort_decay_constant is not none else '' }}">
+        <label>Labile share of the initial stock</label>
+        <input type="number" name="is_labile_share" id="is_labile_share" step="any" min="0" max="1"
+               value="{{ entry.labile_share if entry else 0.0 }}">
+        <div class="muted" style="font-size:0.8rem">0 = all recalcitrant (the usual reading of old soil carbon).</div>
       </div>
     </div>
+    {% if process.fomp %}
+    <details style="margin-top:0.75rem">
+      <summary>Fill from steady state with a constant inflow</summary>
+      <div class="details-body">
+        <p class="muted" style="margin-top:0;font-size:0.85rem">
+          A pool that has received the same inflow for a long time holds
+          S* = I·g(k)/(1−e<sup>−k</sup>) per pool (g = share of a year's inflow left at year end,
+          per the inflow timing). Uses this process's FOMP parameters
+          (f labile {{ process.fomp.f_labile }}, k labile {{ process.fomp.k_labile }},
+          k recalcitrant {{ process.fomp.k_recalcitrant }}, timing {{ process.fomp.inflow_timing }}).
+        </p>
+        <div class="form-grid">
+          <div class="field">
+            <label>Annual DM inflow (Mg DM/yr)</label>
+            <input type="number" id="eq_inflow" step="any" min="0">
+          </div>
+          <div class="field">
+            <label>Carbon content (TC/DM)</label>
+            <input type="number" id="eq_cdm" step="any" min="0" max="1">
+          </div>
+          <div class="field" style="align-self:end">
+            <button type="button" class="btn btn-secondary" onclick="fillEquilibrium()">Fill</button>
+          </div>
+        </div>
+        <div id="eq_result" class="muted" style="font-size:0.85rem"></div>
+      </div>
+    </details>
+    {% endif %}
+    {% else %}
+    <p class="muted" style="margin:0;font-size:0.85rem">
+      {{ process.logic.value }} has no decay of its own: the initial stock stays and only the
+      flows change it.
+    </p>
     {% endif %}
   </div>
-
   <div class="btn-row save-bar">
     <button type="submit" class="btn btn-primary">Save Initial Stock</button>
     <a href="/{{ cfg.name }}/processes" class="btn btn-secondary">Cancel</a>
@@ -254,5 +304,45 @@ document.getElementById('is-form').addEventListener('submit', function () {
 
 document.getElementById('is_matrix').innerHTML = buildMatrix();
 updateGaps();
+
+(function () {
+  const dist = document.getElementById('is_dist');
+  const expo = document.getElementById('is_expo_field');
+  if (!dist || !expo) return;
+  const sync = () => { expo.style.display = dist.value === 'Exponential' ? '' : 'none'; };
+  dist.addEventListener('change', sync); sync();
+})();
+
+const FOMP = {{ (process.fomp.model_dump() if process.fomp else none) | tojson }};
+function setPct(elem, v) {
+  const inp = document.getElementById(`is_ci_${elem}`);
+  if (inp && !inp.readOnly) inp.value = v.toFixed(4);
+}
+function fillEquilibrium() {
+  const I = parseFloat(document.getElementById('eq_inflow').value);
+  const cdm = parseFloat(document.getElementById('eq_cdm').value);
+  const out = document.getElementById('eq_result');
+  if (!FOMP || !(I > 0) || !(cdm >= 0 && cdm <= 1)) { out.textContent = 'Enter an inflow > 0 and TC/DM in 0–1.'; return; }
+  const g = (k) => FOMP.inflow_timing === 'middle' ? Math.exp(-k / 2)
+                 : FOMP.inflow_timing === 'uniform' ? (k === 0 ? 1 : -Math.expm1(-k) / k)
+                 : Math.exp(-k);
+  const pool = (i, k) => k > 0 ? i * g(k) / -Math.expm1(-k) : NaN;
+  const sL = pool(I * FOMP.f_labile, FOMP.k_labile);
+  const sR = pool(I * (1 - FOMP.f_labile), FOMP.k_recalcitrant);
+  if (!isFinite(sL + sR)) { out.textContent = 'Steady state needs both decay constants > 0.'; return; }
+  const total = sL + sR;
+  document.querySelector('input[name="is_material_quantity"]').value = total.toPrecision(10);
+  document.getElementById('is_labile_share').value = (sL / total).toPrecision(6);
+  // Composition: dry matter only, carbon share of DM as given.
+  const carbon = ['TC', 'CC'].find(e => ELEMENTS.includes(e));
+  setPct('WC', 0); setPct('DM', 100);
+  if (carbon) setPct(carbon, cdm * 100);
+  if (ELEMENTS.includes('Ash_content')) setPct('Ash_content', 100 - cdm * 100);
+  if (ELEMENTS.includes('TOC')) setPct('TOC', 100);
+  if (ELEMENTS.includes('TIC')) setPct('TIC', 0);
+  updateGaps();
+  out.textContent = `S* = ${total.toFixed(1)} Mg DM (labile ${sL.toFixed(1)}, recalcitrant ${sR.toFixed(1)}), ` +
+                    `${(total * cdm).toFixed(1)} Mg C. Check the composition matrix, then save.`;
+}
 </script>
 {% endblock %}

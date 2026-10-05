@@ -2,9 +2,17 @@
 """
 Initial Stock Engine Module for the BioDYM Engine.
 
-Handles processes that start with a pre-existing stock at t=0. Only the stock
-composition (element fractions) and t=0 values are written to the MFA system —
-outflow behaviour is delegated to the normal TC-driven solver or DSM Cohort mode.
+Handles processes that start with a pre-existing stock. Only the stock
+composition (element fractions) and the opening values are written to the MFA
+system — how the stock leaves is delegated to the process logic (DSM lifetime or
+age cohorts, FOMP pools; other logics keep it).
+
+Convention (ODYM's, see dynamic_stock_model.compute_stock_driven_model_initialstock):
+stocks are measured at the END of a year, flows occur during the year, and the
+initial stock is the stock at the end of the year BEFORE the first simulation
+year. It therefore takes part in the first year (it can already decay there), and
+the balance  inflow - outflow = S[t] - S[t-1]  holds in every year with
+S[-1] = initial stock.
 
 This is a BioDYM extension to the ODYM framework.
 """
@@ -187,6 +195,14 @@ def load_initial_stock_parameters(excel_data, elements=None):
                     print(
                         f"    WARNING: Process {process_id} has non-numeric max age: {param_value_raw}"
                     )
+            elif param_name == "FOMP_Labile_Share":
+                # Share of a FOMP initial stock sitting in the labile pool.
+                if param_value is not None:
+                    config["labile_share"] = float(param_value)
+                else:
+                    print(
+                        f"    WARNING: Process {process_id} has non-numeric labile share: {param_value_raw}"
+                    )
             elif param_name == "Cohort_Decay_Constant[years]":
                 if param_value is not None:
                     config["cohort_decay_constant"] = float(param_value)
@@ -236,7 +252,18 @@ def _validate_initial_stock_config(config):
 
 
 def apply_initial_stock_values(mfa_system, initial_stock_configs):
-    """Writes t=0 stock values into the MFA system's StockDict.
+    """Registers the opening (initial) stocks on the MFA system.
+
+    The element vector of each initial stock is stored ONCE in
+    ``mfa_system._opening_stocks[pid]``; every engine module and the final
+    balance read it from there. ``StockDict[S_pid].Values[0]`` is pre-filled
+    with the same vector for display only — after a solve it holds the
+    end-of-first-year stock, so reading the initial stock back from it would
+    count the first year's inflow again on every solver iteration.
+
+    Also stores the configs as ``mfa_system._process_initial_stock_configs``
+    (cohort parameters, FOMP labile share). Calling it again — e.g. after a
+    scenario changed an initial stock — replaces both.
 
     Parameters
     ----------
@@ -250,6 +277,8 @@ def apply_initial_stock_values(mfa_system, initial_stock_configs):
     odym.MFAsystem
     """
     print("--> Applying initial stock values...")
+    mfa_system._opening_stocks = {}
+    mfa_system._process_initial_stock_configs = initial_stock_configs
 
     for process_id, config in initial_stock_configs.items():
         stock_s = mfa_system.StockDict.get(f"S_{process_id}")
@@ -264,6 +293,7 @@ def apply_initial_stock_values(mfa_system, initial_stock_configs):
             config["initial_stock_values"], elements
         )
         stock_s.Values[0, :] = initial_values
+        mfa_system._opening_stocks[process_id] = initial_values.copy()
 
         print(
             f"  -> Set initial stock for Process {process_id}: {initial_values[0]:.1f} Mg material"
@@ -271,6 +301,14 @@ def apply_initial_stock_values(mfa_system, initial_stock_configs):
 
     print("--> Initial stock values applied.")
     return mfa_system
+
+
+def opening_stock(mfa_system, process_id):
+    """Opening (initial) stock vector of a process, or zeros if it has none."""
+    vec = getattr(mfa_system, "_opening_stocks", {}).get(process_id)
+    if vec is None:
+        return np.zeros(len(mfa_system.Elements))
+    return np.asarray(vec, dtype=float)
 
 
 def _calculate_initial_stock_values(stock_values, elements):

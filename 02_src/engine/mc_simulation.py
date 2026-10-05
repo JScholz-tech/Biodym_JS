@@ -13,6 +13,7 @@ import warnings
 import zlib
 
 from . import solver
+from .initial_stock_engine import opening_stock as _opening_stock
 import data_loader
 import mc_validation
 from utils import BOUNDARY_PROCESS_LOGICS, sample_parameters
@@ -1346,9 +1347,10 @@ def _run_single_mc_iteration(
         s_stock = mfa_system_run.StockDict.get(f"S_{p.ID}")
         if s_stock is not None:
             S = s_stock.Values  # (num_years, n_elements)
-            # delta_S[t] = S[t] - S[t-1], skipping year 0 (initial stock ambiguity)
-            delta_S_from_S = np.diff(S, axis=0)  # (num_years-1, n_elements)
-            process_error = inflow[1:] - outflow[1:] - delta_S_from_S
+            # delta_S[t] = S[t] - S[t-1] with S[-1] = the initial stock (stock
+            # at the end of the year before the run), so year 0 is checked too.
+            previous = np.vstack([_opening_stock(mfa_system_run, p.ID), S[:-1]])
+            process_error = inflow - outflow - (S - previous)
         else:
             # No stock entry: full check with delta_S = 0
             process_error = inflow - outflow

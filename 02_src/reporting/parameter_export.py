@@ -52,12 +52,6 @@ _FOMP_KEY_MAP = {
         "F_env", "-", "§3.4.5",
         "Flow ID receiving the environmental outflow (optional; merged into "
         "the carbon flow if absent)"),
-    "Initial_stock_DM": (
-        "S^DM(t0)", "Mg", "§3.4", "Pool DM stock before the first year"),
-    "Initial_stock_TC": (
-        "S^TC(t0)", "Mg C", "§3.4", "Pool TC stock before the first year"),
-    "Initial_stock_labile_share": (
-        "S_L/S(t0)", "-", "§3.4", "Share of the initial stock in the labile pool"),
 }
 
 # LFG site-parameter key -> (symbol, unit, ref, description)
@@ -95,6 +89,8 @@ _INITIAL_STOCK_MAP = {
         "A_max", "yr", "§3.3.1", "Maximum age of initial stock items"),
     "Cohort_Decay_Constant[years]": (
         "λ_age", "yr", "§3.3.1", "Exponential age-distribution scale"),
+    "FOMP_Labile_Share": (
+        "S_L/S_0", "-", "§3.4", "Share of a FOMP initial stock in the labile pool"),
 }
 
 # Known configuration attributes -> (symbol, ref, description)

@@ -2456,9 +2456,6 @@ def load_fomp_from_yaml(yaml_path: str) -> dict:
             "outflow_id": str(fomp.get("outflow_id", "")),
             "outflow_id_2": outflow_2,
             "inflow_timing": str(fomp.get("inflow_timing") or "start"),
-            "Initial_stock_DM": float(fomp.get("initial_stock_dm") or 0.0),
-            "Initial_stock_TC": float(fomp.get("initial_stock_tc") or 0.0),
-            "Initial_stock_labile_share": float(fomp.get("initial_labile_share") or 0.0),
         }
     print(f"   ✓ Loaded {len(fomp_params)} FOMP process config(s) from YAML.")
     return fomp_params
@@ -3038,6 +3035,8 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
             _is_row("Cohort_Max_Age[years]", entry["cohort_max_age"])
         if entry.get("cohort_decay_constant") is not None:
             _is_row("Cohort_Decay_Constant[years]", entry["cohort_decay_constant"])
+        if entry.get("labile_share"):
+            _is_row("FOMP_Labile_Share", entry["labile_share"])
     result["2_4_Initial_Stock"] = (
         pd.DataFrame(is_rows)
         if is_rows
@@ -3071,9 +3070,6 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
         _fr("decay_k1 (Labile pool)", fomp.get("k_labile", 1.0))
         _fr("decay_k2 (Recalcitrant pool)", fomp.get("k_recalcitrant", 0.01))
         _fr("inflow_timing", str(fomp.get("inflow_timing") or "start"))
-        _fr("Initial_stock_DM", fomp.get("initial_stock_dm") or 0.0)
-        _fr("Initial_stock_TC", fomp.get("initial_stock_tc") or 0.0)
-        _fr("Initial_stock_labile_share", fomp.get("initial_labile_share") or 0.0)
         if fomp.get("outflow_id"):
             _fr("output_carbon_id", fomp["outflow_id"])
         if fomp.get("outflow_id_2"):

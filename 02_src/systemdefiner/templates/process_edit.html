@@ -76,27 +76,6 @@
         </div>
         <div class="form-grid" style="margin-top:0.75rem">
           <div class="field">
-            <label>Initial stock DM (Mg)</label>
-            <input type="number" name="fomp_initial_stock_dm"
-                   value="{{ process.fomp.initial_stock_dm if process.fomp else 0.0 }}"
-                   step="any" min="0">
-          </div>
-          <div class="field">
-            <label>Initial stock TC (Mg C)</label>
-            <input type="number" name="fomp_initial_stock_tc"
-                   value="{{ process.fomp.initial_stock_tc if process.fomp else 0.0 }}"
-                   step="any" min="0">
-          </div>
-          <div class="field">
-            <label>Initial labile share</label>
-            <input type="number" name="fomp_initial_labile_share"
-                   value="{{ process.fomp.initial_labile_share if process.fomp else 0.0 }}"
-                   step="any" min="0" max="1">
-            <div class="muted" style="font-size:0.8rem">Pool stock before the first year (default: empty pool). The share sets how much of it sits in the labile pool; 0 = all recalcitrant. For a pool in steady state with a constant inflow I: S* = I·e<sup>−k</sup>/(1−e<sup>−k</sup>) per pool (start-of-year timing).</div>
-          </div>
-        </div>
-        <div class="form-grid" style="margin-top:0.75rem">
-          <div class="field">
             <label>Carbon outflow (CO₂ / degraded C)</label>
             <select name="fomp_outflow_id">
               <option value="">— none —</option>
