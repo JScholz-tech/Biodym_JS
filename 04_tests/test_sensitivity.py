@@ -438,7 +438,8 @@ def test_tornado_runs_with_each_method(monkeypatch, method):
     monkeypatch.setattr(plotting.monte_carlo, "display", lambda obj: captured.setdefault("obj", obj))
     plotting.plot_interactive_tornado(_known_structure(100), method=method)
 
-    controls, _message, fig = captured["obj"].children
+    controls, _message, _area = captured["obj"].children
+    fig = captured["obj"].figure
     assert controls.children[1].value == method
     bars = [t for t in fig.data if t.type == "bar"]
     assert len(bars) == 1
@@ -449,16 +450,79 @@ def test_tornado_runs_with_each_method(monkeypatch, method):
         "spearman": "Spearman", "pearson": "Pearson"}[method] in fig.layout.xaxis.title.text
 
 
-def test_tornado_switches_method_in_place(monkeypatch):
+def test_tornado_redraws_on_every_selection(monkeypatch):
+    """Each selection draws a new figure into the plot area (an in-place
+    FigureWidget update did not reach the page under Voila)."""
     import plotting
 
     captured = {}
     monkeypatch.setattr(plotting.monte_carlo, "display", lambda obj: captured.setdefault("obj", obj))
     plotting.plot_interactive_tornado(_known_structure(100))
-    controls, _message, fig = captured["obj"].children
-    assert "PRCC" in fig.layout.xaxis.title.text
+    box = captured["obj"]
+    controls, _message, area = box.children
+    first = box.figure
+    assert "PRCC" in first.layout.xaxis.title.text
+    assert len(area.outputs) == 1
     controls.children[1].value = "pearson"
-    assert "Pearson" in fig.layout.xaxis.title.text
+    assert box.figure is not first
+    assert "Pearson" in box.figure.layout.xaxis.title.text
+    controls.children[0].value = "S_2_material"
+    assert "S_2_material" in box.figure.layout.title.text
+    assert len(area.outputs) == 1  # replaced, not appended
+
+
+def test_tornado_uses_the_study_reference_members(monkeypatch):
+    import plotting
+
+    captured = {}
+    monkeypatch.setattr(plotting.monte_carlo, "display", lambda obj: captured.setdefault("obj", obj))
+    df = _straw_group(300)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # resolved group: no warning
+        plotting.plot_interactive_tornado(
+            df, outputs=["S_soil", "S_co2"],
+            sensitivity_options={"reference_members": ["TC_burn"]},
+        )
+    labels = list(captured["obj"].figure.data[0].y)
+    assert "TC_inc" in labels and not any("TC_burn" in y for y in labels)
+    assert not any("⚠" in y for y in labels)
+
+
+def test_heatmap_marks_aliases_and_unresolved_groups():
+    import plotting
+
+    rng = np.random.default_rng(2)
+    n = 300
+    a, c = rng.uniform(0, 1, (2, n))
+    df = _straw_group(n)
+    df["F_a_sample"], df["F_b_sample"] = a, a   # one flow-group draw
+    df["S_soil"] = df["S_soil"] + 20 * a
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fig = plotting.plot_sensitivity_heatmap(df, outputs=["S_soil"])
+    rows = list(fig.data[0].y)
+    assert "F_a (+1)" in rows
+    assert "TC_inc ⚠" in rows
+
+
+def test_sensitivity_options_from_config_and_override():
+    from analysis.sensitivity import sensitivity_options
+
+    class Cfg:
+        Sensitivity_Reference_Members = ["TC_burn", "not_sampled"]
+        Sensitivity_Min_Abs = 0.3
+        Sensitivity_Alpha = 0.01
+        Sensitivity_R2_Threshold = 0.5
+
+    df = _straw_group(50)
+    opts = sensitivity_options(Cfg(), df)
+    assert opts == {"reference_members": ["TC_burn"], "min_abs": 0.3,
+                    "alpha": 0.01, "r2_threshold": 0.5}
+    # No config (Excel study, older YAML): the defaults, no references.
+    assert sensitivity_options() == {"reference_members": [], "min_abs": 0.2,
+                                     "alpha": 0.05, "r2_threshold": 0.7}
+    # The workflow override wins.
+    assert sensitivity_options(Cfg(), df, reference_members=["TC_rem"])["reference_members"] == ["TC_rem"]
 
 
 def test_tornado_rejects_unknown_method():

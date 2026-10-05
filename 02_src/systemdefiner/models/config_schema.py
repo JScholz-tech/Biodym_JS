@@ -464,6 +464,23 @@ class McParameter(_Referenced):
     start_year: Optional[int] = None
     end_year: Optional[int] = None
     flow_group: Optional[str] = None  # MC_Flow_Group (optional)
+    # Reference member of a normalized group for the sensitivity analysis: this
+    # row is left out of the PRCC, and the other members of its group read as a
+    # shift of mass from it. Lives on the row (not as an ID list elsewhere) so a
+    # process renumbering that renames parameter_id carries it along. Edited on
+    # the Sensitivity page; the MC page preserves it on save.
+    sensitivity_reference: bool = False
+
+
+class SensitivitySettings(BaseModel):
+    """Relevance rule and fit warning of the PRCC sensitivity analysis.
+
+    Read by ``analysis.sensitivity.sensitivity_options`` (workflow, dashboard).
+    """
+
+    min_abs: float = 0.2  # |PRCC| needed to count as relevant
+    alpha: float = 0.05  # Bonferroni-corrected p-value threshold
+    r2_threshold: float = 0.7  # warn when R² of the rank regression is lower
 
 
 class ReferenceEntry(BaseModel):
@@ -494,5 +511,6 @@ class CaseStudyConfig(BaseModel):
     bom_assembly: list[BomAssemblyEntry] = []
     scenarios: list[ScenarioDefinition] = []
     mc_parameters: list[McParameter] = []
+    sensitivity: SensitivitySettings = SensitivitySettings()
     initial_stocks: list[InitialStockEntry] = []
     references: list[ReferenceEntry] = []

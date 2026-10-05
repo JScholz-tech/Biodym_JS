@@ -492,6 +492,46 @@ def compute_sensitivity(
     return table
 
 
+def sensitivity_options(config=None, mc_results_df=None, reference_members=None):
+    """Keyword arguments for :func:`compute_sensitivity` from a study config.
+
+    The study stores the choice (SystemDefiner, 5 · Sensitivity): a
+    ``sensitivity_reference`` flag on the reference member's MC row, and the
+    relevance rule in a ``sensitivity`` block; ``config.load_config_from_yaml``
+    exposes them as ``Sensitivity_*`` attributes. A config without them (Excel
+    studies, older YAML) gives the defaults.
+
+    Parameters
+    ----------
+    config : Config, optional
+        The loaded study configuration.
+    mc_results_df : pd.DataFrame, optional
+        When given, reference members that are not sampled in it (disabled,
+        scenario-only) are dropped instead of raising in ``compute_sensitivity``.
+    reference_members : list of str, optional
+        Overrides the study's reference members (the workflow's
+        ``SENS_REFERENCE_MEMBERS``).
+
+    Returns
+    -------
+    dict
+        ``reference_members``, ``min_abs``, ``alpha``, ``r2_threshold``.
+    """
+    refs = (
+        list(reference_members) if reference_members is not None
+        else list(getattr(config, "Sensitivity_Reference_Members", None) or [])
+    )
+    if mc_results_df is not None:
+        cols = set(sample_columns(mc_results_df))
+        refs = [r for r in refs if r in cols or f"{r}{SAMPLE_SUFFIX}" in cols]
+    return {
+        "reference_members": refs,
+        "min_abs": float(getattr(config, "Sensitivity_Min_Abs", 0.2)),
+        "alpha": float(getattr(config, "Sensitivity_Alpha", 0.05)),
+        "r2_threshold": float(getattr(config, "Sensitivity_R2_Threshold", 0.7)),
+    }
+
+
 def sensitivity_matrix(result_df, method="prcc"):
     """Pivot a :func:`compute_sensitivity` table to parameters × outputs."""
     return result_df.pivot_table(
