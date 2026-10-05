@@ -183,7 +183,7 @@ def test_tornado_can_hide_pearson_and_label_inputs(quiet_display):
     box = quiet_display[-1]
     method_dd = box.children[0].children[1]
     assert [v for _, v in method_dd.options] == ["prcc", "spearman"]
-    bars = box.children[2].data[0]
+    bars = box.figure.data[0]
     assert any("Sorting → In-use stock" in y for y in bars.y)
 
 

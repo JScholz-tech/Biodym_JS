@@ -888,9 +888,11 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 # A normalized TC group (or DSM split set) with **three or more** members is not
 # caught by that: each member is nearly fixed by the others, so its PRCC is biased
 # towards zero. Such groups are detected and marked in the `group` column with a
-# warning. Name one member per group in `SENS_REFERENCE_MEMBERS` to leave it out —
-# the others then read as a *shift of mass from that reference* (the reference
-# changes the meaning, and for some outputs the sign: state it in any report).
+# warning. Choose one reference member per group in the SystemDefiner
+# (5 · Scenarios & Uncertainty → Sensitivity): it is left out, and the others then
+# read as a *shift of mass from that reference* (the reference changes the
+# meaning, and for some outputs the sign: state it in any report). The study's
+# relevance rule is set on the same page.
 #
 # `relevant` = |PRCC| ≥ 0.2 **and** p < 0.05 after Bonferroni correction over all
 # tests in the table (with many runs, negligible effects become significant).
@@ -906,7 +908,8 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 SENS_OUTPUTS = None
 SENS_INCLUDE_FLOWS = True
 SENS_P_THRESHOLD = 0.05
-# One member per normalized group of 3+ to leave out, e.g. ["TC_05_07"]. None = none.
+# Override the study's reference members, e.g. ["TC_E3_09_00"].
+# None = use the ones chosen in the SystemDefiner (Sensitivity page).
 SENS_REFERENCE_MEMBERS = None
 
 # Pathway comparison: two or more outputs of the SAME run, e.g.
@@ -921,6 +924,7 @@ if mc_results is not None and not mc_results.empty:
         compute_sensitivity,
         default_output_columns,
         export_sensitivity_excel,
+        sensitivity_options,
         pairwise_differences,
         ranking_probability,
     )
@@ -936,15 +940,22 @@ if mc_results is not None and not mc_results.empty:
                 if str(c).startswith("Q_") and not str(c).endswith("_timeseries")
                 and pd.api.types.is_numeric_dtype(mc_results[c])
             ]
+    _sens_opts = sensitivity_options(
+        config_obj, mc_results, reference_members=SENS_REFERENCE_MEMBERS
+    )
+    if _sens_opts["reference_members"]:
+        print(f"Reference members: {', '.join(_sens_opts['reference_members'])}")
     try:
         sensitivity_table = compute_sensitivity(
-            mc_results, outputs=_sens_outputs, reference_members=SENS_REFERENCE_MEMBERS
+            mc_results, outputs=_sens_outputs, **_sens_opts
         )
         display(mc_dashboard.style_sensitivity_table(sensitivity_table, SENS_P_THRESHOLD))
         _heatmap = plot_sensitivity_heatmap(sensitivity_table, method="prcc")
         if _heatmap is not None:
             _heatmap.show()
-        plot_interactive_tornado(mc_results, method="prcc")
+        plot_interactive_tornado(
+            mc_results, method="prcc", outputs=_sens_outputs, sensitivity_options=_sens_opts
+        )
     except ValueError as e:
         # e.g. fewer runs than inputs + 2 — PRCC is undefined, not an error
         print(f"{Icons.WARNING} Sensitivity not computed: {e}")

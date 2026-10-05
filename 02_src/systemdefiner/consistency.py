@@ -1282,4 +1282,6 @@ def mc_parameter_issues(cfg) -> list[dict]:
         },
         process_names={p.id: p.name for p in cfg.processes},
     ))
-    return [{"level": i.level, "message": i.message} for i in found]
+    from systemdefiner.sensitivity_groups import sensitivity_issues
+
+    return [{"level": i.level, "message": i.message} for i in found] + sensitivity_issues(cfg)

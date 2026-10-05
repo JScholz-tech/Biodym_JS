@@ -309,18 +309,21 @@ def _check_sensitivity_method(method):
     return method
 
 
-def _sensitivity_table(mc_results_df, output_vars, method):
+def _sensitivity_table(mc_results_df, output_vars, method, options=None):
     """Coefficients for all offered outputs from analysis.sensitivity (quiet).
 
     Computed over every output at once so that the Bonferroni correction
     behind ``relevant`` counts the same tests as the sensitivity table.
+    ``options`` are further ``compute_sensitivity`` keywords (reference
+    members, relevance rule — see ``analysis.sensitivity.sensitivity_options``).
     """
     from analysis.sensitivity import compute_sensitivity
 
     if isinstance(output_vars, str):
         output_vars = [output_vars]
     return compute_sensitivity(
-        mc_results_df, outputs=list(output_vars), method=(method,), verbose=False
+        mc_results_df, outputs=list(output_vars), method=(method,), verbose=False,
+        **(options or {}),
     )
 
 
@@ -402,7 +405,8 @@ def _is_finite(value):
 
 
 def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods=None,
-                             top_n=None, p_threshold=None, input_label=None):
+                             top_n=None, p_threshold=None, input_label=None,
+                             sensitivity_options=None):
     """Creates an interactive tornado plot for global sensitivity analysis.
 
     Ranks the sampled inputs (``*_sample`` columns) by their influence on the
@@ -429,13 +433,23 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
         Methods offered in the widget (default all three). The dashboard
         offers PRCC and Spearman only.
     top_n, p_threshold, input_label : optional
-        Strongest inputs to show, the p-value above which bars are faded, and
-        a function turning a parameter ID into a readable name.
+        Strongest inputs to show, the p-value above which bars are faded
+        (default: fade bars that are not ``relevant``), and a function turning
+        a parameter ID into a readable name.
+    sensitivity_options : dict, optional
+        Further ``compute_sensitivity`` keywords — the study's reference
+        members and relevance rule, from
+        :func:`analysis.sensitivity.sensitivity_options`.
 
     Notes
     -----
     PRCC ranks monotonic influence; it does not apportion variance or capture
     interactions. See :mod:`analysis.sensitivity` for the full limitations.
+
+    Each selection draws a new figure into an ``Output`` area rather than
+    updating a ``FigureWidget`` in place: under Voilà the in-place update did
+    not reach the page, so the dropdowns appeared dead. The current figure is
+    kept as ``.figure`` on the displayed box.
     """
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
@@ -476,41 +490,55 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
         description="Method:",
         layout=Layout(width="220px"),
     )
-    fig_widget = go.FigureWidget()
     message = Output()
+    plot_area = Output()
     output_cols = [c[1] if isinstance(c, tuple) else c for c in output_vars]
     tables = {}  # method -> full table, computed once
-    container = VBox()  # (controls, message, figure); the figure leaves it while empty
+    container = VBox()  # (controls, message, plot area)
+    container.figure = None
+
+    def _draw(fig):
+        # Replace the Output's state outright: clear_output() only messages the
+        # front end, so appended entries would pile up in the synced state and
+        # every redraw would re-render all earlier figures. The bundle comes
+        # from the active plotly renderers, as for fig.show().
+        container.figure = fig
+        if fig is None:
+            plot_area.outputs = ()
+            return
+        bundle = fig._repr_mimebundle_(include=None, exclude=None) or {}
+        bundle.setdefault("text/plain", "<plotly figure>")
+        plot_area.outputs = (
+            {"output_type": "display_data", "data": bundle, "metadata": {}},
+        )
 
     def update_plot(change):
-        """Callback to update the plot when a dropdown value changes."""
+        """Callback to draw the plot for the selected output and method."""
         output_var = output_dropdown.value
         m = method_dropdown.value
         message.clear_output()
         try:
             if m not in tables:
-                tables[m] = _sensitivity_table(mc_results_df, output_cols, m)
+                tables[m] = _sensitivity_table(
+                    mc_results_df, output_cols, m, sensitivity_options
+                )
             table = tables[m]
             table = table[table["output"] == output_var]
         except ValueError as e:
-            fig_widget.data = []
+            _draw(None)
             with message:
                 print(f"Sensitivity not available: {e}")
             return
         if table.empty:
-            fig_widget.data = []
-            container.children = tuple(c for c in container.children if c is not fig_widget)
+            _draw(None)
             with message:
                 names = {c: lbl for lbl, c in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
                 print(f"{names.get(output_var, output_var)} does not vary across the runs — nothing to rank.")
             return
-        if container.children and fig_widget not in container.children:
-            container.children = tuple(container.children) + (fig_widget,)
         labels_by_col = {v: k for k, v in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
-        with fig_widget.batch_update():
-            _tornado_figure(table, output_var, m, fig=fig_widget, top_n=top_n,
-                            p_threshold=p_threshold, input_label=input_label,
-                            output_label=lambda c: labels_by_col.get(c, c))
+        _draw(_tornado_figure(table, output_var, m, top_n=top_n,
+                              p_threshold=p_threshold, input_label=input_label,
+                              output_label=lambda c: labels_by_col.get(c, c)))
 
     # --- Link Widgets and Display ---
     output_dropdown.observe(update_plot, names="value")
@@ -528,8 +556,11 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
             name = (
                 f"mc_tornado_{method_dropdown.value}_{output_dropdown.value}"
             ).replace(" ", "_")
+            if container.figure is None:
+                print("Nothing to export.")
+                return
             paths = export_figure(
-                fig_widget,
+                container.figure,
                 name,
                 formats=["png", "svg"],
                 quality="publication",
@@ -543,7 +574,7 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
 
 
     controls = HBox([output_dropdown, method_dropdown, export_btn], layout=Layout(flex_flow="row wrap"))
-    container.children = (controls, message, fig_widget)
+    container.children = (controls, message, plot_area)
     update_plot(None)
     display(container)
 
@@ -598,6 +629,19 @@ def plot_sensitivity_heatmap(
     matrix = sensitivity_matrix(table, method)
     # Most influential parameter (max |coefficient| over outputs) on top.
     matrix = matrix.loc[matrix.abs().max(axis=1).sort_values(ascending=True).index]
+    # Same row labels as the tornado: a flow group or two-member TC group shows
+    # how many inputs it stands for, an unresolved normalized group a ⚠.
+    per_param = table.drop_duplicates("parameter").set_index("parameter")
+    aliases = per_param["aliases"].fillna("") if "aliases" in per_param else {}
+    groups = per_param["group"].fillna("") if "group" in per_param else {}
+
+    def _row_label(p):
+        a = aliases.get(p, "") if len(aliases) else ""
+        g = groups.get(p, "") if len(groups) else ""
+        return (
+            str(p) + (f" (+{len(a.split(', '))})" if a else "")
+            + (" ⚠" if "no reference" in g else "")
+        )
     z = matrix.to_numpy(dtype=float)
     text = [[f"{v:.2f}" if np.isfinite(v) else "" for v in row] for row in z]
 
@@ -605,7 +649,7 @@ def plot_sensitivity_heatmap(
         go.Heatmap(
             z=z,
             x=[str(c) for c in matrix.columns],
-            y=[str(i) for i in matrix.index],
+            y=[_row_label(i) for i in matrix.index],
             zmin=-1,
             zmax=1,
             colorscale="RdBu",

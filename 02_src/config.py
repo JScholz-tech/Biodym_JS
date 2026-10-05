@@ -573,6 +573,16 @@ def load_config_from_yaml(yaml_path: str):
     # Sankey title: explicit sankey_title, else the study name.
     sankey_title = (model.get("sankey_title") or raw.get("name") or "").strip()
 
+    # Sensitivity analysis (SystemDefiner page 5 · Sensitivity): the reference
+    # member of each normalized group is a flag on its MC row; the relevance
+    # rule is its own block. Read by analysis.sensitivity.sensitivity_options.
+    sens = raw.get("sensitivity") or {}
+    sens_refs = [
+        str(p.get("parameter_id", "")).strip()
+        for p in raw.get("mc_parameters") or []
+        if p.get("sensitivity_reference") and p.get("enabled", True)
+    ]
+
     config_dict = {
         # Time range
         "Start_Year": int(model.get("start_year", 2025)),
@@ -615,6 +625,11 @@ def load_config_from_yaml(yaml_path: str):
         },
         # Sankey diagram title (blank falls back to the study name)
         "Sankey_Title": sankey_title,
+        # Sensitivity analysis
+        "Sensitivity_Reference_Members": [r for r in sens_refs if r],
+        "Sensitivity_Min_Abs": float(sens.get("min_abs", 0.2)),
+        "Sensitivity_Alpha": float(sens.get("alpha", 0.05)),
+        "Sensitivity_R2_Threshold": float(sens.get("r2_threshold", 0.7)),
         # Defaults
         "Min_Flow_Threshold": 0.0,
         "Show_Zero_Flows": False,

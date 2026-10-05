@@ -9,6 +9,7 @@ from .cuf import (
 from .sensitivity import (
     compute_sensitivity,
     sensitivity_matrix,
+    sensitivity_options,
     pairwise_differences,
     ranking_probability,
     export_sensitivity_excel,
@@ -17,6 +18,7 @@ from .sensitivity import (
 __all__ = [
     "compute_sensitivity",
     "sensitivity_matrix",
+    "sensitivity_options",
     "pairwise_differences",
     "ranking_probability",
     "export_sensitivity_excel",

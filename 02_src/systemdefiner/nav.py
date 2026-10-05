@@ -57,6 +57,7 @@ SECTIONS: list[Section] = [
     Section(5, "scenarios", "Scenario & Uncertainty Management", "Scenarios & Uncertainty", [
         Page("scenarios", "Scenarios", "/scenarios"),
         Page("mc", "MC Parameters", "/mc_parameters"),
+        Page("sensitivity", "Sensitivity", "/sensitivity"),
     ]),
     Section(6, "indicators", "Indicator Frameworks", "Indicators", [
         Page("indicators", "Indicator Frameworks", "/indicators"),

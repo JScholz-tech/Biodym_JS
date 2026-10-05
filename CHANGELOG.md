@@ -43,6 +43,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     marks unresolved group members with ⚠; the Excel export gains a
     `1b_Rank_R2` sheet and the rules in its notes; the dashboard shows badges
     for unresolved groups and poor fits.
+- SystemDefiner page **5 · Sensitivity**: lists the normalized groups found in
+  the config (TCs that cover every outflow of a process, DSM inflow splits with
+  every category sampled; zero-width members do not count) and lets you choose
+  one reference member per group, plus the relevance rule (|PRCC|, α, R²_rank
+  threshold). The sampled inputs are shown read-only. The choice is stored with
+  the study (`sensitivity_reference` on the MC row, a `sensitivity` block) and
+  used by the workflow, the dashboard, the tornado and the Excel export
+  (`analysis.sensitivity.sensitivity_options`); the workflow's
+  `SENS_REFERENCE_MEMBERS` now only overrides it. The health report warns about
+  groups of three or more without a reference and errors on two references in
+  one group.
+
+### Fixed
+- The sensitivity tornado did not react to its dropdowns under Voilà: it now
+  draws a new figure per selection instead of updating a `FigureWidget` in
+  place. The heatmap labels flow-group and two-member aliases (`(+1)`) and
+  unresolved group members (`⚠`) like the tornado.
 
 ### Changed
 - **Solver: default cap 500 passes instead of 30.** Strong recycling loops

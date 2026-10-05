@@ -64,6 +64,8 @@ EXPECTED_ROUTES = [
     ("GET", "/{name}/hierarchy"),
     ("GET", "/{name}/mc_parameters"),
     ("POST", "/{name}/mc_parameters"),
+    ("GET", "/{name}/sensitivity"),
+    ("POST", "/{name}/sensitivity"),
     ("GET", "/{name}/compositions"),
     ("POST", "/{name}/compositions"),
     ("GET", "/{name}/bom/{pid}"),

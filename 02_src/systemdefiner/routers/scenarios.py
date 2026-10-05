@@ -314,6 +314,14 @@ async def mc_params_save(request: Request, name: str):
         except (ValueError, TypeError):
             return None
 
+    # The reference mark for the sensitivity analysis is edited on its own page
+    # and is not part of this form; carry it over from the stored rows, matched
+    # by parameter and year window (the identity of a row on this page).
+    _ref_marked = {
+        (mp.parameter_id, mp.start_year, mp.end_year)
+        for mp in cfg.mc_parameters if mp.sensitivity_reference
+    }
+
     mc_params: list[McParameter] = []
     for i in sorted(indices):
         pid = (form.get(f"mc_{i}_parameter_id") or "").strip()
@@ -336,9 +344,75 @@ async def mc_params_save(request: Request, name: str):
                 end_year=_iv(i, "end_year"),
                 flow_group=(form.get(f"mc_{i}_flow_group") or None) or None,
                 refs=[c.strip() for c in form.getlist(f"mc_{i}_refs") if c.strip()],
+                sensitivity_reference=(
+                    pid, _iv(i, "start_year"), _iv(i, "end_year")
+                ) in _ref_marked,
             )
         )
 
     cfg.mc_parameters = mc_params
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/mc_parameters?saved=1", status_code=303)
+
+
+# ── Sensitivity ──────────────────────────────────────────────────────────────
+
+
+@mc_router.get("/{name}/sensitivity")
+async def sensitivity_form(request: Request, name: str):
+    from systemdefiner.sensitivity_groups import normalized_groups, sensitivity_issues
+
+    if not storage.case_study_exists(name):
+        raise HTTPException(404)
+    cfg = storage.load_case_study(name)
+    groups = normalized_groups(cfg)
+    group_of = {pid: g for g in groups for pid in g.members}
+    labels = {p["name"]: p["label"] for p in _build_scenario_params(cfg)}
+    return templates.TemplateResponse(
+        request,
+        "sensitivity.html",
+        _ctx(
+            cfg=cfg,
+            groups=groups,
+            group_of=group_of,
+            labels=labels,
+            issues=sensitivity_issues(cfg),
+        ),
+    )
+
+
+@mc_router.post("/{name}/sensitivity")
+async def sensitivity_save(request: Request, name: str):
+    """Store one reference member per group and the relevance rule.
+
+    Each group posts ``ref__<group key>`` = the chosen parameter ID, or empty
+    for none. Marks outside the groups shown are cleared: the page is the only
+    editor of the mark, and a stale one would leave a member out unseen.
+    """
+    from systemdefiner.sensitivity_groups import normalized_groups
+
+    if not storage.case_study_exists(name):
+        raise HTTPException(404)
+    form = await request.form()
+    cfg = storage.load_case_study(name)
+
+    chosen: set[str] = set()
+    for g in normalized_groups(cfg):
+        ref = (form.get(f"ref__{g.key}") or "").strip()
+        if ref in g.members:
+            chosen.add(ref)
+    for mp in cfg.mc_parameters:
+        mp.sensitivity_reference = (mp.parameter_id or "").strip() in chosen
+
+    def _num(key, default, lo, hi):
+        try:
+            v = float((form.get(key) or "").strip())
+        except ValueError:
+            return default
+        return v if lo <= v <= hi else default
+
+    cfg.sensitivity.min_abs = _num("min_abs", cfg.sensitivity.min_abs, 0.0, 1.0)
+    cfg.sensitivity.alpha = _num("alpha", cfg.sensitivity.alpha, 1e-12, 1.0)
+    cfg.sensitivity.r2_threshold = _num("r2_threshold", cfg.sensitivity.r2_threshold, 0.0, 1.0)
+    storage.save_case_study(cfg)
+    return RedirectResponse(f"/{name}/sensitivity?saved=1", status_code=303)
