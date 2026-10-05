@@ -12,6 +12,8 @@ Mathematical notation (see bioDYM_mathematical_formulas.md §3.4):
     k_R           ←→  k_recalcitrant  (recalcitrant decay constant)
     r_TC(t)       ←→  cc_dm_series    (time-series carbon-to-DM ratio)
     D_L^e(t)      ←→  decay_labile / tc_decay_labile
+    S_L^e(t0)     ←→  initial_stock_labile / initial_tc_labile
+    S_R^e(t0)     ←→  initial_stock_recalcitrant / initial_tc_recalcitrant
 """
 
 import numpy as np
@@ -61,8 +63,40 @@ def _pool_step(stock, inflow, k, timing):
     return end, stock + inflow - end
 
 
+def equilibrium_stock(inflow, f_labile, k_labile, k_recalcitrant, timing="start"):
+    """Steady-state end-of-year pool stocks for a constant annual inflow.
+
+    Solves S = S·e^-k + I·g(k) per pool, i.e. S* = I·g(k) / (1 - e^-k), with
+    g the inflow retention of ``timing`` (see ``_inflow_retention``). A pool
+    that starts at S* stays there as long as the inflow stays at ``inflow``,
+    which is what "pre-existing stock in equilibrium with current practice"
+    means for a FOMP initial stock.
+
+    Works for any mass basis (DM or TC): pass the inflow in that basis.
+
+    Returns
+    -------
+    tuple (float, float)
+        ``(labile, recalcitrant)`` equilibrium stocks.
+    """
+    def _pool(i, k):
+        if k <= 0:
+            raise ValueError("equilibrium_stock needs k > 0 (no steady state otherwise)")
+        return i * _inflow_retention(k, timing) / -np.expm1(-k)
+
+    return (
+        _pool(inflow * f_labile, k_labile),
+        _pool(inflow * (1.0 - f_labile), k_recalcitrant),
+    )
+
+
 def _calculate_fomp_series(
-    dm_inflow_series, params, initial_stock_labile, initial_stock_recalcitrant
+    dm_inflow_series,
+    params,
+    initial_stock_labile,
+    initial_stock_recalcitrant,
+    initial_tc_labile=0.0,
+    initial_tc_recalcitrant=0.0,
 ):
     """Implements the core two-pool, first-order decay model calculation.
 
@@ -97,6 +131,10 @@ def _calculate_fomp_series(
         The initial stock of the labile DM pool at the beginning of the simulation.
     initial_stock_recalcitrant : float
         The initial stock of the recalcitrant DM pool.
+    initial_tc_labile, initial_tc_recalcitrant : float, optional
+        The initial carbon (TC) content of the two pools. Default 0. The TC
+        pools are tracked separately from the DM pools, so a DM initial stock
+        without a matching TC initial stock is carbon-free.
 
     Returns
     -------
@@ -128,8 +166,8 @@ def _calculate_fomp_series(
     # Initialize stocks for the loop
     current_stock_labile = initial_stock_labile
     current_stock_recalcitrant = initial_stock_recalcitrant
-    current_tc_labile = 0.0
-    current_tc_recalcitrant = 0.0
+    current_tc_labile = initial_tc_labile
+    current_tc_recalcitrant = initial_tc_recalcitrant
 
     for t in range(num_years):
         # Extract year-specific cc_dm (handles both scalar and time-series)
@@ -197,6 +235,54 @@ def _calculate_fomp_series(
     return results
 
 
+#: FOMP parameter keys of the initial pool stock (YAML: initial_stock_dm,
+#: initial_stock_tc, initial_labile_share).
+INITIAL_STOCK_KEYS = (
+    "Initial_stock_DM",
+    "Initial_stock_TC",
+    "Initial_stock_labile_share",
+)
+
+
+def _initial_stock_params(fomp_excel_params, process_id):
+    """``(dm, tc, labile_share)`` of the initial pool stock, validated.
+
+    Absent / blank / NaN values mean "no initial stock" (0, 0) and a fully
+    recalcitrant split (share 0) — old soil carbon is the slow pool.
+    """
+    def _num(key, default):
+        raw = fomp_excel_params.get(key)
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            return default
+        try:
+            val = float(raw)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"FOMP Error (process {process_id}): '{key}' must be a number, got {raw!r}"
+            )
+        return default if np.isnan(val) else val
+
+    dm = _num(INITIAL_STOCK_KEYS[0], 0.0)
+    tc = _num(INITIAL_STOCK_KEYS[1], 0.0)
+    share = _num(INITIAL_STOCK_KEYS[2], 0.0)
+    if dm < 0 or tc < 0:
+        raise ValueError(
+            f"FOMP Error (process {process_id}): initial stock must be >= 0 "
+            f"(DM={dm}, TC={tc})."
+        )
+    if tc > dm:
+        raise ValueError(
+            f"FOMP Error (process {process_id}): initial TC stock ({tc}) exceeds the "
+            f"initial DM stock ({dm}) — carbon is part of dry matter."
+        )
+    if not 0.0 <= share <= 1.0:
+        raise ValueError(
+            f"FOMP Error (process {process_id}): Initial_stock_labile_share must lie "
+            f"in [0, 1], got {share}."
+        )
+    return dm, tc, share
+
+
 def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     """Integrates the pure FOMP calculation with the ODYM MFA system.
 
@@ -230,9 +316,10 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     process_id = list(fomp_params_config.keys())[0]
     fomp_excel_params = fomp_params_config[process_id]
 
-    # FOMP always starts from a zero pool (documented limitation). If the user
-    # defined an initial stock for this process in 2_4_Initial_Stock, it will be
-    # silently ignored — warn so the mismatch is visible.
+    # A FOMP initial stock is set on the FOMP parameters themselves
+    # (Initial_stock_DM / Initial_stock_TC / Initial_stock_labile_share), not in
+    # 2_4_Initial_Stock: that sheet has no labile/recalcitrant split. An entry
+    # there is still ignored — warn so the mismatch is visible.
     _is_configs = getattr(mfa_system, "_process_initial_stock_configs", {}) or {}
     _is_cfg = _is_configs.get(process_id)
     if _is_cfg:
@@ -243,7 +330,8 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
             print(
                 f"⚠️  FOMP (process {process_id}): an initial stock of "
                 f"{_material_qty:.1f} Mg is defined in 2_4_Initial_Stock but FOMP "
-                f"always starts from a zero pool — the initial stock is IGNORED."
+                f"ignores that sheet — set the FOMP initial stock parameters "
+                f"instead. The 2_4_Initial_Stock entry is IGNORED."
             )
 
     try:
@@ -317,19 +405,13 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
         except (TypeError, ValueError):
             pass
 
-    # LIMITATION: Initial stocks for FOMP are currently set to zero
-    # This is appropriate for systems where carbon sequestration starts from time zero
-    # (e.g., new agricultural land, fresh compost systems).
-    #
-    # For systems with existing soil organic carbon or legacy landfills, initial stocks
-    # would need to be specified. Future versions could support this via the
-    # 2_4_Initial_Stock sheet, similar to DSM processes.
-    #
-    # Scientific justification: For the case studies in the accompanying paper
-    # (wheat straw, wood products), the FOMP models carbon sequestration in fresh
-    # applications where initial carbon stocks are negligible or part of the baseline.
-    initial_stock_labile = 0.0
-    initial_stock_recalcitrant = 0.0
+    # Pre-existing pool stock at the start of the first year (default: empty
+    # pool). The DM and TC totals are split over the two pools by one share, so
+    # the initial stock has a single C/DM ratio. equilibrium_stock() gives the
+    # values for a pool in steady state with a known inflow.
+    init_dm, init_tc, init_share = _initial_stock_params(fomp_excel_params, process_id)
+    initial_stock_labile = init_dm * init_share
+    initial_stock_recalcitrant = init_dm * (1.0 - init_share)
 
     # --- 2. Call the pure calculation function ---
     fomp_results = _calculate_fomp_series(
@@ -337,7 +419,20 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
         params_for_calc,
         initial_stock_labile,
         initial_stock_recalcitrant,
+        initial_tc_labile=init_tc * init_share,
+        initial_tc_recalcitrant=init_tc * (1.0 - init_share),
     )
+    # The solver's final balance needs S(t0) to keep dS[0] = S[0] - S(t0);
+    # without it the initial stock would read as first-year accumulation.
+    init_vector = np.zeros(num_elements)
+    init_vector[material_idx] = init_dm
+    init_vector[dm_idx] = init_dm
+    init_vector[cc_idx] = init_tc
+    if "TOC" in mfa_system.Elements:
+        init_vector[mfa_system.Elements.index("TOC")] = init_tc
+    if not hasattr(mfa_system, "_fomp_initial_stocks"):
+        mfa_system._fomp_initial_stocks = {}
+    mfa_system._fomp_initial_stocks[process_id] = init_vector
 
     # --- 3. Assign results back to the MFA System in a physically consistent way ---
 

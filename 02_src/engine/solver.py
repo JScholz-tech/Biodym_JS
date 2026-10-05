@@ -158,10 +158,15 @@ def calculate_final_balances(mfa_system, dsm_processes=None, fomp_processes=None
             # DSM/FOMP processes write their own correct absolute stock values.
             # Derive dS from the stock derivative so that an initial stock at t=0
             # is reflected as a positive dS[0] rather than a large phantom outflow.
+            # A FOMP initial stock is the pool before the first year, so dS[0]
+            # is measured against it (balance: inflow - outflow = dS every year).
             if pid in special_processes:
                 dS_values = np.zeros_like(stock_s.Values)
                 dS_values[1:, :] = stock_s.Values[1:, :] - stock_s.Values[:-1, :]
-                dS_values[0, :] = stock_s.Values[0, :]
+                fomp_init = getattr(mfa_system, "_fomp_initial_stocks", {}).get(pid)
+                dS_values[0, :] = stock_s.Values[0, :] - (
+                    fomp_init if fomp_init is not None else 0.0
+                )
                 stock_ds.Values = dS_values
                 print(f"  -> Skipping stock recalculation for Process {pid} (DSM/FOMP)")
                 continue
