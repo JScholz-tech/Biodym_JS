@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- FOMP initial pool stock: `fomp.initial_stock_dm`, `initial_stock_tc` and
+  `initial_labile_share` (YAML, SystemDefiner process editor, Excel keys
+  `Initial_stock_DM` / `Initial_stock_TC` / `Initial_stock_labile_share`). The
+  stock sits in the pools before the first year and decays with them; default is
+  an empty pool, so existing studies do not move. `fomp_model.equilibrium_stock()`
+  gives the steady state of a constant inflow, for a pool that is already in
+  equilibrium with current practice. The solver's final balance measures `dS[0]`
+  against the initial stock, so it does not read as first-year accumulation.
+  Fixed on the way: the TC pools always started at 0, even when a DM initial
+  stock was passed to `_calculate_fomp_series`.
 - Benchmark study `BX08_Sensitivity_Linear`: four normal inflow multipliers
   into one sink, so the final stock is exactly linear and the Spearman and PRCC
   values are known in closed form. Used to verify the sensitivity analysis

@@ -185,6 +185,21 @@ def _model_health(cfg) -> list[dict]:
                 )
             if (fm.k_labile or 0.0) < 0 or (fm.k_recalcitrant or 0.0) < 0:
                 warn(f"P{p.id} {p.name}: FOMP decay rate is negative.")
+            # Same rules the engine enforces (fomp_model._initial_stock_params),
+            # surfaced before a run so the solver does not stop on them.
+            i_dm, i_tc = fm.initial_stock_dm or 0.0, fm.initial_stock_tc or 0.0
+            if i_dm < 0 or i_tc < 0:
+                warn(f"P{p.id} {p.name}: FOMP initial stock is negative.")
+            if i_tc > i_dm:
+                warn(
+                    f"P{p.id} {p.name}: FOMP initial TC stock ({i_tc:g}) exceeds the "
+                    f"initial DM stock ({i_dm:g}) — the run will stop on this."
+                )
+            if not (0.0 <= (fm.initial_labile_share or 0.0) <= 1.0):
+                warn(
+                    f"P{p.id} {p.name}: FOMP initial labile share "
+                    f"{fm.initial_labile_share} is outside 0–1."
+                )
 
     # Monte Carlo parameter sanity — catches the percentage-vs-fraction trap.
     # TC_… are fractions (0–1); F_… flows are absolute amounts (a multiplier near

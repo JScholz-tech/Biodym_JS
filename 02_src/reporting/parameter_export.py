@@ -52,6 +52,12 @@ _FOMP_KEY_MAP = {
         "F_env", "-", "§3.4.5",
         "Flow ID receiving the environmental outflow (optional; merged into "
         "the carbon flow if absent)"),
+    "Initial_stock_DM": (
+        "S^DM(t0)", "Mg", "§3.4", "Pool DM stock before the first year"),
+    "Initial_stock_TC": (
+        "S^TC(t0)", "Mg C", "§3.4", "Pool TC stock before the first year"),
+    "Initial_stock_labile_share": (
+        "S_L/S(t0)", "-", "§3.4", "Share of the initial stock in the labile pool"),
 }
 
 # LFG site-parameter key -> (symbol, unit, ref, description)

@@ -118,6 +118,13 @@ class FompParams(_Referenced):
     # "start" = 1 January (default; RothC, AM-Tool-04), "middle" = 1 July,
     # "uniform" = spread over the year (IPCC 2006 Vol. 4 Eq. 12.1).
     inflow_timing: Literal["start", "middle", "uniform"] = "start"
+    # Pool stock before the first year (engine/fomp_model._initial_stock_params):
+    # DM and TC totals [Mg], split over the pools by initial_labile_share
+    # (0 = all recalcitrant). fomp_model.equilibrium_stock() gives steady-state
+    # values for a known inflow.
+    initial_stock_dm: float = 0.0
+    initial_stock_tc: float = 0.0
+    initial_labile_share: float = 0.0
 
 
 class DsmCategory(BaseModel):
