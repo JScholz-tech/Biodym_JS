@@ -538,23 +538,36 @@ def style_sensitivity_table(sens_df, p_threshold=0.05, grey_rows=False, sort=Fal
     """Style an ``analysis.sensitivity.compute_sensitivity`` table for display.
 
     Coefficients get a diverging background, p-values above ``p_threshold``
-    are greyed out, and a ``flag`` column marks rows whose PRCC (or first
-    method) is not significant — a monotonic influence that the run size
-    cannot distinguish from zero. ``grey_rows`` greys such rows entirely;
-    ``sort`` orders the table by |coefficient| of the first method.
+    are greyed out, and a ``flag`` column marks rows that are not relevant by
+    the table's own rule (``relevant``: effect size and Bonferroni-corrected
+    p-value) and says why; for a table without that column, rows whose PRCC
+    (or first method) has p > ``p_threshold``. ``grey_rows`` greys such rows
+    entirely; ``sort`` orders the table by |coefficient| of the first method.
     """
     df = sens_df.copy()
     methods = [m for m in ("prcc", "spearman", "pearson") if m in df.columns]
     head = methods[0] if methods else None
     if sort and head:
         df = df.reindex(df[head].abs().sort_values(ascending=False).index)
-    if head:
+    rel = (getattr(sens_df, "attrs", {}) or {}).get("relevance")
+    if head and "relevant" in df.columns and rel:
+        def _why(row):
+            if row["relevant"]:
+                return ""
+            if pd.isna(row[head]) or abs(row[head]) < rel["min_abs"]:
+                return f"|{head}| < {rel['min_abs']:g}"
+            return f"p_adj ≥ {rel['alpha']:g}"
+        df["flag"] = df.apply(_why, axis=1)
+    elif head:
         df["flag"] = [
             f"p > {p_threshold:g}" if pd.notna(p) and p > p_threshold else ""
             for p in df[f"{head}_p"]
         ]
     fmt = {m: "{:+.3f}" for m in methods}
     fmt.update({f"{m}_p": "{:.3g}" for m in methods})
+    fmt.update({c: "{:.3g}" for c in df.columns if str(c).endswith("_p_adj")})
+    if "r2_rank" in df.columns:
+        fmt["r2_rank"] = "{:.2f}"
     styler = df.style.format(fmt, na_rep="–").hide(axis="index")
     if methods:
         styler = styler.background_gradient(

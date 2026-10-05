@@ -309,12 +309,18 @@ def _check_sensitivity_method(method):
     return method
 
 
-def _sensitivity_table(mc_results_df, output_var, method):
-    """One output's coefficients from analysis.sensitivity (quiet)."""
+def _sensitivity_table(mc_results_df, output_vars, method):
+    """Coefficients for all offered outputs from analysis.sensitivity (quiet).
+
+    Computed over every output at once so that the Bonferroni correction
+    behind ``relevant`` counts the same tests as the sensitivity table.
+    """
     from analysis.sensitivity import compute_sensitivity
 
+    if isinstance(output_vars, str):
+        output_vars = [output_vars]
     return compute_sensitivity(
-        mc_results_df, outputs=[output_var], method=(method,), verbose=False
+        mc_results_df, outputs=list(output_vars), method=(method,), verbose=False
     )
 
 
@@ -324,17 +330,24 @@ def _tornado_figure(table, output_var, method, fig=None, top_n=None,
 
     ``fig`` may be a ``go.FigureWidget`` to update in place; a new
     ``go.Figure`` is returned otherwise. ``top_n`` keeps the strongest inputs;
-    with ``p_threshold`` bars whose p-value exceeds it are drawn faded;
+    with ``p_threshold`` bars whose p-value exceeds it are drawn faded,
+    otherwise bars that are not ``relevant`` (effect size and corrected
+    p-value, see :func:`analysis.sensitivity.compute_sensitivity`) are;
+    members of a normalized group without a reference carry a ⚠;
     ``input_label`` / ``output_label`` turn IDs into readable names.
     """
+    if "output" in table.columns:
+        table = table[table["output"] == output_var]
     data = table.dropna(subset=[method])
     data = data.reindex(data[method].abs().sort_values(ascending=True).index)
     if top_n:
         data = data.iloc[-int(top_n):]
     name = input_label or (lambda x: x)
+    groups = data["group"].fillna("") if "group" in data.columns else [""] * len(data)
     labels = [
-        f"{name(p)} (+{len(a.split(', '))})" if a else name(p)
-        for p, a in zip(data["parameter"], data["aliases"].fillna(""))
+        (f"{name(p)} (+{len(a.split(', '))})" if a else name(p))
+        + (" ⚠" if "no reference" in g else "")
+        for p, a, g in zip(data["parameter"], data["aliases"].fillna(""), groups)
     ]
     colors = [
         BIOYM_COLORS["primary"] if v >= 0 else BIOYM_COLORS["secondary"]
@@ -343,6 +356,8 @@ def _tornado_figure(table, output_var, method, fig=None, top_n=None,
     pcol = f"{method}_p"
     if p_threshold is not None and pcol in data.columns:
         opacity = [0.3 if (_is_finite(pv) and pv > p_threshold) else 0.85 for pv in data[pcol]]
+    elif "relevant" in data.columns:
+        opacity = [0.85 if bool(r) else 0.3 for r in data["relevant"]]
     else:
         opacity = [0.8] * len(data)
     fig = fig if fig is not None else go.Figure()
@@ -360,10 +375,13 @@ def _tornado_figure(table, output_var, method, fig=None, top_n=None,
             ),
         )
     )
+    title = f"Sensitivity ({method.upper()}): {(output_label or (lambda x: x))(output_var)}"
+    if "r2_rank" in data.columns and len(data) and _is_finite(data["r2_rank"].iloc[0]):
+        title += f"  ·  R²_rank = {float(data['r2_rank'].iloc[0]):.2f}"
     layout_config = get_publication_layout(
         size="large",
         show_grid=True,
-        custom_title=f"Sensitivity ({method.upper()}): {(output_label or (lambda x: x))(output_var)}",
+        custom_title=title,
         x_title=_SENSITIVITY_AXIS_LABELS[method],
         y_title="Input Parameter",
     )
@@ -460,6 +478,8 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
     )
     fig_widget = go.FigureWidget()
     message = Output()
+    output_cols = [c[1] if isinstance(c, tuple) else c for c in output_vars]
+    tables = {}  # method -> full table, computed once
     container = VBox()  # (controls, message, figure); the figure leaves it while empty
 
     def update_plot(change):
@@ -468,7 +488,10 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
         m = method_dropdown.value
         message.clear_output()
         try:
-            table = _sensitivity_table(mc_results_df, output_var, m)
+            if m not in tables:
+                tables[m] = _sensitivity_table(mc_results_df, output_cols, m)
+            table = tables[m]
+            table = table[table["output"] == output_var]
         except ValueError as e:
             fig_widget.data = []
             with message:

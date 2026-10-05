@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bioDYM keeps each age cohort's composition and matches the exact solution and
   flodym to 3e-16; a well-mixed stock would misplace the end-of-life carbon by up
   to 39 % in single years.
+- Sensitivity analysis diagnostics (`compute_sensitivity`):
+  - **Normalized groups of three or more** (TCs of one process, DSM splits) are
+    detected from the data and marked in a new `group` column, with a warning:
+    each member is nearly fixed by the others, so its PRCC is biased towards zero
+    (0.29 instead of 0.76 in a three-way straw split). New `reference_members=`
+    leaves one member per group out; the others then read as a shift of mass
+    from that reference. The reference changes the meaning and, for some
+    outputs, the sign — name it when reporting. Workflow: `SENS_REFERENCE_MEMBERS`.
+  - **`r2_rank`**: R² of the rank regression per output — how much a monotonic
+    model explains. Warning below `r2_threshold` (default 0.7).
+  - **`prcc_p_adj` and `relevant`**: p-values Bonferroni-corrected over every
+    test in the table; `relevant` needs |PRCC| ≥ `min_abs` (0.2) and corrected
+    p < `alpha` (0.05). With many runs, negligible effects become significant,
+    so the effect size is the binding criterion.
+  - The tornado fades bars that are not relevant, shows R²_rank in its title and
+    marks unresolved group members with ⚠; the Excel export gains a
+    `1b_Rank_R2` sheet and the rules in its notes; the dashboard shows badges
+    for unresolved groups and poor fits.
 
 ### Changed
 - **Solver: default cap 500 passes instead of 30.** Strong recycling loops

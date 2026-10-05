@@ -27,6 +27,9 @@ Mathematical notation (see bioDYM_mathematical_formulas.md §5):
     ρ_S(x_j, y)         ←→  "spearman"
     n, k                ←→  runs used, inputs kept
     ν = n − 2 − (k − 1) ←→  degrees of freedom of the PRCC t-test
+    R²_rank             ←→  "r2_rank" — R² of R(y) regressed on all R(x_j)
+    m                   ←→  number of tests in the table (Bonferroni)
+    p_adj = min(1, m·p) ←→  "prcc_p_adj"
     Δ_{AB} = y_A − y_B  ←→  pairwise_differences(), per run
     P(Δ_{AB} > 0)       ←→  "p_positive"
 
@@ -34,7 +37,10 @@ Limitations (state them wherever the numbers are reported):
 
 * PRCC measures **monotonic** influence only. A non-monotonic effect (an input
   that raises the output over part of its range and lowers it elsewhere) is
-  under-reported or missed.
+  under-reported or missed. ``r2_rank`` checks this per output: it is the
+  share of the rank variance of y that an additive monotonic rank model
+  explains. Below ``r2_threshold`` (default 0.7) a warning is issued — PRCC
+  then tells only part of the story; look at scatter plots.
 * PRCC **ranks** inputs; it does not apportion output variance and does not
   capture interactions. Variance-based indices (Sobol) would need a dedicated
   Saltelli design (≈ N·(k + 2) runs) and independent inputs.
@@ -45,8 +51,24 @@ Limitations (state them wherever the numbers are reported):
   group is perfectly rank-collinear; such exact aliases (and flow-group members
   that share one draw) are collapsed onto one representative, see the
   ``aliases`` column.
+* A normalized group with **three or more** members is not rank-collinear
+  pairwise, so the alias screen does not catch it — but each member is nearly
+  determined by the others (x_a = 1 − x_b − x_c), its PRCC residual is mostly
+  rank-transform noise, and the coefficient is **biased towards zero**. Such
+  groups are detected from the data (an exact linear relation among the
+  inputs) and reported in the ``group`` column with a warning. Pass
+  ``reference_members`` to leave one member per group out: the PRCC of the
+  others then reads as a *shift of mass from the reference member* to that
+  input. The choice of reference changes the meaning, and for some outputs
+  the sign — name it wherever the numbers are reported.
+* With many runs, negligible coefficients become statistically significant:
+  the modeller sets n. ``relevant`` therefore requires both an effect size
+  (|coefficient| ≥ ``min_abs``, default 0.2) and a Bonferroni-corrected
+  p-value below ``alpha`` (default 0.05), corrected over all m tests in the
+  table (inputs × outputs).
 """
 
+import warnings
 from datetime import datetime
 from itertools import combinations
 
@@ -121,6 +143,60 @@ def _screen_inputs(df, columns):
     return kept, dropped_constant, aliases
 
 
+def _strip(col):
+    return col[: -len(SAMPLE_SUFFIX)] if str(col).endswith(SAMPLE_SUFFIX) else col
+
+
+def _dependent_groups(df, columns, tol=1e-8):
+    """Groups of inputs bound by an exact linear relation (e.g. sum to one).
+
+    The null space of the centred, scaled input matrix holds every exact
+    relation. Its projector P = N·Nᵀ is basis-independent and P_ij = 0 for
+    inputs in unrelated relations, so the connected components of |P_ij| > 0
+    are the groups. Needs n > k + 1 rows; with fewer, the matrix is rank
+    deficient for lack of data and nothing is reported.
+    """
+    if len(columns) < 3:
+        return []
+    x = df[columns].to_numpy(dtype=float)
+    x = x[np.isfinite(x).all(axis=1)]
+    n, k = x.shape
+    if n <= k + 1:
+        return []
+    x = x - x.mean(axis=0)
+    x = x / x.std(axis=0)
+    _, s, vt = np.linalg.svd(x, full_matrices=False)
+    null = vt[s <= tol * s[0]]
+    if not len(null):
+        return []
+    proj = np.abs(null.T @ null) > 1e-6
+    groups, seen = [], set()
+    for i in range(k):
+        if i in seen or not proj[i, i]:
+            continue
+        stack, members = [i], []
+        seen.add(i)
+        while stack:
+            a = stack.pop()
+            members.append(a)
+            for b in np.flatnonzero(proj[a]):
+                if b not in seen:
+                    seen.add(b)
+                    stack.append(b)
+        groups.append([columns[m] for m in sorted(members)])
+    return groups
+
+
+def _rank_r2(ranked_x, ranked_y):
+    """R² of R(y) regressed on [1, R(x_1) … R(x_k)] — how much of the rank
+    variance an additive monotonic model explains."""
+    design = np.column_stack([np.ones(len(ranked_y)), ranked_x])
+    beta, *_ = np.linalg.lstsq(design, ranked_y, rcond=None)
+    resid = ranked_y - design @ beta
+    var_y = np.var(ranked_y)
+    return float(1.0 - np.var(resid) / var_y) if var_y > 0 else float("nan")
+
+
 # ─── PRCC ─────────────────────────────────────────────────────────────────────
 
 def _prcc(ranked_x, ranked_y):
@@ -164,6 +240,10 @@ def compute_sensitivity(
     method=("prcc", "spearman"),
     parameters=None,
     verbose=True,
+    reference_members=None,
+    min_abs=0.2,
+    alpha=0.05,
+    r2_threshold=0.7,
 ):
     """Global sensitivity table: every sampled input against every output.
 
@@ -183,17 +263,33 @@ def compute_sensitivity(
         Input columns (``*_sample``). Default: all of them.
     verbose : bool
         Print a note on dropped/aliased inputs and skipped outputs.
+    reference_members : iterable of str, optional
+        One member per normalized group (TCs of one process, DSM splits) to
+        leave out, with or without the ``_sample`` suffix. The coefficients of
+        the other members then read as a shift of mass from the reference to
+        that input. Without it, a group of three or more members stays in and
+        its coefficients are biased towards zero (a warning says so). For a
+        two-member group the reference is the member that becomes the alias.
+    min_abs, alpha : float
+        Relevance rule: ``relevant`` is True when |coefficient| ≥ ``min_abs``
+        and the Bonferroni-corrected p-value < ``alpha``.
+    r2_threshold : float
+        Warn for outputs whose ``r2_rank`` falls below this value.
 
     Returns
     -------
     pd.DataFrame
         Tidy, one row per (output, parameter): ``output``, ``parameter``
-        (sample column without the ``_sample`` suffix), ``aliases``, then for
-        each method ``prcc`` / ``prcc_p``, ``spearman`` / ``spearman_p``,
-        ``pearson`` / ``pearson_p``; ``rank`` (1 = largest |coefficient| within
-        the output, by PRCC if computed, else the first method) and ``n``.
+        (sample column without the ``_sample`` suffix), ``aliases``, ``group``
+        (normalized group and its reference, empty otherwise), then for each
+        method ``prcc`` / ``prcc_p``, ``spearman`` / ``spearman_p``,
+        ``pearson`` / ``pearson_p``; ``<head>_p_adj`` (Bonferroni over every
+        test in the table) and ``relevant``, where ``<head>`` is PRCC if
+        computed, else the first method; ``rank`` (1 = largest |coefficient|
+        within the output, by ``<head>``), ``r2_rank`` (per output) and ``n``.
         ``attrs`` carries ``dropped_constant``, ``aliases``,
-        ``skipped_outputs`` and ``methods``.
+        ``dependent_groups``, ``skipped_outputs``, ``methods``, ``r2_rank``
+        (per output) and ``relevance`` (the rule and the number of tests).
 
     Raises
     ------
@@ -214,6 +310,7 @@ def compute_sensitivity(
     unknown = [m for m in methods if m not in METHODS]
     if unknown or not methods:
         raise ValueError(f"Unknown method(s) {unknown}; choose from {METHODS}.")
+    head = "prcc" if "prcc" in methods else methods[0]
 
     if mc_results_df is None or len(mc_results_df) == 0:
         raise ValueError("compute_sensitivity: empty MC results.")
@@ -237,14 +334,57 @@ def compute_sensitivity(
     if not params:
         raise ValueError("compute_sensitivity: no '*_sample' input columns found.")
 
+    references = []
+    for ref in reference_members or ():
+        col = ref if ref in params else f"{ref}{SAMPLE_SUFFIX}"
+        if col not in params:
+            raise ValueError(f"reference_members: {ref!r} is not a sampled input.")
+        references.append(col)
+    # References go last so that, in a two-member group, the alias screen keeps
+    # the other member as the representative.
+    params = [c for c in params if c not in references] + references
+
     kept, dropped_constant, aliases = _screen_inputs(mc_results_df, params)
     if not kept:
         raise ValueError(
             "compute_sensitivity: every sampled input is constant — nothing varies."
         )
+
+    groups = _dependent_groups(mc_results_df, kept)
+    group_label, dependent_groups = {}, []
+    for i, members in enumerate(groups, start=1):
+        refs = [c for c in members if c in references]
+        dependent_groups.append({"members": members, "reference": refs})
+        if refs:
+            label = f"G{i} (reference: {', '.join(_strip(c) for c in refs)})"
+        else:
+            label = f"G{i} (no reference)"
+            warnings.warn(
+                f"compute_sensitivity: inputs {', '.join(_strip(c) for c in members)} "
+                "are bound by an exact linear relation (e.g. a normalized TC "
+                "group of three or more members). Each is nearly determined by "
+                "the others, so its PRCC is biased towards zero. Pass "
+                "reference_members=[<one of them>] to leave one out; the others "
+                "then read as a shift against that reference.",
+                UserWarning,
+                stacklevel=2,
+            )
+        for c in members:
+            if c not in refs:
+                group_label[c] = label
+    in_group = {c for g in groups for c in g}
+    stray = [c for c in references if c in kept and c not in in_group]
+    if stray:
+        warnings.warn(
+            f"compute_sensitivity: reference member(s) {', '.join(_strip(c) for c in stray)} "
+            "are not part of any normalized group and stay in the analysis.",
+            UserWarning,
+            stacklevel=2,
+        )
+    kept = [c for c in kept if not (c in references and c in in_group)]
     k = len(kept)
 
-    rows, skipped_outputs = [], []
+    rows, skipped_outputs, r2_by_output = [], [], {}
     for label, col in output_map.items():
         sub = mc_results_df[kept + [col]].apply(pd.to_numeric, errors="coerce")
         sub = sub[np.isfinite(sub.to_numpy(dtype=float)).all(axis=1)]
@@ -260,10 +400,13 @@ def compute_sensitivity(
                 f"least {k + 2} runs, or pass fewer `parameters`."
             )
         x = sub[kept].to_numpy(dtype=float)
+        rx = np.column_stack([stats.rankdata(x[:, j]) for j in range(k)])
+        ry = stats.rankdata(y)
+        r2 = _rank_r2(rx, ry)
+        r2_by_output[label] = r2
         result = {}
         if "prcc" in methods:
-            rx = np.column_stack([stats.rankdata(x[:, j]) for j in range(k)])
-            result["prcc"] = _prcc(rx, stats.rankdata(y))
+            result["prcc"] = _prcc(rx, ry)
         for m, fn in (("spearman", stats.spearmanr), ("pearson", stats.pearsonr)):
             if m not in methods:
                 continue
@@ -278,38 +421,64 @@ def compute_sensitivity(
         for j, pcol in enumerate(kept):
             row = {
                 "output": label,
-                "parameter": pcol[: -len(SAMPLE_SUFFIX)]
-                if pcol.endswith(SAMPLE_SUFFIX) else pcol,
-                "aliases": ", ".join(
-                    a[: -len(SAMPLE_SUFFIX)] if a.endswith(SAMPLE_SUFFIX) else a
-                    for a in aliases.get(pcol, [])
-                ),
+                "parameter": _strip(pcol),
+                "aliases": ", ".join(_strip(a) for a in aliases.get(pcol, [])),
+                "group": group_label.get(pcol, ""),
             }
             for m in methods:
                 row[m] = result[m][0][j]
                 row[f"{m}_p"] = result[m][1][j]
+            row["r2_rank"] = r2
             row["n"] = n
             rows.append(row)
 
-    columns = ["output", "parameter", "aliases"]
+    p_adj = f"{head}_p_adj"
+    columns = ["output", "parameter", "aliases", "group"]
     for m in methods:
         columns += [m, f"{m}_p"]
-    columns += ["rank", "n"]
-    table = pd.DataFrame(rows, columns=[c for c in columns if c != "rank"])
+    columns += [p_adj, "relevant", "rank", "r2_rank", "n"]
+    table = pd.DataFrame(
+        rows, columns=[c for c in columns if c not in (p_adj, "relevant", "rank")]
+    )
+    n_tests = int(table[f"{head}_p"].notna().sum()) if not table.empty else 0
     if not table.empty:
-        rank_by = "prcc" if "prcc" in methods else methods[0]
+        table[p_adj] = (table[f"{head}_p"] * n_tests).clip(upper=1.0)
+        table["relevant"] = (
+            (table[head].abs() >= min_abs) & (table[p_adj] < alpha)
+        ).fillna(False).astype(bool)
         table["rank"] = (
-            table[rank_by].abs().groupby(table["output"])
+            table[head].abs().groupby(table["output"])
             .rank(ascending=False, method="min", na_option="bottom")
             .astype(int)
         )
         table = table.sort_values(["output", "rank"], kind="stable").reset_index(drop=True)
     table = table.reindex(columns=columns)
 
+    low_fit = {o: r for o, r in r2_by_output.items() if np.isfinite(r) and r < r2_threshold}
+    if low_fit:
+        warnings.warn(
+            "compute_sensitivity: the monotonic rank model explains little of "
+            + ", ".join(f"{o} (R²_rank = {r:.2f})" for o, r in low_fit.items())
+            + f" — below {r2_threshold:g}. Non-monotonic effects or interactions "
+            "dominate there; PRCC tells only part of the story. Check scatter plots.",
+            UserWarning,
+            stacklevel=2,
+        )
+
     table.attrs["methods"] = methods
     table.attrs["dropped_constant"] = dropped_constant
     table.attrs["aliases"] = aliases
+    table.attrs["dependent_groups"] = dependent_groups
     table.attrs["skipped_outputs"] = skipped_outputs
+    table.attrs["r2_rank"] = r2_by_output
+    table.attrs["r2_threshold"] = r2_threshold
+    table.attrs["relevance"] = {
+        "method": head,
+        "min_abs": min_abs,
+        "alpha": alpha,
+        "correction": "bonferroni",
+        "n_tests": n_tests,
+    }
     if verbose:
         if dropped_constant:
             print(f"   [sensitivity] {len(dropped_constant)} constant input(s) dropped: "
@@ -483,6 +652,18 @@ _NOTES = [
                    "independent inputs)."),
     ("Limitation", "Dependent inputs: normalized TC groups and DSM splits sum to "
                    "one — each PRCC is conditional on its normalization partners."),
+    ("Groups", "A normalized group of three or more members is detected from the "
+               "data (`group` column). Without a reference member its PRCCs are "
+               "biased towards zero; with one, each other member's PRCC reads as a "
+               "shift of mass from the reference to that input."),
+    ("Model fit", "R²_rank: share of the rank variance of the output explained by "
+                  "an additive monotonic rank model of all inputs. Low values "
+                  "(< 0.7) mean non-monotonic effects or interactions; PRCC is "
+                  "then incomplete."),
+    ("Relevance", "`relevant` = |coefficient| ≥ min_abs and Bonferroni-corrected "
+                  "p < alpha, corrected over every test in the table "
+                  "(inputs × outputs). With many runs, negligible effects become "
+                  "significant; the effect size is the binding criterion."),
 ]
 
 
@@ -493,6 +674,7 @@ def export_sensitivity_excel(
     summaries) to one Excel workbook.
 
     Sheets: ``0_Export_Info``, ``1_Sensitivity`` (tidy table),
+    ``1b_Rank_R2`` (R²_rank per output),
     ``2_PRCC_Matrix`` (parameters × outputs, when PRCC was computed),
     ``3_Pairwise_Differences`` (``pairwise_summary`` from
     :func:`pairwise_differences`), ``4_Ranking`` (``ranking`` dict from
@@ -521,11 +703,27 @@ def export_sensitivity_excel(
             ("Runs used (max n)", int(result_df["n"].max()) if not result_df.empty else 0),
             ("Constant inputs dropped", ", ".join(attrs.get("dropped_constant", [])) or "-"),
             ("Outputs skipped (constant)", ", ".join(attrs.get("skipped_outputs", [])) or "-"),
+            ("Normalized groups", "; ".join(
+                f"{', '.join(_strip(c) for c in g['members'])}"
+                f" (reference: {', '.join(_strip(c) for c in g['reference']) or 'none'})"
+                for g in attrs.get("dependent_groups", [])
+            ) or "-"),
+            ("Relevance rule", (
+                f"|{rel['method'].upper()}| >= {rel['min_abs']:g} and Bonferroni p < "
+                f"{rel['alpha']:g} over {rel['n_tests']} tests"
+            ) if (rel := attrs.get("relevance")) else "-"),
         ],
         columns=["Attribute", "Value"],
     )
 
     sheets = [("1_Sensitivity", result_df, False)]
+    if attrs.get("r2_rank"):
+        threshold = attrs.get("r2_threshold", 0.7)
+        sheets.append(("1b_Rank_R2", pd.DataFrame(
+            [(o, r, "yes" if r >= threshold else f"no (< {threshold:g})")
+             for o, r in attrs["r2_rank"].items()],
+            columns=["output", "r2_rank", "monotonic model adequate"],
+        ), False))
     if "prcc" in methods and not result_df.empty:
         sheets.append(("2_PRCC_Matrix", sensitivity_matrix(result_df, "prcc"), True))
     if pairwise_summary is not None and len(pairwise_summary):

@@ -7,6 +7,7 @@ input there).
 """
 
 import os
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -104,8 +105,8 @@ def test_constant_inputs_and_outputs_are_dropped_with_a_note(capsys):
 def test_table_layout_and_ranks():
     table = compute_sensitivity(_known_structure(), verbose=False)
     assert list(table.columns) == [
-        "output", "parameter", "aliases", "prcc", "prcc_p",
-        "spearman", "spearman_p", "rank", "n",
+        "output", "parameter", "aliases", "group", "prcc", "prcc_p",
+        "spearman", "spearman_p", "prcc_p_adj", "relevant", "rank", "r2_rank", "n",
     ]
     for _, grp in table.groupby("output"):
         assert sorted(grp["rank"]) == list(range(1, len(grp) + 1))
@@ -176,6 +177,171 @@ def test_output_labels_from_a_dict_and_nan_rows_dropped():
     table = compute_sensitivity(df, outputs={"Pathway A": "S_1_material"}, verbose=False)
     assert set(table["output"]) == {"Pathway A"}
     assert (table["n"] == 99).all()
+
+
+# --------------------------------------------------------------------------
+# Normalized groups of three or more, reference members
+# --------------------------------------------------------------------------
+
+def _straw_group(n=1000, seed=1):
+    """A normalized three-member TC group (incorporation, removal, burning).
+
+    Only incorporation feeds the soil stock; burning emits at once and the
+    incorporated straw decays, so the CO2 output depends on two members.
+    """
+    rng = np.random.default_rng(seed)
+    u = rng.uniform(0.5, 1.5, (n, 3))
+    x = u / u.sum(axis=1, keepdims=True)
+    k = rng.uniform(0.02, 0.10, n)
+    other = rng.uniform(0, 1, n)
+    return pd.DataFrame({
+        "TC_inc_sample": x[:, 0],
+        "TC_rem_sample": x[:, 1],
+        "TC_burn_sample": x[:, 2],
+        "k_sample": k,
+        "other_sample": other,
+        "S_soil": 100 * x[:, 0] * np.exp(-20 * k) + 30 * other,
+        "S_co2": 100 * x[:, 2] + 100 * x[:, 0] * (1 - np.exp(-20 * k)) + 30 * other,
+    })
+
+
+def test_three_member_group_is_detected_and_warned():
+    df = _straw_group()
+    with pytest.warns(UserWarning, match="exact linear relation"):
+        table = compute_sensitivity(df, verbose=False)
+    groups = table.attrs["dependent_groups"]
+    assert len(groups) == 1
+    assert set(groups[0]["members"]) == {"TC_inc_sample", "TC_rem_sample", "TC_burn_sample"}
+    assert groups[0]["reference"] == []
+    soil = table[table["output"] == "S_soil"].set_index("parameter")
+    assert soil.loc["TC_inc", "group"] == "G1 (no reference)"
+    assert soil.loc["k", "group"] == ""
+    # Without a reference the coefficient is biased towards zero.
+    assert soil.loc["TC_inc", "prcc"] < 0.4
+
+
+def test_reference_member_restores_the_coefficient_and_fixes_its_meaning():
+    df = _straw_group()
+    by_ref = {}
+    for ref in ("TC_burn", "TC_rem_sample"):  # with or without the suffix
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")  # a resolved group must not warn
+            table = compute_sensitivity(df, verbose=False, reference_members=[ref])
+        assert ref.removesuffix("_sample") not in set(table["parameter"])
+        by_ref[ref] = table[table["parameter"] == "TC_inc"].set_index("output")["prcc"]
+        assert table.attrs["dependent_groups"][0]["reference"] == [
+            ref if ref.endswith("_sample") else f"{ref}_sample"
+        ]
+    # Soil: neither alternative feeds the soil, so the reference hardly matters.
+    assert by_ref["TC_burn"]["S_soil"] > 0.7 and by_ref["TC_rem_sample"]["S_soil"] > 0.7
+    # CO2: incorporation instead of burning lowers it, instead of removal raises it.
+    assert by_ref["TC_burn"]["S_co2"] < -0.5
+    assert by_ref["TC_rem_sample"]["S_co2"] > 0.5
+
+
+def test_dependent_groups_ignore_independent_inputs_and_two_member_aliases():
+    rng = np.random.default_rng(4)
+    n = 300
+    a, b, c = rng.uniform(0, 1, (3, n))
+    df = pd.DataFrame({
+        "TC_1_sample": a, "TC_2_sample": 1 - a,   # two-member group: alias
+        "b_sample": b, "c_sample": c,
+        "y": a + b + rng.normal(0, 0.1, n),
+    })
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        table = compute_sensitivity(df, outputs=["y"], verbose=False)
+    assert table.attrs["dependent_groups"] == []
+    assert (table["group"] == "").all()
+
+
+def test_two_member_reference_becomes_the_alias():
+    rng = np.random.default_rng(2)
+    n = 100
+    c = rng.uniform(0, 1, n)
+    df = pd.DataFrame({"TC_1_sample": c, "TC_2_sample": 1 - c, "y": -c + rng.normal(0, 0.1, n)})
+    table = compute_sensitivity(df, outputs=["y"], verbose=False, reference_members=["TC_1"])
+    assert list(table["parameter"]) == ["TC_2"]
+    assert table["aliases"].iloc[0] == "TC_1"
+    assert table["prcc"].iloc[0] > 0.8
+
+
+def test_unknown_or_stray_reference_member():
+    df = _known_structure(100)
+    with pytest.raises(ValueError, match="not a sampled input"):
+        compute_sensitivity(df, verbose=False, reference_members=["nope"])
+    with pytest.warns(UserWarning, match="not part of any normalized group"):
+        table = compute_sensitivity(df, verbose=False, reference_members=["x3"])
+    assert "x3" in set(table["parameter"])
+
+
+# --------------------------------------------------------------------------
+# Model fit (R² of the rank regression) and relevance
+# --------------------------------------------------------------------------
+
+def test_rank_r2_is_high_for_a_monotonic_model():
+    table = compute_sensitivity(_known_structure(), verbose=False)
+    r2 = table.attrs["r2_rank"]
+    assert r2["S_1_material"] > 0.9
+    assert r2["S_1_material"] == pytest.approx(r2["S_2_material"])
+    s1 = table[table["output"] == "S_1_material"]
+    assert (s1["r2_rank"] == r2["S_1_material"]).all()
+
+
+def test_rank_r2_exposes_a_non_monotonic_driver():
+    """A decay optimum at 20 degC: temperature dominates, yet PRCC is about 0
+    and the weak, monotonic moisture effect wins the ranking. R2_rank flags it."""
+    rng = np.random.default_rng(42)
+    n = 500
+    temp, moist = rng.uniform(0, 40, n), rng.uniform(0, 1, n)
+    df = pd.DataFrame({
+        "temp_sample": temp, "moist_sample": moist,
+        "y": 1 - 0.8 * np.exp(-((temp - 20) / 8) ** 2) - 0.1 * moist,
+    })
+    with pytest.warns(UserWarning, match="R²_rank"):
+        table = compute_sensitivity(df, outputs=["y"], verbose=False)
+    assert table.attrs["r2_rank"]["y"] < 0.2
+    t = table.set_index("parameter")
+    assert abs(t.loc["temp", "prcc"]) < 0.15
+    # A lower threshold silences the warning.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        compute_sensitivity(df, outputs=["y"], verbose=False, r2_threshold=0.0)
+
+
+def test_bonferroni_counts_every_test_in_the_table():
+    table = compute_sensitivity(_known_structure(), verbose=False)
+    m = table["prcc_p"].notna().sum()
+    assert table.attrs["relevance"]["n_tests"] == m == 6  # 3 inputs x 2 outputs
+    np.testing.assert_allclose(
+        table["prcc_p_adj"], np.minimum(1.0, table["prcc_p"] * m)
+    )
+
+
+def test_relevance_needs_effect_size_and_corrected_p():
+    """With many runs an irrelevant input becomes 'significant': the effect
+    size, not the p-value, keeps it out."""
+    rng = np.random.default_rng(7)
+    n = 20000
+    x1, w = rng.uniform(0, 1, (2, n))
+    df = pd.DataFrame({
+        "x1_sample": x1, "w_sample": w,
+        "y": x1 + 0.03 * w + rng.normal(0, 0.1, n),  # w: real but negligible
+    })
+    t = compute_sensitivity(df, outputs=["y"], verbose=False).set_index("parameter")
+    assert t.loc["w", "prcc_p_adj"] < 0.05       # significant ...
+    assert abs(t.loc["w", "prcc"]) < 0.2         # ... but negligible
+    assert not t.loc["w", "relevant"]
+    assert t.loc["x1", "relevant"]
+    # The thresholds are parameters.
+    t = compute_sensitivity(df, outputs=["y"], verbose=False, min_abs=0.0).set_index("parameter")
+    assert t.loc["w", "relevant"]
+
+
+def test_relevance_falls_back_to_the_first_method_without_prcc():
+    table = compute_sensitivity(_known_structure(), method="spearman", verbose=False)
+    assert "spearman_p_adj" in table.columns and "prcc_p_adj" not in table.columns
+    assert table.attrs["relevance"]["method"] == "spearman"
 
 
 # --------------------------------------------------------------------------
@@ -251,11 +417,13 @@ def test_export_writes_all_sheets(tmp_path):
     )
     sheets = pd.read_excel(path, sheet_name=None)
     assert set(sheets) == {
-        "0_Export_Info", "1_Sensitivity", "2_PRCC_Matrix",
+        "0_Export_Info", "1_Sensitivity", "1b_Rank_R2", "2_PRCC_Matrix",
         "3_Pairwise_Differences", "4_Ranking", "4b_Ranking_Links", "5_Notes",
     }
     assert len(sheets["1_Sensitivity"]) == len(table)
     assert "const_sample" in sheets["0_Export_Info"].to_string()
+    assert "Bonferroni" in sheets["0_Export_Info"].to_string()
+    assert set(sheets["1b_Rank_R2"]["output"]) == {"S_1_material", "S_2_material"}
 
 
 # --------------------------------------------------------------------------
@@ -275,6 +443,8 @@ def test_tornado_runs_with_each_method(monkeypatch, method):
     bars = [t for t in fig.data if t.type == "bar"]
     assert len(bars) == 1
     assert list(bars[0].y)[-1] == "x1"  # most influential on top
+    if method == "prcc":
+        assert "R²_rank" in fig.layout.title.text
     assert method.upper() in fig.layout.xaxis.title.text or {
         "spearman": "Spearman", "pearson": "Pearson"}[method] in fig.layout.xaxis.title.text
 

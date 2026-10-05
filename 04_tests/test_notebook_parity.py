@@ -50,7 +50,7 @@ CORE_FUNCTIONS = {
     # ── Sensitivity (§4.3 / Dashboard MC 🌪️ Sensitivity tab) ─────────────
     "plot_interactive_tornado": "PRCC tornado",
     "compute_sensitivity": "PRCC + Spearman table (which inputs drive the spread)",
-    "style_sensitivity_table": "same table styling incl. p > 0.05 flag",
+    "style_sensitivity_table": "same table styling incl. relevance flag (effect size + Bonferroni)",
     "plot_sensitivity_heatmap": "parameters × outputs PRCC heatmap",
     "pairwise_differences": "pathway comparison: per-run differences",
     "ranking_probability": "pathway comparison: probability the ranking holds",

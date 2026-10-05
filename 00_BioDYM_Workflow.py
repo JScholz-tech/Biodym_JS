@@ -883,8 +883,19 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 #
 # Inputs whose ranks are perfectly correlated (flow-group members sharing one
 # draw, two-member TC groups) are collapsed into one row; the others are listed
-# in `aliases`. PRCC needs more runs than inputs (n ≥ k + 2). Rows flagged
-# `p > 0.05` cannot be told apart from zero at this run size.
+# in `aliases`. PRCC needs more runs than inputs (n ≥ k + 2).
+#
+# A normalized TC group (or DSM split set) with **three or more** members is not
+# caught by that: each member is nearly fixed by the others, so its PRCC is biased
+# towards zero. Such groups are detected and marked in the `group` column with a
+# warning. Name one member per group in `SENS_REFERENCE_MEMBERS` to leave it out —
+# the others then read as a *shift of mass from that reference* (the reference
+# changes the meaning, and for some outputs the sign: state it in any report).
+#
+# `relevant` = |PRCC| ≥ 0.2 **and** p < 0.05 after Bonferroni correction over all
+# tests in the table (with many runs, negligible effects become significant).
+# `r2_rank` is the R² of the rank regression per output: below 0.7 a monotonic
+# model explains little, and PRCC tells only part of the story.
 #
 # Runs on the MC results of §4.2.3 (for a paired scenario run: its baseline);
 # skipped when MC is disabled. Writes `01_data/02_output/<study>/mc/sensitivity.xlsx`.
@@ -895,6 +906,8 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 SENS_OUTPUTS = None
 SENS_INCLUDE_FLOWS = True
 SENS_P_THRESHOLD = 0.05
+# One member per normalized group of 3+ to leave out, e.g. ["TC_05_07"]. None = none.
+SENS_REFERENCE_MEMBERS = None
 
 # Pathway comparison: two or more outputs of the SAME run, e.g.
 # {"Cascading": "S_3_TC", "Incineration": "S_5_TC"}. None = skip.
@@ -924,7 +937,9 @@ if mc_results is not None and not mc_results.empty:
                 and pd.api.types.is_numeric_dtype(mc_results[c])
             ]
     try:
-        sensitivity_table = compute_sensitivity(mc_results, outputs=_sens_outputs)
+        sensitivity_table = compute_sensitivity(
+            mc_results, outputs=_sens_outputs, reference_members=SENS_REFERENCE_MEMBERS
+        )
         display(mc_dashboard.style_sensitivity_table(sensitivity_table, SENS_P_THRESHOLD))
         _heatmap = plot_sensitivity_heatmap(sensitivity_table, method="prcc")
         if _heatmap is not None:
