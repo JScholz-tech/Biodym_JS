@@ -33,6 +33,7 @@ from .themes import (
     add_mc_note,
 )
 from .export_publication import export_figure
+from engine.element_utils import flow_display_labels, process_display_labels
 
 
 
@@ -86,6 +87,24 @@ def _rows_height(layout_config, n_rows, per_row):
 def _vline(fig, x, line):
     """Vertical line across the plot area (see _add_reference_lines)."""
     fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, yref="paper", line=line)
+
+
+def _flow_labels(mfa_system_results):
+    """{flow_id: label}: description, else route, ID only to tell twins apart."""
+    if mfa_system_results is None or not hasattr(mfa_system_results, "FlowDict"):
+        return {}
+    return flow_display_labels(mfa_system_results, route_fallback=True)
+
+
+def _stock_label(stock_id, mfa_system_results):
+    """``S_3`` → the name of process 3; the bare stock ID without a system."""
+    try:
+        pid = int(stock_id.split("_")[1])
+    except (IndexError, ValueError):
+        return stock_id
+    if mfa_system_results is None or not hasattr(mfa_system_results, "ProcessList"):
+        return stock_id
+    return process_display_labels(mfa_system_results).get(pid, stock_id)
 
 
 def _order_elements(elements, mfa_system_results=None):
@@ -147,24 +166,11 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
         )
     )
 
-    # Create process name mapping if MFA system is provided
-    process_name_map = {}
-    if mfa_system_results and hasattr(mfa_system_results, "ProcessList"):
-        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
-
-    # Create display names (process names if available, otherwise stock IDs)
+    # Display names: the process name (unique; ID only to tell twins apart)
     stock_display_names = []
     stock_id_to_display = {}
     for stock_id in stock_ids:
-        if stock_id.startswith("S_"):
-            process_id = int(stock_id.split("_")[1])
-            if process_id in process_name_map:
-                display_name = f"{process_name_map[process_id]} (S_{process_id})"
-            else:
-                display_name = stock_id
-        else:
-            display_name = stock_id
-
+        display_name = _stock_label(stock_id, mfa_system_results)
         stock_display_names.append(display_name)
         stock_id_to_display[stock_id] = display_name
 
@@ -739,24 +745,11 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
         )
     )
 
-    # Create process name mapping if MFA system is provided
-    process_name_map = {}
-    if mfa_system_results and hasattr(mfa_system_results, "ProcessList"):
-        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
-
-    # Create display names (process names if available, otherwise stock IDs)
+    # Display names: the process name (unique; ID only to tell twins apart)
     stock_display_names = []
     stock_id_to_display = {}
     for stock_id in stock_ids:
-        if stock_id.startswith("S_"):
-            process_id = int(stock_id.split("_")[1])
-            if process_id in process_name_map:
-                display_name = f"{process_name_map[process_id]} (S_{process_id})"
-            else:
-                display_name = stock_id
-        else:
-            display_name = stock_id
-
+        display_name = _stock_label(stock_id, mfa_system_results)
         stock_display_names.append(display_name)
         stock_id_to_display[stock_id] = display_name
 
@@ -767,8 +760,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
     ).items():
         key = f"Q_{flow_id}"
         if key not in stock_id_to_display:
-            name = getattr(getattr(mfa_system_results, "FlowDict", {}).get(flow_id), "Name", None)
-            label = f"Flow {flow_id}" + (f" {name}" if name and name != flow_id else "")
+            label = f"Flow: {_flow_labels(mfa_system_results).get(flow_id, flow_id)}"
             stock_id_to_display[key] = label
             stock_display_names.append(label)
             flow_prefix[key] = flow_id
@@ -1040,17 +1032,9 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
         print("No valid stock data found in Monte Carlo results.")
         return
 
-    # Create a mapping from process ID to process name if the MFA system is provided
-    process_name_map = {}
-    if mfa_system_results and hasattr(mfa_system_results, "ProcessList"):
-        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
-
-    # Generate user-friendly display names for the selection widget
+    # Display names: the process name (unique; ID only to tell twins apart)
     stock_id_to_display = {
-        stock_id: (
-            f"{process_name_map.get(int(stock_id.split('_')[1]), stock_id)} ({stock_id})"
-        )
-        for stock_id in stock_ids
+        stock_id: _stock_label(stock_id, mfa_system_results) for stock_id in stock_ids
     }
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
 
@@ -1221,17 +1205,9 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
         print("No valid stock data found in Monte Carlo results.")
         return
 
-    # Create a mapping from process ID to process name
-    process_name_map = (
-        {p.ID: p.Name for p in mfa_system_results.ProcessList}
-        if mfa_system_results
-        else {}
-    )
-
-    # Generate user-friendly display names for the selection widget
+    # Display names: the process name (unique; ID only to tell twins apart)
     stock_id_to_display = {
-        stock_id: f"{process_name_map.get(int(stock_id.split('_')[1]), stock_id)} ({stock_id})"
-        for stock_id in stock_ids
+        stock_id: _stock_label(stock_id, mfa_system_results) for stock_id in stock_ids
     }
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
 
@@ -1404,15 +1380,9 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
         print("No valid stock data found in Monte Carlo results.")
         return
 
-    process_name_map = {}
-    if mfa_system_results and hasattr(mfa_system_results, "ProcessList"):
-        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
-
+    # Display names: the process name (unique; ID only to tell twins apart)
     stock_id_to_display = {
-        stock_id: (
-            f"{process_name_map.get(int(stock_id.split('_')[1]), stock_id)} ({stock_id})"
-        )
-        for stock_id in stock_ids
+        stock_id: _stock_label(stock_id, mfa_system_results) for stock_id in stock_ids
     }
     display_to_stock_id = {v: k for k, v in stock_id_to_display.items()}
     stock_display_names = [stock_id_to_display[sid] for sid in stock_ids]
@@ -1611,7 +1581,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
         except (ValueError, IndexError):
             return metric
         element = "_".join(parts[2:]) or "?"
-        return f"{name_map.get(pid, f'Process {pid}')} ({element})"
+        return f"{name_map.get(pid, f'P{pid}')} ({element})"
 
     metric_dd = Dropdown(
         options=[(_label(m), m) for m in metrics],
@@ -1836,20 +1806,13 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
     recorded_elements = _order_elements([e for e in elements if e in recorded] or sorted(recorded), mfa_system_results)
     flow_ids = sorted({flow_id for flow_id, _ in flow_columns})
 
-    process_name_map = {}
-    if mfa_system_results is not None and hasattr(mfa_system_results, "ProcessList"):
-        process_name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
-
     flow_dict = getattr(mfa_system_results, "FlowDict", {}) or {}
 
+    flow_labels = _flow_labels(mfa_system_results)
+
     def _flow_label(flow_id):
-        """'<source> to <target> (<flow id>)' when the system is known."""
-        flow = flow_dict.get(flow_id)
-        if flow is None:
-            return flow_id
-        src = process_name_map.get(flow.P_Start, f"P{flow.P_Start}")
-        dst = process_name_map.get(flow.P_End, f"P{flow.P_End}")
-        return f"{src} → {dst} ({flow_id})"
+        """Description, else '<source> → <target>'; flow ID only for twins."""
+        return flow_labels.get(flow_id, flow_id)
 
     def _deterministic(flow_id, element):
         """Value of the solved run at the selected year, or None."""

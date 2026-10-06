@@ -214,7 +214,48 @@ def build_element_children_map(element_hierarchy, elements):
     return children_map
 
 
-def flow_display_labels(mfa_system):
+def _unique_labels(base):
+    """Append ``[key]`` to labels shared by several keys; bare key on collision."""
+    counts = {}
+    for label in base.values():
+        counts[label] = counts.get(label, 0) + 1
+    labels = {
+        key: label if counts[label] == 1 else f"{label} [{key}]"
+        for key, label in base.items()
+    }
+    # A name could itself look like "X [F_..]" and collide with a
+    # disambiguated one. Vanishingly rare, but the guarantee is the point:
+    # fall back to the bare key, which is unique by definition.
+    seen = {}
+    for key, label in labels.items():
+        seen.setdefault(label, []).append(key)
+    for label, keys in seen.items():
+        if len(keys) > 1:
+            for key in keys:
+                labels[key] = str(key)
+    return labels
+
+
+def process_display_labels(mfa_system):
+    """One readable, unique label per process: its name, ``P<id>`` without one.
+
+    A name shared by several processes gets ``[P<id>]`` appended, the same rule
+    as :func:`flow_display_labels`.
+
+    Returns
+    -------
+    dict
+        {process_id (int): label}
+    """
+    base = {}
+    for p in getattr(mfa_system, "ProcessList", None) or []:
+        pid = int(p.ID)
+        name = getattr(p, "Name", None)
+        base[f"P{pid}"] = str(name).strip() if name and str(name).strip() else f"P{pid}"
+    return {int(key[1:]): label for key, label in _unique_labels(base).items()}
+
+
+def flow_display_labels(mfa_system, route_fallback=False):
     """One human-readable label per flow, guaranteed unique across the system.
 
     The descriptive name from ``_flow_descriptions`` is the natural label, but
@@ -229,31 +270,32 @@ def flow_display_labels(mfa_system):
     unique, and the same identifier used everywhere else (MC parameters,
     scenarios, hover text).
 
+    Parameters
+    ----------
+    route_fallback : bool
+        For plot labels: a flow without a description is named by its route,
+        ``"<source> → <target>"`` (process names), instead of its bare ID.
+
     Returns
     -------
     dict
         {flow_id: label}, one entry per flow in ``mfa_system.FlowDict``.
     """
     descriptions = getattr(mfa_system, "_flow_descriptions", {}) or {}
-    base = {fid: (descriptions.get(fid) or fid) for fid in mfa_system.FlowDict}
-    counts = {}
-    for label in base.values():
-        counts[label] = counts.get(label, 0) + 1
-    labels = {
-        fid: label if counts[label] == 1 else f"{label} [{fid}]"
-        for fid, label in base.items()
-    }
-    # A description could itself look like "X [F_..]" and collide with a
-    # disambiguated one. Vanishingly rare, but the guarantee is the point of
-    # this function: fall back to the bare flow ID, which is unique by definition.
-    seen = {}
-    for fid, label in labels.items():
-        seen.setdefault(label, []).append(fid)
-    for label, fids in seen.items():
-        if len(fids) > 1:
-            for fid in fids:
-                labels[fid] = fid
-    return labels
+    processes = process_display_labels(mfa_system) if route_fallback else {}
+    base = {}
+    for fid, flow in mfa_system.FlowDict.items():
+        label = descriptions.get(fid)
+        if not label and route_fallback:
+            name = getattr(flow, "Name", None)
+            if name and name != fid:
+                label = name
+            elif getattr(flow, "P_Start", None) is not None and getattr(flow, "P_End", None) is not None:
+                src = processes.get(int(flow.P_Start), f"P{flow.P_Start}")
+                dst = processes.get(int(flow.P_End), f"P{flow.P_End}")
+                label = f"{src} → {dst}"
+        base[fid] = label or fid
+    return _unique_labels(base)
 
 
 def validate_element_hierarchy(mfa_system, tolerance=1.0):

@@ -27,28 +27,26 @@ _SCENARIO_DASHES = ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"
 
 
 def _build_flow_name_map(mfa_system):
-    """Build descriptive flow names from process names: 'ProcessA -> ProcessB'."""
-    process_name_by_id = {p.ID: p.Name for p in mfa_system.ProcessList}
-    flow_map = {}
-    for flow_id, flow_obj in mfa_system.FlowDict.items():
-        src = process_name_by_id.get(flow_obj.P_Start, f"P{flow_obj.P_Start}")
-        dst = process_name_by_id.get(flow_obj.P_End, f"P{flow_obj.P_End}")
-        flow_map[flow_id] = f"{src} \u2192 {dst}"
-    return flow_map
+    """{flow_id: label} — description, else '<source> → <target>'.
+
+    Unique by construction: flows sharing a name get their ID appended, so two
+    flows on the same route no longer show up as two identical legend entries.
+    """
+    from engine.element_utils import flow_display_labels
+
+    return flow_display_labels(mfa_system, route_fallback=True)
 
 
 def _build_stock_name_map(mfa_system):
-    """Build descriptive stock names from process names: 'ProcessName'."""
+    """{stock_id: process name}; ``P<id>`` without one, ID appended for twins."""
+    from engine.element_utils import process_display_labels
+
+    names = process_display_labels(mfa_system)
     stock_map = {}
     for stock_id in mfa_system.StockDict:
         if stock_id.startswith("S_"):
             pid = int(stock_id.split("_")[1])
-            for p in mfa_system.ProcessList:
-                if p.ID == pid:
-                    stock_map[stock_id] = p.Name
-                    break
-            if stock_id not in stock_map:
-                stock_map[stock_id] = f"Process {pid}"
+            stock_map[stock_id] = names.get(pid, f"P{pid}")
     return stock_map
 
 

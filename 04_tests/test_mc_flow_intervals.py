@@ -132,7 +132,9 @@ def test_flows_are_ranked_with_the_largest_on_top(monkeypatch):
 def test_labels_name_the_processes_when_the_system_is_known(monkeypatch):
     vbox = _capture(monkeypatch, _fake_mc_df(), _fake_mfa_system())
     labels = list(vbox.children[1].data[0].y)
-    assert any("Sawmill" in label and "F_01_02" in label for label in labels)
+    # Named by route; the flow ID appears only to tell same-named flows apart.
+    assert any(label.startswith("Sawmill → ") for label in labels)
+    assert not any("F_01_02" in label for label in labels)
 
 
 def test_labels_fall_back_to_the_flow_id_without_a_system(monkeypatch):

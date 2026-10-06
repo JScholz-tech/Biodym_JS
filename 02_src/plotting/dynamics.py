@@ -1776,7 +1776,7 @@ def plot_process_dynamics(
         make_subplots(
             rows=1,
             cols=3,
-            subplot_titles=("Inflow", "Stock (S)", "Outflow"),
+            subplot_titles=("Inflow", "Stock", "Outflow"),
             horizontal_spacing=0.08,
         )
     )
@@ -2254,7 +2254,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             cols=3,
             subplot_titles=(
                 "Total Inflow",
-                "Absolute Stock (S)",
+                "Absolute Stock",
                 "Outflow (Carbon Emissions)",
             ),
         )
@@ -2488,7 +2488,7 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
                 )
 
             lag = params.get("lag_years", 0) or 0
-            lag_note = f" — lag_years={lag}" if lag else ""
+            lag_note = f" — lag {lag} yr" if lag else ""
             layout_config = get_publication_layout(
                 custom_title=f"Input_Substitution — {process_name} ({element.upper()}){lag_note}",
                 show_grid=True,
@@ -3182,6 +3182,13 @@ def plot_system_stock_composition(mfa_system_results, element=None):
     )
 
 
+def _process_label(mfa_system_results, pid):
+    """Process name for selectors and titles; ``P<id>`` when it has none."""
+    from engine.element_utils import process_display_labels
+
+    return process_display_labels(mfa_system_results).get(int(pid), f"P{pid}")
+
+
 def plot_lfg_gas_production(mfa_system_results, lfg_params):
     """Interactive plot of CH4 and biogenic CO2 production for LFG processes.
 
@@ -3223,7 +3230,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
     process_ids = list(lfg_params.keys())
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         layout=Layout(width="250px"),
     )
@@ -3283,7 +3290,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
                 )
             )
             fig.layout.yaxis.title = y_label
-            fig.layout.title = f"LFG Gas Production — Process {process_id}"
+            fig.layout.title = f"LFG Gas Production — {_process_label(mfa_system_results, process_id)}"
 
     _layout = get_publication_layout(
         x_title="Year",
@@ -3359,7 +3366,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
 
     process_ids = list(lfg_params.keys())
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         layout=Layout(width="250px"),
     )
@@ -3420,7 +3427,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                     marker_color=colors["gas_out"],
                 )
             )
-            fig.layout.title = f"LFG Stable Stock — Process {process_id}"
+            fig.layout.title = f"LFG Stable Stock — {_process_label(mfa_system_results, process_id)}"
 
     _sc0, _unit0 = get_mass_display()
     _layout = get_publication_layout(
@@ -3513,7 +3520,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         return
 
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in valid_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in valid_ids],
         description="LFG Process:",
         style={"description_width": "120px"},
         layout=Layout(width="280px"),
@@ -3683,7 +3690,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
             fig_widget.update_layout(
                 title=dict(
                     text=(
-                        f"IPCC vs MFA Carbon Accounting — Process {process_id}"
+                        f"IPCC vs MFA Carbon Accounting — {_process_label(mfa_system_results, process_id)}"
                         f"<br><sup>{note}</sup>"
                     ),
                     font=dict(size=14),
@@ -3773,7 +3780,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
     process_ids = valid_ids
 
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         style={"description_width": "120px"},
         layout=Layout(width="280px"),

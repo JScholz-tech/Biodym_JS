@@ -73,9 +73,9 @@ def test_labels_read_like_the_model():
     lab = mv.Labels(_system())
     assert lab.output("S_2_material") == "P2 In-use stock"
     assert lab.output_with_element("S_2_DM") == "P2 In-use stock (DM)"
-    assert lab.output("Q_F_01_02_material") == "F_01_02 To stock"
+    assert lab.output("Q_F_01_02_material") == "To stock"
     assert lab.input("TC_E1_01_02_sample") == "TC Sorting → In-use stock (material)"
-    assert lab.input("F_00_01") == "Flow F_00_01"
+    assert lab.input("F_00_01") == "Flow: F_00_01"
     assert lab.input("P02_DSM_lifetime_mean_sample").startswith("P2 In-use stock: DSM")
     assert lab.input("something_else") == "something_else"
 
@@ -206,7 +206,7 @@ def test_multi_window_parameters_keep_their_window():
     lab = mv.Labels(_system())
     assert lab.input("TC_E1_01_02_sample") == "TC Sorting → In-use stock (material)"
     assert lab.input("TC_E1_01_02::1_sample") == "TC Sorting → In-use stock (material) [window 2]"
-    assert lab.input("F_00_01::2030::2040") == "Flow F_00_01 [2030–2040]"
+    assert lab.input("F_00_01::2030::2040") == "Flow: F_00_01 [2030–2040]"
 
 
 def test_windows_from_the_mc_definitions_name_their_years():
@@ -217,4 +217,4 @@ def test_windows_from_the_mc_definitions_name_their_years():
     })
     assert lab.input("TC_E1_01_02_sample").endswith("[2030–2050]")
     assert lab.input("TC_E1_01_02::1_sample").endswith("[2070–2090]")
-    assert lab.input("F_00_01") == "Flow F_00_01"
+    assert lab.input("F_00_01") == "Flow: F_00_01"
