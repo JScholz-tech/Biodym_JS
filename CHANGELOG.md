@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Monte Carlo: FOMP and DSM constants can share one draw (`MC_Flow_Group`,
+  "Shared draw" column in the SystemDefiner), as flows already could. Use it
+  when two processes model the same thing — e.g. two SOC pools of one soil, split
+  only to keep straw origins apart: drawn independently, the same soil decayed at
+  two rates in one run. Members must be of one kind and, for FOMP/DSM, carry the
+  same distribution and parameters; TCs still cannot share a draw (they are
+  renormalised across their siblings). The unpaired sampler now resolves a group
+  from the same member as the paired one.
 - FOMP processes can start with an initial stock: the same Initial Stock tab
   and `initial_stocks` entry as DSM (stock config `Stock_with_InitialStock_Decay`),
   plus a FOMP-only `labile_share` (default 0 = all recalcitrant). The tab can fill
