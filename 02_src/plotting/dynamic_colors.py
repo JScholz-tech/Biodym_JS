@@ -16,22 +16,15 @@ Date: 2025-11-04
 import colorsys
 from typing import List, Dict, Optional, Tuple
 
+from .themes import ELEMENT_COLORS, series_colors
+
 
 # =============================================================================
 # COLOR PALETTES
 # =============================================================================
 
-# Default palette — Okabe-Ito color-blind friendly (safe for all types of color vision)
-DEFAULT_ELEMENT_PALETTE = [
-    "#0173B2",  # Blue - material
-    "#56B4E9",  # Sky Blue - water
-    "#E69F00",  # Orange - dry matter
-    "#CC79A7",  # Pink - carbon
-    "#009E73",  # Teal - nitrogen
-    "#F0E442",  # Yellow - phosphorus
-    "#D55E00",  # Vermillion - additional
-    "#999999",  # Gray - additional
-]
+# Default palette — the shared BioDYM palette (Okabe-Ito, then Tol muted)
+DEFAULT_ELEMENT_PALETTE = series_colors(16)
 
 # Legacy palette (original bright colors, NOT colorblind-safe)
 LEGACY_ELEMENT_PALETTE = [
@@ -57,17 +50,8 @@ GRAYSCALE_ELEMENT_PALETTE = [
     "#DCDCDC",  # Very light gray
 ]
 
-# Stock colors (distinct from flow colors, more muted)
-STOCK_PALETTE = [
-    "#6F42C1",  # Purple - default stock
-    "#28A745",  # Green - material stock
-    "#17A2B8",  # Teal - water stock
-    "#FD7E14",  # Dark orange - dry matter stock
-    "#DC3545",  # Dark red - carbon stock
-    "#6610F2",  # Indigo - additional
-    "#20C997",  # Turquoise - additional
-    "#E83E8C",  # Magenta - additional
-]
+# Stock colours follow the element (a stock and its flows read as one)
+STOCK_PALETTE = DEFAULT_ELEMENT_PALETTE
 
 
 # =============================================================================
@@ -145,9 +129,19 @@ class ElementColorManager:
         base_palette = self._get_base_palette()
         element_colors = {}
 
-        # Assign colors from palette
+        # Known elements keep their fixed colour (themes.ELEMENT_COLORS) in the
+        # default scheme; the rest take palette colours in order.
+        fixed = ELEMENT_COLORS if base_palette is DEFAULT_ELEMENT_PALETTE else {}
+        free = [c for c in base_palette if c not in fixed.values()] or base_palette
+        k = 0
         for i, element in enumerate(self.elements):
-            if i < len(base_palette):
+            if str(element).lower() in fixed:
+                element_colors[element] = fixed[str(element).lower()]
+                continue
+            if k < len(free):
+                element_colors[element] = free[k]
+                k += 1
+            elif i < len(base_palette):
                 element_colors[element] = base_palette[i]
             else:
                 # Generate additional colors if needed
@@ -159,12 +153,8 @@ class ElementColorManager:
         """Assign distinct stock colors (more muted than flow colors)."""
         stock_colors = {}
 
-        for i, element in enumerate(self.elements):
-            if i < len(STOCK_PALETTE):
-                stock_colors[element] = STOCK_PALETTE[i]
-            else:
-                # Generate muted variation of element color
-                stock_colors[element] = self._mute_color(self.element_colors[element])
+        for element in self.elements:
+            stock_colors[element] = self.element_colors[element]
 
         return stock_colors
 

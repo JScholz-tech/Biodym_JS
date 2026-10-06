@@ -22,6 +22,7 @@ from ipywidgets import (
 from IPython.display import display, clear_output
 
 from .themes import (
+    series_colors,
     element_label,
     get_publication_layout,
     get_element_color,
@@ -70,7 +71,7 @@ def _add_reference_lines(fig, values, deterministic=None, color=None, show_band=
                       fillcolor=line_color, opacity=0.08, line_width=0, layer="below")
     _vline(fig, med, dict(color=line_color, width=2))
     if deterministic is not None and np.isfinite(deterministic):
-        _vline(fig, deterministic, dict(color="#c0392b", width=2, dash="dot"))
+        _vline(fig, deterministic, dict(color=BIOYM_COLORS["deterministic"], width=2, dash="dot"))
     return med, lo, hi
 
 
@@ -616,7 +617,7 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
 
 
 def plot_sensitivity_heatmap(
-    mc_results_df, outputs=None, method="prcc", parameters=None, show=False
+    mc_results_df, outputs=None, method="prcc", parameters=None, show=False, run_info=None
 ):
     """Heatmap of a sensitivity coefficient: parameters (rows) × outputs (columns).
 
@@ -634,6 +635,9 @@ def plot_sensitivity_heatmap(
         Passed to ``compute_sensitivity``.
     show : bool
         Call ``fig.show()`` before returning.
+    run_info : pd.DataFrame, optional
+        The MC frame the table came from, for the "n = …, seed …" note when a
+        computed table (which does not carry it) is passed.
 
     Returns
     -------
@@ -709,7 +713,7 @@ def plot_sensitivity_heatmap(
     layout_config["height"] = _rows_height(layout_config, len(matrix.index), 32)
     layout_config["margin"]["l"] = 180
     fig.update_layout(**layout_config)
-    add_mc_note(fig, mc_results_df)
+    add_mc_note(fig, run_info if run_info is not None else mc_results_df)
     if show:
         fig.show()
     return fig
@@ -933,7 +937,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
                         x=time_points,
                         y=det_path,
                         mode="lines",
-                        line=dict(color="#c0392b", width=2, dash="dot"),
+                        line=dict(color=BIOYM_COLORS["deterministic"], width=2, dash="dot"),
                         name="Deterministic",
                     )
                 )
@@ -1264,7 +1268,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
                 return
 
             # Define a color cycle for the histograms
-            color_cycle = px.colors.qualitative.Plotly
+            color_cycle = series_colors(17)
 
             # Reverse mapping from display name back to stock_id
             display_to_stock_id = {v: k for k, v in stock_id_to_display.items()}
@@ -1652,7 +1656,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             effects = go.Figure()
 
             for idx, scenario in enumerate(scenarios):
-                colour = px.colors.qualitative.Set2[idx % len(px.colors.qualitative.Set2)]
+                colour = series_colors(len(scenarios))[idx]
                 b, s = _aligned(metric, scenario)
                 levels.add_trace(
                     go.Histogram(x=s, name=scenario, opacity=0.6, marker_color=colour)
@@ -1684,8 +1688,9 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             apply_theme(lvl_layout)
             levels.update_layout(**lvl_layout)
             add_mc_note(levels, paired_results)
-            levels.update_layout(barmode="overlay", height=430,
-                                 legend=dict(orientation="h", y=-0.25))
+            # legend well below the x-axis title, with room for it
+            levels.update_layout(barmode="overlay", height=480, margin=dict(b=140),
+                legend=dict(orientation="h", y=-0.35, x=0.5, xanchor="center"))
 
             eff_layout = get_publication_layout(
                 size="large",
@@ -1697,11 +1702,12 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             apply_theme(eff_layout)
             effects.update_layout(**eff_layout)
             add_mc_note(effects, paired_results)
-            effects.update_layout(barmode="overlay", height=430,
-                                  legend=dict(orientation="h", y=-0.25))
+            # legend well below the x-axis title, with room for it
+            effects.update_layout(barmode="overlay", height=480, margin=dict(b=140),
+                legend=dict(orientation="h", y=-0.35, x=0.5, xanchor="center"))
             # "No effect" reference. A distribution sitting clear of this line is
             # the claim; one straddling it is not.
-            effects.add_vline(x=0, line_width=2, line_dash="dash", line_color="#c0392b")
+            effects.add_vline(x=0, line_width=2, line_dash="dash", line_color=BIOYM_COLORS["deterministic"])
 
             display(levels)
             display(effects)

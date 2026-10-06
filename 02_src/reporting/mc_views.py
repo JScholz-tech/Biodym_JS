@@ -19,7 +19,7 @@ TIMESERIES = "_timeseries"
 SAMPLE = "_sample"
 #: Process logics whose "stock" is a running total of what crossed the system
 #: boundary rather than material held inside the system.
-BOUNDARY_LOGICS = ("Input", "Output")
+from engine.element_utils import BOUNDARY_LOGICS, boundary_ids  # noqa: E402,F401  (re-export)
 
 
 # ── Year ──────────────────────────────────────────────────────────────────────
@@ -79,17 +79,6 @@ def element_of(column: str, elements) -> str | None:
 
 
 # ── Columns ───────────────────────────────────────────────────────────────────
-
-def boundary_ids(process_logic_map: dict | None) -> set[int]:
-    out = set()
-    for pid, logic in (process_logic_map or {}).items():
-        try:
-            if str(logic) in BOUNDARY_LOGICS:
-                out.add(int(pid))
-        except (TypeError, ValueError):
-            continue
-    return out
-
 
 def _numeric(df, col):
     return pd.api.types.is_numeric_dtype(df[col])

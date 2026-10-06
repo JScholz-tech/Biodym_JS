@@ -13,6 +13,7 @@ from IPython.display import display
 
 from .export_publication import export_figure
 from .themes import (
+    series_colors,
     unit_label,
     element_label,
     apply_theme,
@@ -219,7 +220,7 @@ def plot_multi_scenario_comparison(
                     go.Bar(
                         x=scenarios_to_plot,
                         y=values,
-                        name=item,
+                        name=item_display_name,
                         marker_color=colors,
                         opacity=0.8,
                     )
@@ -230,7 +231,7 @@ def plot_multi_scenario_comparison(
                         x=scenarios_to_plot,
                         y=values,
                         mode="lines+markers",
-                        name=item,
+                        name=item_display_name,
                         line=dict(color=element_color, width=3),
                         marker=dict(color=element_color, size=8),
                         opacity=0.8,
@@ -703,7 +704,7 @@ def plot_scenario_stock_publication(
         stock_labels = stock_name_map
 
     # Colours: default matches case-study scheme (teal-blue, magenta, amber)
-    _DEFAULT_COLORS = ["#1A6FAA", "#B0306A", "#D4A017", "#4A6741", "#6B5B7B"]
+    _DEFAULT_COLORS = series_colors(5)
     colors = list(stock_colors) if stock_colors is not None else _DEFAULT_COLORS
 
     _sc, _unit = get_mass_display()

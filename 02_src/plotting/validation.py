@@ -718,7 +718,7 @@ def plot_dynamic_process_balance(
                     mode="lines",
                     line=dict(color=_c_resid, width=1.5),
                     fill="tozeroy",
-                    fillcolor="rgba(108,117,125,0.15)",
+                    fillcolor="rgba(153,153,153,0.15)",  # NEUTRAL_GREY
                     hovertemplate=f"Mass Balance Error: %{{y:.2e}} {_unit}<extra></extra>",
                 ),
                 row=2,
@@ -734,6 +734,9 @@ def plot_dynamic_process_balance(
                 y_title=y_label(element, rate=True),
             )
             apply_theme(layout_config)
+            # Only the lower panel names the shared year axis; a title under the
+            # upper panel would sit on the lower panel's subplot title.
+            layout_config["xaxis"]["title"] = {"text": ""}
             layout_config["xaxis2"] = {"title": "Year"}
             layout_config["yaxis2"] = {
                 "title": f"Mass balance error ({unit_label(element, rate=True)})",

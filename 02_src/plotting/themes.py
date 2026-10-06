@@ -93,6 +93,9 @@ def set_theme(name: str) -> None:
     if name not in THEMES:
         raise ValueError(f"Unknown theme '{name}'. Choose from: {list(THEMES)}")
     _ACTIVE_THEME = name
+    import plotly.io as pio
+
+    pio.templates.default = _template_name(name)
 
 
 def active_theme_name() -> str:
@@ -122,6 +125,94 @@ def get_theme(name: str) -> dict:
 JIE_MAX_HEIGHT = 884
 
 
+def _template_name(theme: str) -> str:
+    return f"biodym_{theme}"
+
+
+def _register_templates() -> None:
+    """One plotly template per theme (palette, fonts, grid, legend).
+
+    Every figure gets them — also figures built with make_subplots or
+    update_xaxes that never pass through apply_theme — because set_theme()
+    makes the active one plotly's default template.
+    """
+    import plotly.graph_objects as go
+    import plotly.io as pio
+
+    for name, t in THEMES.items():
+        tpl = go.layout.Template(pio.templates["plotly_white"])
+        axis = dict(
+            gridcolor=t["grid_color"], griddash=t["grid_dash"],
+            tickfont=dict(size=t["font_tick"]), title=dict(font=dict(size=t["font_axis"])),
+            zerolinecolor=t["grid_color"],
+        )
+        tpl.layout.update(
+            colorway=series_colors(16),
+            # black text everywhere (plotly_white's default is a blue-grey)
+            font=dict(size=t["font_tick"], color="#000000"),
+            title=dict(font=dict(color="#000000")),
+            legend=dict(font=dict(size=t["font_legend"])),
+            xaxis=axis, yaxis=axis,
+        )
+        pio.templates[_template_name(name)] = tpl
+
+
+def finalize_figure(fig, theme: str | None = None, resize: bool = False):
+    """Last layout step of a figure: the theme on every axis, legend, title policy.
+
+    Layout only — traces are never touched, so it can run on a figure built in
+    any theme (plan 261006 §2). Changes ``fig`` in place and returns it.
+
+    Parameters
+    ----------
+    theme : str, optional
+        Theme to apply; default the active one.
+    resize : bool
+        Also set the theme's width and height (exports). On screen the plot
+        functions choose their own size (multi-panel figures are wider).
+    """
+    name = theme or _ACTIVE_THEME
+    t = THEMES[name]
+    if resize:
+        w0, h0 = fig.layout.width, fig.layout.height
+        height = t["height"]
+        # Only figures made taller than the exploratory default (stacked
+        # subplot rows) keep their aspect ratio.
+        if w0 and h0 and h0 > THEMES["exploratory"]["height"]:
+            height = min(max(round(h0 * t["width"] / w0), t["height"]), JIE_MAX_HEIGHT)
+        fig.update_layout(width=t["width"], height=height, margin=t["margin"])
+
+    fig.update_layout(template=_template_name(name), font=dict(size=t["font_tick"]))
+    if not t["show_title"]:
+        fig.layout.title.text = None
+    axis_style = dict(
+        title_font=dict(size=t["font_axis"]),
+        tickfont=dict(size=t["font_tick"]),
+        gridcolor=t["grid_color"],
+        griddash=t["grid_dash"],
+    )
+    fig.update_xaxes(**axis_style)
+    fig.update_yaxes(**axis_style)
+    fig.for_each_xaxis(_plain_year_ticks)
+    if t["legend_below"]:
+        fig.update_layout(legend=dict(
+            orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
+            font=dict(size=t["font_legend"]),
+        ))
+    # The n/seed note sits above the plot area and needs room there
+    if any((a.text or "").startswith("n = ") for a in fig.layout.annotations):
+        top = fig.layout.margin.t
+        fig.update_layout(margin=dict(t=max(top or 0, 40)))
+    return fig
+
+
+def _plain_year_ticks(axis) -> None:
+    """A year axis never gets thousands separators (2030, not 2,030)."""
+    title = (axis.title.text or "") if axis.title else ""
+    if title.strip().lower() == "year" and axis.tickformat in (",", ",d", ",.0f"):
+        axis.tickformat = "d"
+
+
 def apply_jie_layout(fig):
     """Return a copy of ``fig`` restyled to the JIE spec; ``fig`` is untouched.
 
@@ -133,41 +224,7 @@ def apply_jie_layout(fig):
     """
     import plotly.graph_objects as go
 
-    t = THEMES["jie"]
-    out = go.Figure(fig)
-    w0, h0 = out.layout.width, out.layout.height
-    height = t["height"]
-    # Only figures made taller than the exploratory default (stacked subplot
-    # rows) keep their aspect ratio; ordinary figures get the JIE height.
-    if w0 and h0 and h0 > THEMES["exploratory"]["height"]:
-        height = min(max(round(h0 * t["width"] / w0), t["height"]), JIE_MAX_HEIGHT)
-
-    out.update_layout(
-        width=t["width"],
-        height=height,
-        template=t["template"],
-        font=dict(size=t["font_tick"]),
-        margin=t["margin"],
-        title=None,
-        showlegend=out.layout.showlegend,
-    )
-    out.layout.title.text = None
-    axis_style = dict(
-        title_font=dict(size=t["font_axis"]),
-        tickfont=dict(size=t["font_tick"]),
-        gridcolor=t["grid_color"],
-        griddash=t["grid_dash"],
-    )
-    out.update_xaxes(**axis_style)
-    out.update_yaxes(**axis_style)
-    out.update_layout(legend=dict(
-        orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
-        font=dict(size=t["font_legend"]),
-    ))
-    # The n/seed note sits above the plot area and needs room there
-    if any((a.text or "").startswith("n = ") for a in out.layout.annotations):
-        out.update_layout(margin=dict(t=max(t["margin"]["t"], 40)))
-    return out
+    return finalize_figure(go.Figure(fig), "jie", resize=True)
 
 
 def apply_theme(layout: dict) -> dict:
@@ -203,7 +260,7 @@ def apply_theme(layout: dict) -> dict:
     layout["height"] = _t["height"]
 
     # Plotly template (sets overall look before any overrides)
-    layout["template"] = _t.get("template", "plotly_white")
+    layout["template"] = _template_name(_ACTIVE_THEME)
 
     # Global tick font
     layout["font"]["size"] = _t["font_tick"]
@@ -559,24 +616,70 @@ def add_mc_note(fig, mc_results) -> None:
 # ESSENTIAL COLOR PALETTES
 # =============================================================================
 
-# Primary BioDYM Color Palette
+# ── Palette (plan 261006 D11) ────────────────────────────────────────────────
+# Okabe-Ito (Okabe & Ito 2008): colour-blind safe, eight colours. Yellow is too
+# light for lines on white, so it only fills areas.
+OKABE_ITO = {
+    "blue": "#0072B2",
+    "orange": "#E69F00",
+    "green": "#009E73",
+    "purple": "#CC79A7",
+    "sky": "#56B4E9",
+    "vermillion": "#D55E00",
+    "black": "#000000",
+    "yellow": "#F0E442",
+}
+# Paul Tol "muted": the next nine colours when a figure has more series.
+TOL_MUTED = ["#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE",
+             "#882255", "#44AA99", "#999933", "#AA4499"]
+#: Neutral grey for "Other", references and boundaries.
+NEUTRAL_GREY = "#999999"
+#: Ordered sequential ramp for ordered categories (DSM cohorts, pools).
+SEQUENTIAL_BLUES = ["#08306B", "#2171B5", "#4292C6", "#6BAED6", "#9ECAE1", "#C6DBEF"]
+
+#: Series order for lines (no yellow) and for filled areas (yellow last).
+_LINE_ORDER = ["blue", "orange", "green", "purple", "sky", "vermillion", "black"]
+_FILL_ORDER = _LINE_ORDER[:-1] + ["yellow", "black"]
+
+
+def series_colors(n: int, fill: bool = False) -> list:
+    """``n`` distinct series colours: Okabe-Ito first, then Tol muted, then repeat.
+
+    ``fill=True`` for stacked areas / bars, where Okabe-Ito yellow is usable.
+    Beyond 7 (lines) or 8 (fills) the Tol muted colours follow; past that the
+    cycle repeats and callers should vary the line style.
+    """
+    base = [OKABE_ITO[k] for k in (_FILL_ORDER if fill else _LINE_ORDER)] + TOL_MUTED
+    return [base[i % len(base)] for i in range(max(int(n), 0))]
+
+
+#: Every colour a categorical BioDYM figure may use (the rendering test checks it).
+PALETTE_COLORS = set(OKABE_ITO.values()) | set(TOL_MUTED) | {NEUTRAL_GREY} | set(SEQUENTIAL_BLUES)
+
+# Primary BioDYM colour roles, mapped onto the palette.
 BIOYM_COLORS = {
-    "primary": "#2E86AB",  # Deep blue - main elements
-    "secondary": "#A23B72",  # Deep pink - secondary elements
-    "accent": "#F18F01",  # Orange - highlights
-    "neutral": "#6C757D",  # Gray - neutral elements
-    "light": "#F8F9FA",  # Light gray - backgrounds
-    "dark": "#000000",  # Black - text (print-optimized)
-    "stock": "#6F42C1",  # Purple - stock elements
+    "primary": OKABE_ITO["blue"],
+    "secondary": OKABE_ITO["purple"],
+    "accent": OKABE_ITO["orange"],
+    "neutral": NEUTRAL_GREY,
+    "light": "#F8F9FA",  # backgrounds only
+    "dark": OKABE_ITO["black"],
+    "stock": OKABE_ITO["green"],
+    "deterministic": OKABE_ITO["vermillion"],  # deterministic run next to MC results
 }
 
-# Element-Specific Colors — Okabe-Ito colorblind-safe palette
+# Element colours: fixed, so an element looks the same in every figure.
 ELEMENT_COLORS = {
-    "material": "#0173B2",  # Blue - main material flow
-    "wc": "#56B4E9",  # Sky Blue - water content
-    "dm": "#E69F00",  # Orange - dry matter
-    "cc": "#CC79A7",  # Pink - carbon content
+    "material": OKABE_ITO["blue"],
+    "wc": OKABE_ITO["sky"],
+    "dm": OKABE_ITO["orange"],
+    "tc": OKABE_ITO["purple"],
+    "cc": OKABE_ITO["purple"],
+    "toc": OKABE_ITO["green"],
+    "tic": OKABE_ITO["vermillion"],
+    "ash_content": NEUTRAL_GREY,
 }
+PALETTE_COLORS |= set(ELEMENT_COLORS.values())
 
 # Process Type Colors (for BioDYM process logic)
 PROCESS_COLORS = {
@@ -589,14 +692,8 @@ PROCESS_COLORS = {
     "lfg": "#1A7A4A",  # Dark green - Landfill Gas processes
 }
 
-# Stock Colors — muted Okabe-Ito variants for stock visualization
-STOCK_COLORS = {
-    "default": "#6F42C1",  # Purple - default stock color
-    "material": "#015A8C",  # Dark Blue - material stocks
-    "wc": "#3D8AB8",  # Muted Sky Blue - water content stocks
-    "dm": "#B87D00",  # Dark Orange - dry matter stocks
-    "cc": "#A35E84",  # Muted Pink - carbon content stocks
-}
+# Stock colours: the element's colour (a stock and its flows read as one).
+STOCK_COLORS = {"default": BIOYM_COLORS["stock"], **ELEMENT_COLORS}
 
 # =============================================================================
 # TYPOGRAPHY & LAYOUT
@@ -824,7 +921,7 @@ def get_element_color(element_name):
         The hexadecimal color code (e.g., '#0173B2') for the given element.
         If the element name is not found, it defaults to the primary BioDYM color.
     """
-    return ELEMENT_COLORS.get(element_name.lower(), BIOYM_COLORS["primary"])
+    return ELEMENT_COLORS.get(str(element_name).lower(), BIOYM_COLORS["primary"])
 
 
 def get_process_color(process_type):
@@ -1003,3 +1100,8 @@ def get_export_filename(plot_type, element=None, process=None, timestamp=None):
         filename_parts.append(timestamp)
 
     return "_".join(filename_parts)
+
+
+# Templates exist from import on; the default theme's is plotly's default.
+_register_templates()
+set_theme(_ACTIVE_THEME)

@@ -214,6 +214,37 @@ def build_element_children_map(element_hierarchy, elements):
     return children_map
 
 
+#: Process logics that mark the system boundary (plan 261006 D5). A separate
+#: discussion may widen this (inputs inside the system, STAN-style boundary);
+#: every plot reads it through boundary_ids / system_boundary_ids only.
+BOUNDARY_LOGICS = ("Input", "Output")
+
+
+def boundary_ids(process_logic_map) -> set:
+    """Process IDs whose logic marks the system boundary."""
+    out = set()
+    for pid, logic in (process_logic_map or {}).items():
+        try:
+            if str(logic) in BOUNDARY_LOGICS:
+                out.add(int(pid))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def system_boundary_ids(mfa_system) -> set:
+    """Boundary processes of a solved system (its stored process-logic map).
+
+    Falls back to process 0 — by convention the environment — for systems
+    built without a logic map.
+    """
+    logic = getattr(mfa_system, "_process_logic_map", None)
+    if logic:
+        return boundary_ids(logic)
+    ids = {int(p.ID) for p in getattr(mfa_system, "ProcessList", []) or []}
+    return {0} & ids
+
+
 def _unique_labels(base):
     """Append ``[key]`` to labels shared by several keys; bare key on collision."""
     counts = {}
