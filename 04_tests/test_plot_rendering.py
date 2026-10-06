@@ -46,6 +46,11 @@ def test_every_plot_renders_and_follows_the_rules(solved, theme):
             findings.append(f"{r.kind}: no figure")
         for i, fig in enumerate(r.figures):
             findings += [f"{r.kind}[{i}]: {msg}" for msg in h.check(r.kind, fig, h.study_names(solved))]
+            if theme == "exploratory":  # what "Export figures" writes from this screen
+                from plotting.themes import apply_jie_layout
+
+                findings += [f"{r.kind}[{i}] [export]: {msg}" for msg in
+                             h.check(r.kind, apply_jie_layout(fig), h.study_names(solved), jie=True)]
     assert not findings, f"{solved['study']} ({theme}):\n  " + "\n  ".join(findings)
 
 
@@ -66,3 +71,31 @@ def test_the_rules_catch_what_they_promise():
     twins = go.Figure(go.Scatter(x=[1, 2], y=[1, 2], name="Bark [F_59_62]"))
     twins.update_layout(yaxis_title="Dry matter (Mg)")
     assert h.check("flow_dynamics", twins) == []
+
+
+def test_the_new_rules_catch_what_they_promise():
+    """Element codes, things below rotated labels, empty figures, screen notes in JIE."""
+    import plotly.graph_objects as go
+
+    codes = go.Figure(go.Bar(x=[1], y=["Flow"], orientation="h", name="TC"))
+    codes.add_trace(go.Bar(x=[1], y=["Flow"], orientation="h", name="Remaining DM"))
+    codes.update_layout(title_text="Flows — Element: MATERIAL")
+    msgs = " | ".join(h.check("flow_composition", codes))
+    assert "element code 'TC'" in msgs and "'Remaining DM'" in msgs and "code in title" in msgs
+
+    rotated = go.Figure([go.Bar(x=["A long process", "B"], y=[1, 2], name="TC"),
+                         go.Bar(x=["A long process", "B"], y=[1, 2], name="DM")])
+    rotated.update_layout(xaxis=dict(tickangle=-60), legend=dict(y=-0.22, orientation="h"),
+                          yaxis_title="Error (Mg yr⁻¹)")
+    rotated.add_annotation(text="* footnote", xref="paper", yref="paper", x=0.5, y=-0.3)
+    msgs = " | ".join(h.check("total_mass_balance_error", rotated))
+    assert "legend below rotated" in msgs and "annotation below rotated" in msgs
+
+    empty = go.Figure(go.Bar(x=["P"], y=[0.0]))
+    empty.update_layout(yaxis_title="Material (Mg)")
+    assert "empty figure" in " | ".join(h.check("stock_bar_chart", empty))
+
+    note = go.Figure(go.Scatter(x=[1, 2], y=[1, 2]))
+    note.update_layout(yaxis_title="Material (Mg)")
+    note.add_annotation(text="2 hidden", name="screen_note", xref="paper", yref="paper", x=0, y=1)
+    assert "screen-only note" in " | ".join(h.check("stock_bar_chart", note, jie=True))

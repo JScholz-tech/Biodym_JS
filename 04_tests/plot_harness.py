@@ -140,6 +140,14 @@ def plot_calls(s: dict) -> list:
 
     m, calls = s["mfa"], []
     add = lambda kind, fn: calls.append((kind, fn))  # noqa: E731
+    from plotting.composition import plot_flow_composition, plot_flow_composition_sunburst
+
+    add("interactive_sankey", lambda: plotting.plot_interactive_sankey(
+        m, s["dsm_params"], s["fomp_params"], bom_params=s["bom_params"]))
+    add("flow_composition", lambda: plot_flow_composition(m))
+    add("flow_composition_sunburst", lambda: plot_flow_composition_sunburst(m))
+    add("optimized_mass_balance_error", lambda: plotting.plot_optimized_mass_balance_error(
+        m, enable_export=False))
     add("flow_dynamics", lambda: plotting.plot_flow_dynamics(m))
     add("stock_bar_chart", lambda: plotting.plot_stock_bar_chart(m, title="Stock Levels Over Time"))
     add("system_stock_composition", lambda: plotting.plot_system_stock_composition(m))
@@ -260,7 +268,35 @@ def _texts(fig):
             vals = getattr(t, axis, None)
             if isinstance(vals, (list, tuple)) and vals and isinstance(vals[0], str):
                 out.extend(("category", v) for v in vals)
+        if t.type == "sunburst" and t.labels is not None:
+            out.extend(("label", v) for v in t.labels)
     return out
+
+
+def _element_codes():
+    from element_names import DEFAULT_ELEMENT_LABELS
+
+    return {k.lower() for k in DEFAULT_ELEMENT_LABELS}
+
+
+def _rotated_categories(fig):
+    """x axes with rotated category labels (they hang far below the plot)."""
+    cats = any(isinstance(getattr(t, "x", None), (list, tuple)) and t.x
+               and isinstance(t.x[0], str) for t in fig.data)
+    return cats and any((fig.layout[k].tickangle or 0) not in (0, None)
+                        for k in fig.layout if re.match(r"xaxis\d*$", k))
+
+
+def _panel_text(fig, k):
+    """y-axis title of panel k plus the subplot title above it."""
+    ax = fig.layout["yaxis" if k == 1 else f"yaxis{k}"]
+    text = (ax.title.text or "") if ax.title else ""
+    xa = fig.layout["xaxis" if k == 1 else f"xaxis{k}"]
+    lo, hi = (xa.domain or (0, 1))
+    for a in fig.layout.annotations or ():
+        if a.xref == "paper" and a.x is not None and lo <= a.x <= hi and (a.y or 0) >= 0.9:
+            text += " " + (a.text or "")
+    return text
 
 
 def _colors(trace):
@@ -286,11 +322,12 @@ def _hex(color: str) -> str | None:
     return None
 
 
-def check(kind: str, fig, names=()) -> list:
+def check(kind: str, fig, names=(), jie=None) -> list:
     """Rule violations of one figure, as readable sentences.
 
     ``names``: the study's own process/flow names. A tutorial may really call a
     process "Process 1 (Construction Material)"; that is data, not a raw ID.
+    ``jie``: judge as JIE output (default: the active theme).
     """
     from plotting.themes import PALETTE_COLORS
 
@@ -300,7 +337,7 @@ def check(kind: str, fig, names=()) -> list:
 
     # 1 every y axis that carries data has a title, and a mass title has a unit
     used_y = {getattr(t, "yaxis", None) or "y" for t in fig.data if t.type not in ("sankey", "table")}
-    for ref in used_y:
+    for ref in ([] if kind in _THREE_PANEL else used_y):  # panels: rule 6
         ax = fig.layout["yaxis" + ref[1:]] if ref != "y" else fig.layout.yaxis
         title = (ax.title.text or "").strip() if ax.title else ""
         horizontal = any(getattr(t, "orientation", None) == "h" for t in fig.data)
@@ -335,22 +372,74 @@ def check(kind: str, fig, names=()) -> list:
 
     # 5 the legend sits outside the plot area
     lg = fig.layout.legend
-    if fig.layout.showlegend is not False and sum(1 for t in fig.data if t.showlegend is not False) > 1:
+    if fig.layout.showlegend is not False and sum(1 for t in fig.data if getattr(t, "showlegend", None) is not False) > 1:
         inside = (lg.x is not None and 0 < lg.x < 1) and (lg.y is not None and 0 < lg.y < 1)
         if inside and not (lg.orientation == "h"):
             issues.append(f"legend inside the plot area (x={lg.x}, y={lg.y})")
 
-    # 6 inflow | stock | outflow panels: flows per year, the stock not
+    # 6 inflow | stock | outflow panels: flows per year, the stock not (the
+    #   unit may sit in the y title or, in JIE mode, in the subplot title)
     if kind in _THREE_PANEL:
-        titles = [((fig.layout[k].title.text or "") if fig.layout[k].title else "")
-                  for k in ("yaxis", "yaxis2", "yaxis3")]
+        titles = [_panel_text(fig, k) for k in (1, 2, 3)]
         if YR in titles[1] or not (YR in titles[0] and YR in titles[2]):
             issues.append(f"panel units wrong (flows need {YR}, the stock not): {titles}")
 
-    # 7 JIE figures carry no title (the caption is the paper's)
+    # 6a element codes where a readable name exists (legend, labels, title)
+    from element_names import DEFAULT_ELEMENT_LABELS
+
+    codes = _element_codes()
+    readable = set(DEFAULT_ELEMENT_LABELS.values())
+    for where, text in _texts(fig):
+        word = str(text).strip()
+        bare = re.sub(r"^Remaining\s+", "", word)
+        if where in ("legend", "label") and bare.lower() in codes and bare not in readable:
+            issues.append(f"element code '{word}' in {where} — use element_label()")
+        elif where == "title":
+            m = re.search(r"Element:? (\w+)", word)
+            if m and m.group(1).lower() in codes and m.group(1) not in readable:
+                issues.append(f"element code in title: '{word[:60]}'")
+
+    # 6b nothing hangs below rotated category labels (legend, footnotes)
+    if _rotated_categories(fig):
+        lg = fig.layout.legend
+        if (fig.layout.showlegend is not False and lg.y is not None and lg.y < 0
+                and sum(1 for t in fig.data if getattr(t, "showlegend", None) is not False) > 1):
+            issues.append("legend below rotated category labels")
+        for a in fig.layout.annotations or ():
+            if a.yref == "paper" and a.y is not None and a.y < 0:
+                issues.append(f"annotation below rotated category labels: '{(a.text or '')[:40]}'")
+
+    # 6b' no empty layout entries: an empty annotation is drawn as an arrow at
+    #     (0, 0) and stretches the axis (lost additions inside batch_update)
+    if any(not a.to_plotly_json() for a in fig.layout.annotations or ()):
+        issues.append("empty annotation (drawn as an arrow at 0, 0)")
+    if any(sh.type is None for sh in fig.layout.shapes or ()):
+        issues.append("empty shape")
+
+    # 6c an empty figure says why
+    _plain =[t for t in fig.data if t.type in ("scatter", "bar", "histogram", "box")]
+    if _plain and not special:
+        import math
+
+        def _has_data(t):
+            vals = t.x if t.type in ("histogram", "box") or getattr(t, "orientation", None) == "h" else t.y
+            try:
+                return any(v is not None and not (isinstance(v, float) and math.isnan(v)) and v != 0
+                           for v in (vals if vals is not None else ()))
+            except TypeError:
+                return True
+        if not any(_has_data(t) for t in _plain) and not fig.layout.annotations:
+            issues.append("empty figure without a note")
+
+    # 7 JIE figures carry no title (the caption is the paper's) and no
+    #   screen-only notes
     from plotting.themes import active_theme_name
-    if active_theme_name() == "jie" and fig.layout.title and (fig.layout.title.text or "").strip():
+    if jie is None:
+        jie = active_theme_name() == "jie"
+    if jie and fig.layout.title and (fig.layout.title.text or "").strip():
         issues.append(f"title in JIE mode: '{fig.layout.title.text[:60]}'")
+    if jie and any(a.name == "screen_note" for a in fig.layout.annotations or ()):
+        issues.append("screen-only note in JIE output")
 
     # 8 MC figures name their run
     if _MC.search(kind) and not special:
@@ -403,6 +492,10 @@ def main(argv=None):
                     except Exception as e:  # noqa: BLE001
                         lines.append(f"- {r.kind}[{i}]: PNG failed — {e}")
                 issues = check(r.kind, fig, study_names(s))
+                if a.theme != "jie":  # what the export writes
+                    from plotting.themes import apply_jie_layout
+                    issues += [f"[export] {m}" for m in
+                               check(r.kind, apply_jie_layout(fig), study_names(s), jie=True)]
                 n_issues += len(issues)
                 status = "ok" if not issues else "; ".join(issues)
                 lines.append(f"- `{stem}` — {status}")
