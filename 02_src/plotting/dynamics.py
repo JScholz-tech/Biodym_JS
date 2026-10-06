@@ -28,6 +28,7 @@ from .themes import (
     unit_label,
     element_label,
     species_unit,
+    reference_year,
     FONT_SIZE,
 )
 from .dynamic_colors import ElementColorManager
@@ -2981,7 +2982,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
 
     # Create widgets
     year_slider = IntSlider(
-        min=min(years), max=max(years), step=1, value=min(years), description="Year"
+        min=min(years), max=max(years), step=1, value=reference_year(years), description="Year"
     )
     element_dropdown = Dropdown(
         options=elements, value=elements[0], description="Element"

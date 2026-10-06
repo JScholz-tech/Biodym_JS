@@ -274,6 +274,12 @@ class TransferCoefficient(_Referenced):
     inflow_id: str = ""  # blank => aggregate TC over all inflows
 
 
+#: Plot layouts and display units offered by the editor (plan 261006 D1/D2).
+#: Keep DISPLAY_UNITS in step with plotting.themes.MASS_UNITS.
+PLOT_THEMES = ("exploratory", "jie")
+DISPLAY_UNITS = ("auto", "g", "kg", "t", "Mg", "kt", "Gg", "Mt", "Tg")
+
+
 class ModelSettings(BaseModel):
     start_year: int = 2025
     end_year: int = 2125
@@ -281,6 +287,20 @@ class ModelSettings(BaseModel):
     unit_of_measurement: str = "Mg"
     # Title shown on the Sankey diagram. Blank → the study name is used.
     sankey_title: str = ""
+    # ── Plots (plan 261006) ──────────────────────────────────────────────
+    # Layout of every figure: "exploratory" (wide, titled) or "jie" (174 mm
+    # column, no title). Exports always use the JIE spec regardless.
+    plot_theme: str = "exploratory"
+    # Unit the axes show: "auto" (= unit_of_measurement) or a mass unit the
+    # data is converted to (kg, t, Mg, kt, Gg, Mt, Tg).
+    display_unit: str = "auto"
+    # Readable element names for axis labels, keyed by element code, e.g.
+    # {"material": "Wet biomass"}. Missing entries use the built-in names.
+    element_labels: dict[str, str] = {}
+    # Year of every single-year plot (stock bars, MC histograms). None → end year.
+    reference_year: Optional[int] = None
+    # Time-axis window [from, to] for line plots. Empty → the whole study.
+    plot_x_range: list[int] = []
     hierarchy_level_names: list[str] = ["Product", "Component", "Material", "Element"]
 
     @field_validator("hierarchy_level_names", mode="before")
@@ -356,6 +376,36 @@ class ModelSettings(BaseModel):
         if isinstance(v, str):
             return [e.strip() for e in v.split(",") if e.strip()]
         return v
+
+    @field_validator("plot_theme", mode="before")
+    @classmethod
+    def normalize_plot_theme(cls, v):
+        v = str(v or "").strip().lower()
+        return v if v in PLOT_THEMES else "exploratory"
+
+    @field_validator("display_unit", mode="before")
+    @classmethod
+    def normalize_display_unit(cls, v):
+        v = str(v or "").strip()
+        return v if v in DISPLAY_UNITS else "auto"
+
+    @field_validator("element_labels", mode="before")
+    @classmethod
+    def clean_element_labels(cls, v):
+        if not isinstance(v, dict):
+            return {}
+        return {str(k).strip(): str(t).strip() for k, t in v.items()
+                if str(k).strip() and t is not None and str(t).strip()}
+
+    @field_validator("plot_x_range", mode="before")
+    @classmethod
+    def check_x_range(cls, v):
+        # Two years, ascending; anything else means "the whole study".
+        try:
+            lo, hi = (int(x) for x in (v or []))
+        except (TypeError, ValueError):
+            return []
+        return [lo, hi] if lo < hi else []
 
     @field_validator("selected_scenarios", mode="before")
     @classmethod

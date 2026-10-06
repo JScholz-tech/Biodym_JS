@@ -625,6 +625,12 @@ def load_config_from_yaml(yaml_path: str):
         },
         # Sankey diagram title (blank falls back to the study name)
         "Sankey_Title": sankey_title,
+        # Plot settings (plan 261006) — read by plotting.apply_plot_settings
+        "Plot_Theme": model.get("plot_theme") or "exploratory",
+        "Display_Unit": model.get("display_unit") or "auto",
+        "Element_Labels": dict(model.get("element_labels") or {}),
+        "Reference_Year": model.get("reference_year"),
+        "Plot_X_Range": list(model.get("plot_x_range") or []),
         # Sensitivity analysis
         "Sensitivity_Reference_Members": [r for r in sens_refs if r],
         "Sensitivity_Min_Abs": float(sens.get("min_abs", 0.2)),

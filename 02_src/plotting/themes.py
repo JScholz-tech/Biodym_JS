@@ -29,7 +29,7 @@ _DISPLAY_UNIT: str = "auto"
 
 #: Mass units the display can convert between, as factors to Mg.
 #: t/kt/Mt are shown as written, never renamed to Mg/Gg/Tg.
-MASS_UNITS = {"kg": 1e-3, "t": 1.0, "Mg": 1.0, "kt": 1e3, "Gg": 1e3, "Mt": 1e6, "Tg": 1e6}
+MASS_UNITS = {"g": 1e-6, "kg": 1e-3, "t": 1.0, "Mg": 1.0, "kt": 1e3, "Gg": 1e3, "Mt": 1e6, "Tg": 1e6}
 
 THEMES = {
     # JIE (Springer Nature): single-column text area = 174 mm wide, max height 234 mm.
@@ -93,6 +93,11 @@ def set_theme(name: str) -> None:
     if name not in THEMES:
         raise ValueError(f"Unknown theme '{name}'. Choose from: {list(THEMES)}")
     _ACTIVE_THEME = name
+
+
+def active_theme_name() -> str:
+    """Name of the active theme ('exploratory' or 'jie')."""
+    return _ACTIVE_THEME
 
 
 def get_active_theme() -> dict:
@@ -209,8 +214,9 @@ def apply_theme(layout: dict) -> dict:
         ax.setdefault("tickfont", {})["size"] = _t["font_tick"]
         ax["gridcolor"] = _t["grid_color"]
         ax["griddash"] = _t.get("grid_dash", "dot")
-        if _t["x_range"] is not None:
-            ax["range"] = _t["x_range"]
+        x_range = _X_RANGE or _t["x_range"]
+        if x_range:
+            ax["range"] = list(x_range)
         elif "range" in ax:
             del ax["range"]
 
@@ -367,16 +373,7 @@ def set_mass_unit_from_config(config_obj) -> None:
 
 #: Built-in names for the standard elements (plan 261006 D3). Per-study names
 #: from set_element_labels() take precedence; anything else shows its code.
-DEFAULT_ELEMENT_LABELS = {
-    "material": "Material",
-    "WC": "Water content",
-    "DM": "Dry matter",
-    "Ash_content": "Ash",
-    "TC": "Total carbon",
-    "CC": "Total carbon",
-    "TOC": "Total organic carbon",
-    "TIC": "Total inorganic carbon",
-}
+from element_names import DEFAULT_ELEMENT_LABELS  # noqa: E402  (shared with the SystemDefiner)
 
 #: Bulk fractions are masses of the fraction itself ("Dry matter (Mg)").
 #: Every other element is a tracer and carries its symbol in the unit
@@ -385,6 +382,67 @@ _BULK_ELEMENTS = {"material", "WC", "DM", "Ash_content"}
 _TRACER_SYMBOLS = {"TC": "C", "CC": "C", "TOC": "C", "TIC": "C"}
 
 _ELEMENT_LABELS: dict = {}
+
+# Shared year of single-year plots and time-axis window (plan 261006 D4).
+_REFERENCE_YEAR: int | None = None
+_X_RANGE: list | None = None
+
+
+def set_reference_year(year: int | None) -> None:
+    """Year every single-year plot shows; None → the last year of the study."""
+    global _REFERENCE_YEAR
+    _REFERENCE_YEAR = int(year) if year not in (None, "") else None
+
+
+def reference_year(years) -> int | None:
+    """The reference year if it is one of ``years``, else the last year."""
+    years = list(years or [])
+    if not years:
+        return None
+    return _REFERENCE_YEAR if _REFERENCE_YEAR in years else years[-1]
+
+
+def reference_year_index(years) -> int:
+    """Index of :func:`reference_year` in ``years`` (-1 when it is the last)."""
+    years = list(years or [])
+    year = reference_year(years)
+    if year is None or year == years[-1]:
+        return -1
+    return years.index(year)
+
+
+def set_x_range(x_range) -> None:
+    """Time-axis window ``[from, to]`` for line plots; empty/None → whole study."""
+    global _X_RANGE
+    try:
+        lo, hi = (int(v) for v in (x_range or []))
+        _X_RANGE = [lo, hi] if lo < hi else None
+    except (TypeError, ValueError):
+        _X_RANGE = None
+
+
+def apply_plot_settings(config_obj, theme: str | None = None, display_unit: str | None = None) -> None:
+    """Apply a study's plot settings in one call (plan 261006 D1–D4).
+
+    Reads, with the defaults used when a study (or an Excel input) has none:
+    ``Plot_Theme`` ("exploratory"), the data unit (see
+    set_mass_unit_from_config), ``Display_Unit`` ("auto"), ``Element_Labels``
+    ({}), ``Reference_Year`` (end year) and ``Plot_X_Range`` (whole study).
+    ``theme`` / ``display_unit`` override the study's values, e.g. from the
+    workflow's PLOT_THEME / DISPLAY_UNIT variables.
+    """
+    def _get(attr, default=None):
+        val = getattr(config_obj, attr, None)
+        return default if val is None or (isinstance(val, float) and val != val) else val
+
+    name = str(theme or _get("Plot_Theme", "exploratory")).strip().lower()
+    set_theme(name if name in THEMES else "exploratory")
+    set_mass_unit_from_config(config_obj)
+    set_display_unit(display_unit or _get("Display_Unit", "auto"))
+    labels = _get("Element_Labels", {})
+    set_element_labels(labels if isinstance(labels, dict) else {})
+    set_reference_year(_get("Reference_Year"))
+    set_x_range(_get("Plot_X_Range"))
 
 
 def set_element_labels(labels: dict | None) -> None:

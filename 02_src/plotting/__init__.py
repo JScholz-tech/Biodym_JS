@@ -6,6 +6,7 @@ Plotting Subpackage for BioDYM.
 # Import key plotting functions for easy access
 from .themes import (
     set_theme,
+    active_theme_name,
     get_active_theme,
     get_theme,
     apply_theme,
@@ -19,6 +20,11 @@ from .themes import (
     unit_label,
     MASS_UNITS,
     apply_jie_layout,
+    apply_plot_settings,
+    set_reference_year,
+    reference_year,
+    reference_year_index,
+    set_x_range,
 )
 from .sankey import plot_interactive_sankey
 from .enhanced_sankey import plot_enhanced_sankey, plot_element_multiplot_sankey
@@ -97,6 +103,7 @@ def set_sankey_title_from_config(config_obj) -> None:
 
 __all__ = [
     "set_theme",
+    "active_theme_name",
     "get_active_theme",
     "get_theme",
     "apply_theme",
@@ -110,6 +117,11 @@ __all__ = [
     "unit_label",
     "MASS_UNITS",
     "apply_jie_layout",
+    "apply_plot_settings",
+    "set_reference_year",
+    "reference_year",
+    "reference_year_index",
+    "set_x_range",
     "set_sankey_title_from_config",
     "plot_interactive_sankey",
     "plot_enhanced_sankey",

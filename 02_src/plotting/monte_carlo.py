@@ -32,6 +32,7 @@ from .themes import (
     INTERVAL_95,
     INTERVAL_50,
     add_mc_note,
+    reference_year_index,
 )
 from .export_publication import export_figure
 from engine.element_utils import flow_display_labels, process_display_labels
@@ -106,6 +107,28 @@ def _stock_label(stock_id, mfa_system_results):
     if mfa_system_results is None or not hasattr(mfa_system_results, "ProcessList"):
         return stock_id
     return process_display_labels(mfa_system_results).get(pid, stock_id)
+
+
+def _at_reference_year(mc_results_df, year_index, mfa_system_results):
+    """Resolve ``year_index=None`` to the study's reference year.
+
+    An explicit index is the caller's: the dashboard passes a frame already
+    cut to that year. For None, the frame is cut here, because the plain MC
+    columns hold end-year values and would not match a deterministic value
+    read at another year. Returns ``(frame, year_index)``.
+    """
+    if year_index is not None:
+        return mc_results_df, year_index
+    try:
+        years = list(mfa_system_results.IndexTable.Classification["Time"].Items)
+    except AttributeError:
+        return mc_results_df, -1
+    ix = reference_year_index(years)
+    if ix != -1 and mc_results_df is not None and not mc_results_df.empty:
+        from reporting.mc_views import mc_at_year
+
+        mc_results_df = mc_at_year(mc_results_df, ix)
+    return mc_results_df, ix
 
 
 def _order_elements(elements, mfa_system_results=None):
@@ -977,7 +1000,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
     display(VBox([controls, fig_widget]))
 
 
-def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=None, year_index=-1):
+def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=None, year_index=None):
     """Creates multiple interactive histogram plots for selected Monte Carlo results.
 
     This function provides a multi-select interface to choose several stocks and
@@ -1001,6 +1024,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
     deviation, styled for publication quality. The plots are contained within
     a `VBox` widget, allowing for a flexible display of multiple distributions.
     """
+    mc_results_df, year_index = _at_reference_year(mc_results_df, year_index, mfa_system_results)
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
         return
@@ -1157,7 +1181,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
     display(VBox([controls, plot_container]))
 
 
-def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None, year_index=-1):
+def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None, year_index=None):
     """Creates an interactive plot to compare Monte Carlo result distributions.
 
     This function overlays histograms for multiple selected stocks on the same
@@ -1179,6 +1203,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
     a degree of transparency to facilitate comparison, and a color cycle is
     used to distinguish between different stock distributions.
     """
+    mc_results_df, year_index = _at_reference_year(mc_results_df, year_index, mfa_system_results)
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
         return
@@ -1325,7 +1350,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
     display(VBox([controls, fig_widget]))
 
 
-def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_index=-1):
+def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_index=None):
     """Creates an interactive box plot of Monte Carlo stock distributions.
 
     Complements the histogram views by summarising the uncertainty of several
@@ -1352,6 +1377,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
     for ipywidgets compatibility, mirroring the other Monte Carlo plots. A
     multi-select chooses the stocks and a dropdown chooses the element.
     """
+    mc_results_df, year_index = _at_reference_year(mc_results_df, year_index, mfa_system_results)
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
         return
@@ -1753,7 +1779,7 @@ def _elements_from_mc_columns(mc_results_df, mfa_system_results=None):
     )
 
 
-def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, year_index=-1):
+def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, year_index=None):
     """Ranked uncertainty intervals for the recorded flows, one row per flow.
 
     The Monte Carlo plots elsewhere in this module describe *stocks*. A stock
@@ -1785,6 +1811,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
     Values are final-year, matching the stock plots. The percentile band is
     the spread across iterations, not a confidence interval on a mean.
     """
+    mc_results_df, year_index = _at_reference_year(mc_results_df, year_index, mfa_system_results)
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
         return

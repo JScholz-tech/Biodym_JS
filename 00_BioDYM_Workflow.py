@@ -170,15 +170,15 @@ plt.style.use("default")
 print(f"{Icons.VISUALIZATION} Plotting environment ready")
 
 # ── Plot theme and display unit ──────────────────────────────────────────────
+# Both come from the study (SystemDefiner · 1 General · Plots). Set them here
+# only to override the study for this session; None keeps the study's value.
 # PLOT_THEME sets the layout only:
-#   'exploratory' → 1000×800 px, large fonts, titles visible, legend below (default)
+#   'exploratory' → 1000×800 px, large fonts, titles visible, legend below
 #   'jie'         → 658×440 px (174 mm column), 14 px fonts, no title, legend below
 # DISPLAY_UNIT sets what the axes show, in both themes:
-#   'auto' = the study's unit_of_measurement, or one of kg, t, Mg, kt, Gg, Mt, Tg
-PLOT_THEME = "exploratory"
-DISPLAY_UNIT = "auto"
-plotting.set_theme(PLOT_THEME)
-print(f"{Icons.CONFIGURATION} Plot theme: '{PLOT_THEME}', display unit: '{DISPLAY_UNIT}'")
+#   'auto' = the study's unit_of_measurement, or one of g, kg, t, Mg, kt, Gg, Mt, Tg
+PLOT_THEME = None
+DISPLAY_UNIT = None
 
 # Pre-initialise the interactive widget system (prevents the first plot from
 # rendering empty in Jupyter / Voilà).
@@ -266,9 +266,11 @@ else:
     print(format_success(f"Excel file loaded: {len(input_data)} sheets"))
     config_obj = config.load_configuration(input_file)
     print(format_success("Configuration object loaded."))
-plotting.set_mass_unit_from_config(config_obj)  # data unit of the study
-plotting.set_display_unit(DISPLAY_UNIT)
+# Theme, data/display unit, element labels, reference year, time-axis window
+plotting.apply_plot_settings(config_obj, theme=PLOT_THEME, display_unit=DISPLAY_UNIT)
 plotting.set_sankey_title_from_config(config_obj)  # Sankey title from study file
+print(f"{Icons.CONFIGURATION} Plot theme: '{plotting.active_theme_name()}', "
+      f"display unit: '{plotting.get_mass_display()[1]}'")
 
 dims              = config.extract_workflow_dimensions(config_obj, input_data)
 start_year        = dims["start_year"]
@@ -482,7 +484,7 @@ export_flow_composition(mfa_results_baseline, export_path)
 
 print(format_header("VISUALIZATION (BASELINE)"))
 _t = plotting.get_active_theme()
-print(f"  Theme '{PLOT_THEME}': {_t['width']}×{_t['height']}px | "
+print(f"  Theme '{plotting.active_theme_name()}': {_t['width']}×{_t['height']}px | "
       f"fonts {_t['font_tick']}pt | legend {'below' if _t['legend_below'] else 'inside'} | "
       f"title {'hidden' if not _t['show_title'] else 'visible'}")
 

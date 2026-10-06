@@ -100,3 +100,19 @@ def test_summary_table_headers_say_interval_not_ci():
     assert "95 % interval low" in html and "95 % interval high" in html
     assert "CI95" not in html
     assert list(df.columns) == ["Stock", "Median", "CI95_Lower", "CI95_Upper"]  # data untouched
+
+
+def test_default_year_is_the_reference_year_and_cuts_the_frame(monkeypatch):
+    from plotting import monte_carlo, themes
+
+    monkeypatch.setattr(themes, "_REFERENCE_YEAR", 2027)
+    df = _mc_df()
+    frame, ix = monte_carlo._at_reference_year(df, None, _mfa_system())
+    assert ix == YEARS.index(2027)
+    expected = [series[ix] for series in df["S_1_material_timeseries"]]
+    assert list(frame["S_1_material"]) == expected
+    assert frame.attrs["mc_summary"]["seed"] == 7  # n/seed note survives the cut
+
+    # an explicit index is the caller's (the dashboard cuts the frame itself)
+    same, ix = monte_carlo._at_reference_year(df, -1, _mfa_system())
+    assert same is df and ix == -1

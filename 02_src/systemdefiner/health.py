@@ -27,6 +27,16 @@ _UOM_OPTIONS = [
     ("Tg", "Tg — teragrams (= megatonnes)"),
 ]
 
+# Plot layout and display unit (plan 261006). The display unit converts the
+# data unit for the axes only; it never touches the model.
+_PLOT_THEME_OPTIONS = [
+    ("exploratory", "Exploratory — wide, with titles"),
+    ("jie", "JIE — 174 mm journal column"),
+]
+_DISPLAY_UNIT_OPTIONS = [("auto", "Auto — unit of measurement")] + [
+    (v, label) for v, label in _UOM_OPTIONS
+]
+
 
 def _model_health(cfg) -> list[dict]:
     """Return a list of issues that would hinder a model run.
@@ -75,8 +85,22 @@ def _model_health(cfg) -> list[dict]:
         err(
             f"First element is '{elems[0]}' but must be named 'material' "
             f"(the total mass balance / hierarchy root). Rename it back to 'material' "
-            f"— use the hierarchy level names or process names for custom labels."
+            f"— set a readable name in its label field instead."
         )
+
+    # Plot settings (§1 General). Never block a run — they only affect figures.
+    at(1, f"{b}/general")
+    m = cfg.model
+    _mass = {v for v, _ in _UOM_OPTIONS}
+    if m.display_unit != "auto" and (m.unit_of_measurement or "").split(" ")[0] not in _mass:
+        warn(f"Display unit '{m.display_unit}' is ignored: the unit of measurement "
+             f"'{m.unit_of_measurement}' is not a mass unit, so it cannot be converted.")
+    if m.reference_year is not None and not (m.start_year <= m.reference_year <= m.end_year):
+        warn(f"Reference year {m.reference_year} lies outside the study "
+             f"({m.start_year}–{m.end_year}); single-year plots use the end year instead.")
+    if m.plot_x_range and (m.plot_x_range[0] > m.end_year or m.plot_x_range[1] < m.start_year):
+        warn(f"Time axis {m.plot_x_range[0]}–{m.plot_x_range[1]} does not overlap the study "
+             f"({m.start_year}–{m.end_year}); plots show the whole study instead.")
 
     # Flows pointing at processes that don't exist
     at(4)
