@@ -113,6 +113,58 @@ def get_theme(name: str) -> dict:
     return THEMES[name]
 
 
+#: Tallest figure that fits the JIE text area (234 mm at 96 dpi).
+JIE_MAX_HEIGHT = 884
+
+
+def apply_jie_layout(fig):
+    """Return a copy of ``fig`` restyled to the JIE spec; ``fig`` is untouched.
+
+    Overwrites layout only — size (658 px = 174 mm wide), fonts, grid, legend
+    below, no title, margins — on every subplot axis. Traces are copied as they
+    are, which is correct because nothing else the theme sets is data: the
+    display unit does not depend on the theme (plan 261006 D9). A figure that
+    was taller than wide keeps its aspect ratio, up to the JIE page height.
+    """
+    import plotly.graph_objects as go
+
+    t = THEMES["jie"]
+    out = go.Figure(fig)
+    w0, h0 = out.layout.width, out.layout.height
+    height = t["height"]
+    # Only figures made taller than the exploratory default (stacked subplot
+    # rows) keep their aspect ratio; ordinary figures get the JIE height.
+    if w0 and h0 and h0 > THEMES["exploratory"]["height"]:
+        height = min(max(round(h0 * t["width"] / w0), t["height"]), JIE_MAX_HEIGHT)
+
+    out.update_layout(
+        width=t["width"],
+        height=height,
+        template=t["template"],
+        font=dict(size=t["font_tick"]),
+        margin=t["margin"],
+        title=None,
+        showlegend=out.layout.showlegend,
+    )
+    out.layout.title.text = None
+    axis_style = dict(
+        title_font=dict(size=t["font_axis"]),
+        tickfont=dict(size=t["font_tick"]),
+        gridcolor=t["grid_color"],
+        griddash=t["grid_dash"],
+    )
+    out.update_xaxes(**axis_style)
+    out.update_yaxes(**axis_style)
+    out.update_layout(legend=dict(
+        orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
+        font=dict(size=t["font_legend"]),
+    ))
+    # The n/seed note sits above the plot area and needs room there
+    if any((a.text or "").startswith("n = ") for a in out.layout.annotations):
+        out.update_layout(margin=dict(t=max(t["margin"]["t"], 40)))
+    return out
+
+
 def apply_theme(layout: dict) -> dict:
     """Apply the active theme's size, fonts, grid, legend, and margin to a layout dict.
 
