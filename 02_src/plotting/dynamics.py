@@ -34,6 +34,7 @@ from .themes import (
     unit_label,
     element_label,
     species_unit,
+    finalize_figure,
     reference_year,
     FONT_SIZE,
 )
@@ -3366,6 +3367,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
             )
             fig.layout.yaxis.title = axis_title
             fig.layout.title = f"LFG Gas Production — {_process_label(mfa_system_results, process_id)}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     _layout = get_publication_layout(
         x_title="Year",
@@ -3503,6 +3505,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 )
             )
             fig.layout.title = f"LFG Stable Stock — {_process_label(mfa_system_results, process_id)}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     _sc0, _unit0 = get_mass_display()
     _layout = get_publication_layout(
@@ -3781,6 +3784,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                 height=520,
                 margin=dict(t=110, b=120),
             )
+            finalize_figure(fig_widget)  # theme title policy (JIE: none)
 
     process_dropdown.observe(lambda _: update_plot(process_dropdown.value), "value")
 
@@ -3966,6 +3970,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 scientific_y=False,
             )
             fig.update_layout(**layout_config)
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     def export_plot():
         try:
@@ -4190,6 +4195,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             fig.data[3].x = time_items
             fig.data[3].y = efficiency.tolist()
             fig.layout.title = f"BOM Assembly — {pname} | Element: {element}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     def on_change(_):
         update_plot(process_dropdown.value, element_dropdown.value)

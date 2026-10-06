@@ -347,7 +347,12 @@ def check(kind: str, fig, names=()) -> list:
         if YR in titles[1] or not (YR in titles[0] and YR in titles[2]):
             issues.append(f"panel units wrong (flows need {YR}, the stock not): {titles}")
 
-    # 7 MC figures name their run
+    # 7 JIE figures carry no title (the caption is the paper's)
+    from plotting.themes import active_theme_name
+    if active_theme_name() == "jie" and fig.layout.title and (fig.layout.title.text or "").strip():
+        issues.append(f"title in JIE mode: '{fig.layout.title.text[:60]}'")
+
+    # 8 MC figures name their run
     if _MC.search(kind) and not special:
         if not any((a.text or "").startswith("n = ") for a in fig.layout.annotations or ()):
             issues.append("MC figure without 'n = … iterations, seed …'")

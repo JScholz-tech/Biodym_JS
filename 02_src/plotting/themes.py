@@ -184,7 +184,9 @@ def finalize_figure(fig, theme: str | None = None, resize: bool = False):
 
     fig.update_layout(template=_template_name(name), font=dict(size=t["font_tick"]))
     if not t["show_title"]:
-        fig.layout.title.text = None
+        # whole-title assignment: inside a widget's batch_update, setting only
+        # title.text loses against an earlier fig.layout.title = "…"
+        fig.update_layout(title={"text": ""})
     axis_style = dict(
         title_font=dict(size=t["font_axis"]),
         tickfont=dict(size=t["font_tick"]),
