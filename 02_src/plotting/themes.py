@@ -284,6 +284,59 @@ def y_label(element: str, rate: bool = False) -> str:
 
 
 # =============================================================================
+# MONTE CARLO WORDING
+# =============================================================================
+
+# Percentile intervals over the iterations \u2014 never "confidence" intervals,
+# which would describe the uncertainty of an estimated mean.
+INTERVAL_95 = "95 % interval"
+INTERVAL_50 = "50 % interval"
+
+
+def mc_run_note(mc_results) -> str:
+    """Return e.g. 'n = 1,000 iterations, seed 42' for an MC result frame.
+
+    Reads ``attrs['mc_summary']`` written by the MC runners. A dict of frames
+    (paired scenario results) is described by its first frame. Without a
+    summary, an MC frame (has a ``converged`` column) gives its row count and
+    "seed unknown"; anything else (e.g. a sensitivity table) gives "".
+    """
+    if isinstance(mc_results, dict):
+        mc_results = next(iter(mc_results.values()), None)
+    if mc_results is None:
+        return ""
+    summary = getattr(mc_results, "attrs", {}).get("mc_summary") or {}
+    if summary:
+        n = summary.get("n_success", summary.get("n_iterations"))
+        seed = summary.get("seed")
+        seed_txt = f"seed {seed}" if seed is not None else "unseeded"
+    elif "converged" in getattr(mc_results, "columns", ()):
+        n, seed_txt = len(mc_results), "seed unknown"
+    else:
+        return ""
+    if n is None:
+        return ""
+    return f"n = {int(n):,} iterations, {seed_txt}"
+
+
+def add_mc_note(fig, mc_results) -> None:
+    """Write the n/seed note into the top-right corner above the plot area."""
+    note = mc_run_note(mc_results)
+    if not note:
+        return
+    fig.add_annotation(
+        text=note,
+        xref="paper", yref="paper", x=1.0, y=1.0,
+        xanchor="right", yanchor="bottom",
+        showarrow=False,
+        font=dict(size=max(get_active_theme()["font_tick"] - 4, 10), color="#555555"),
+    )
+    top = fig.layout.margin.t
+    if top is None or top < 40:
+        fig.update_layout(margin=dict(t=40))
+
+
+# =============================================================================
 # ESSENTIAL COLOR PALETTES
 # =============================================================================
 

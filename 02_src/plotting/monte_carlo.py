@@ -28,6 +28,9 @@ from .themes import (
     apply_theme,
     get_mass_display,
     y_label,
+    INTERVAL_95,
+    INTERVAL_50,
+    add_mc_note,
 )
 from .export_publication import export_figure
 
@@ -253,6 +256,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
             layout_config["xaxis"]["tickformat"] = ","  # comma thousands, no scientific
             layout_config["showlegend"] = False
             fig_widget.update_layout(**layout_config)
+            add_mc_note(fig_widget, mc_results_df)
 
     # --- Link Widgets and Display ---
     stock_dropdown.observe(update_plot, names="value")
@@ -536,9 +540,11 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
                 print(f"{names.get(output_var, output_var)} does not vary across the runs — nothing to rank.")
             return
         labels_by_col = {v: k for k, v in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
-        _draw(_tornado_figure(table, output_var, m, top_n=top_n,
+        fig = _tornado_figure(table, output_var, m, top_n=top_n,
                               p_threshold=p_threshold, input_label=input_label,
-                              output_label=lambda c: labels_by_col.get(c, c)))
+                              output_label=lambda c: labels_by_col.get(c, c))
+        add_mc_note(fig, mc_results_df)
+        _draw(fig)
 
     # --- Link Widgets and Display ---
     output_dropdown.observe(update_plot, names="value")
@@ -673,6 +679,7 @@ def plot_sensitivity_heatmap(
     layout_config["height"] = _rows_height(layout_config, len(matrix.index), 32)
     layout_config["margin"]["l"] = 180
     fig.update_layout(**layout_config)
+    add_mc_note(fig, mc_results_df)
     if show:
         fig.show()
     return fig
@@ -683,8 +690,8 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
 
     This function visualizes the time-series evolution of a selected stock
     across multiple Monte Carlo simulation runs. It displays individual paths
-    as a "fan" of uncertainty, along with the mean path and confidence bands
-    (e.g., 75% and 95%).
+    as a "fan" of uncertainty, along with the median path, the 95 % interval
+    (2.5th-97.5th percentile) and the inner 50 % interval (interquartile range).
 
     Parameters
     ----------
@@ -701,7 +708,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
     The plot is interactive, allowing the user to select the process and
     the element to display. For performance, the number of individual paths
     displayed is limited (e.g., to 100) by sampling evenly from all iterations.
-    Confidence bands are calculated using percentiles of the simulation results.
+    Both intervals are percentiles over all iterations, not confidence intervals.
     """
     if mc_results_df is None or mc_results_df.empty:
         print("No Monte Carlo results to plot.")
@@ -874,60 +881,25 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
                 )
             )
 
-            # Confidence bands (95% and 75%)
-            paths_array = all_paths
-            lower_95 = np.percentile(paths_array, 2.5, axis=0)
-            upper_95 = np.percentile(paths_array, 97.5, axis=0)
-            lower_75 = np.percentile(paths_array, 12.5, axis=0)
-            upper_75 = np.percentile(paths_array, 87.5, axis=0)
-
-            # 95% confidence band
-            fig_widget.add_trace(
-                go.Scatter(
-                    x=time_points,
-                    y=upper_95,
-                    mode="lines",
-                    line=dict(color=BIOYM_COLORS["dark"], width=1, dash="dot"),
-                    showlegend=False,
-                    name="95% Upper",
+            # 95 % interval (2.5th-97.5th) and inner 50 % interval (IQR) as shaded
+            # bands — the same percentile interval every other MC view reports.
+            lower_95 = np.percentile(all_paths, 2.5, axis=0)
+            upper_95 = np.percentile(all_paths, 97.5, axis=0)
+            lower_50 = np.percentile(all_paths, 25, axis=0)
+            upper_50 = np.percentile(all_paths, 75, axis=0)
+            _dark = BIOYM_COLORS["dark"]
+            _rgb = ", ".join(str(int(_dark[k:k + 2], 16)) for k in (1, 3, 5))
+            for lo, hi, alpha, label in ((lower_95, upper_95, 0.12, INTERVAL_95),
+                                         (lower_50, upper_50, 0.25, INTERVAL_50)):
+                fig_widget.add_trace(
+                    go.Scatter(x=time_points, y=hi, mode="lines", line=dict(width=0),
+                               showlegend=False, hoverinfo="skip", name=f"{label} upper")
                 )
-            )
-            fig_widget.add_trace(
-                go.Scatter(
-                    x=time_points,
-                    y=lower_95,
-                    mode="lines",
-                    line=dict(color=BIOYM_COLORS["dark"], width=1, dash="dot"),
-                    fill="tonexty",
-                    fillcolor=f"rgba({int(BIOYM_COLORS['dark'][1:3], 16)}, {int(BIOYM_COLORS['dark'][3:5], 16)}, {int(BIOYM_COLORS['dark'][5:7], 16)}, 0.1)",
-                    showlegend=False,
-                    name="95% Confidence",
+                fig_widget.add_trace(
+                    go.Scatter(x=time_points, y=lo, mode="lines", line=dict(width=0),
+                               fill="tonexty", fillcolor=f"rgba({_rgb}, {alpha})",
+                               showlegend=True, name=label)
                 )
-            )
-
-            # 75% confidence band
-            fig_widget.add_trace(
-                go.Scatter(
-                    x=time_points,
-                    y=upper_75,
-                    mode="lines",
-                    line=dict(color=BIOYM_COLORS["dark"], width=2, dash="dash"),
-                    showlegend=False,
-                    name="75% Upper",
-                )
-            )
-            fig_widget.add_trace(
-                go.Scatter(
-                    x=time_points,
-                    y=lower_75,
-                    mode="lines",
-                    line=dict(color=BIOYM_COLORS["dark"], width=2, dash="dash"),
-                    fill="tonexty",
-                    fillcolor=f"rgba({int(BIOYM_COLORS['dark'][1:3], 16)}, {int(BIOYM_COLORS['dark'][3:5], 16)}, {int(BIOYM_COLORS['dark'][5:7], 16)}, 0.2)",
-                    showlegend=True,
-                    name="75% Confidence",
-                )
-            )
 
             # Apply publication layout
             # Deterministic (non-MC) path for comparison
@@ -945,7 +917,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
                         x=time_points,
                         y=det_path,
                         mode="lines",
-                        line=dict(color="#c0392b", width=2, dash="dash"),
+                        line=dict(color="#c0392b", width=2, dash="dot"),
                         name="Deterministic",
                     )
                 )
@@ -970,11 +942,10 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
             )
             apply_theme(layout_config)
             layout_config["xaxis"].pop("range", None)
-            layout_config["xaxis"]["tickformat"] = (
-                ","  # comma-formatted years e.g. 2,025
-            )
+            layout_config["xaxis"]["tickformat"] = "d"  # plain years, never 2,025
             layout_config["showlegend"] = True
             fig_widget.update_layout(**layout_config)
+            add_mc_note(fig_widget, mc_results_df)
 
     # --- Link Widgets and Display ---
     stock_dropdown.observe(update_plot, names="value")
@@ -1145,6 +1116,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
             layout_config["xaxis"]["tickformat"] = ","  # comma thousands, no scientific
             layout_config["showlegend"] = False
             fig.update_layout(**layout_config)
+            add_mc_note(fig, mc_results_df)
 
             export_btn = Button(
                 description="Export PNG/SVG",
@@ -1339,6 +1311,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
             # CRITICAL FIX: Set barmode to 'overlay' for comparison
             layout_config["barmode"] = "overlay"
             fig_widget.update_layout(**layout_config)
+            add_mc_note(fig_widget, mc_results_df)
 
     # --- Link Widgets and Display ---
     element_dropdown.observe(update_plot, names="value")
@@ -1541,6 +1514,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
             layout_config["yaxis"].pop("range", None)
             layout_config["showlegend"] = bool(baseline_x)
             fig_widget.update_layout(**layout_config)
+            add_mc_note(fig_widget, mc_results_df)
 
     element_dropdown.observe(update_plot, names="value")
     stock_multiselect.observe(update_plot, names="value")
@@ -1712,6 +1686,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             )
             apply_theme(lvl_layout)
             levels.update_layout(**lvl_layout)
+            add_mc_note(levels, paired_results)
             levels.update_layout(barmode="overlay", height=430,
                                  legend=dict(orientation="h", y=-0.25))
 
@@ -1724,6 +1699,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             )
             apply_theme(eff_layout)
             effects.update_layout(**eff_layout)
+            add_mc_note(effects, paired_results)
             effects.update_layout(barmode="overlay", height=430,
                                   legend=dict(orientation="h", y=-0.25))
             # "No effect" reference. A distribution sitting clear of this line is
@@ -1937,6 +1913,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
 
         with fig_widget.batch_update():
             fig_widget.data = []
+            fig_widget.layout.annotations = []
             if not rows:
                 fig_widget.update_layout(
                     title_text=f"No recorded flow carries element {element}"
@@ -2015,6 +1992,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
             layout_config["yaxis"]["automargin"] = True
             layout_config["showlegend"] = True
             fig_widget.update_layout(**layout_config)
+            add_mc_note(fig_widget, mc_results_df)
 
     element_dropdown.observe(update_plot, names="value")
     top_n_dropdown.observe(update_plot, names="value")
