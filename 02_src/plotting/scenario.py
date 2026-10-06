@@ -14,6 +14,7 @@ from IPython.display import display
 from .export_publication import export_figure
 from .themes import (
     series_colors,
+    OKABE_ITO,
     unit_label,
     element_label,
     apply_theme,
@@ -66,6 +67,98 @@ def _publication_legend():
         "xanchor": "center",
         "x": 0.5,
     }
+
+
+#: Line styles tell baseline + up to three scenarios apart; with more, each
+#: object gets its own panel and colour tells the scenarios apart (plan D6).
+MAX_STYLED_SCENARIOS = 3
+
+
+def _draw_scenario_lines(fig, objects, scenarios, values_of, time_axis, unit, y_title, title):
+    """Draw objects x scenarios into ``fig`` (a FigureWidget, inside batch_update).
+
+    ``objects``: [(key, display name)]; ``scenarios``: labels incl. "Baseline";
+    ``values_of(key, scenario)`` -> array or None.
+
+    Up to MAX_STYLED_SCENARIOS scenarios: one panel, colour = object, line
+    style = scenario, a two-part legend (objects, then the line styles).
+    More: one panel per object, colour = scenario (baseline black), one legend
+    entry per scenario.
+    """
+    fig.data = []
+    fig.layout = go.Layout()
+    n_scen = len(scenarios) - 1
+    hover = "<b>{name}</b> ({scenario})<br>Year: %{{x}}<br>Value: %{{y:.3f}} " + unit + "<extra></extra>"
+
+    if n_scen <= MAX_STYLED_SCENARIOS or len(objects) <= 1:
+        colors = series_colors(len(objects))
+        for i, (key, name) in enumerate(objects):
+            for j, scenario in enumerate(scenarios):
+                y = values_of(key, scenario)
+                if y is None:
+                    continue
+                fig.add_trace(go.Scatter(
+                    x=time_axis, y=y, mode="lines", name=name, legendgroup=str(key),
+                    showlegend=j == 0,
+                    line=dict(color=colors[i], width=2, dash=_SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]),
+                    hovertemplate=hover.format(name=name, scenario=scenario),
+                ))
+        for j, scenario in enumerate(scenarios):
+            fig.add_trace(go.Scatter(
+                x=[None], y=[None], mode="lines", name=scenario, legendgroup="__scenarios",
+                line=dict(color=OKABE_ITO["black"], width=2,
+                          dash=_SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]),
+                showlegend=True,
+            ))
+        layout_config = get_publication_layout(
+            size="large", show_grid=True, scientific_y=True,
+            custom_title=title, x_title="Year", y_title=y_title,
+        )
+        apply_theme(layout_config)
+        fig.update_layout(**layout_config)
+        return
+
+    # One panel per object, stacked; colour = scenario
+    n = len(objects)
+    gap = 0.06
+    height = (1.0 - gap * (n - 1)) / n
+    colors = [OKABE_ITO["black"]] + series_colors(n_scen)
+    layout_config = get_publication_layout(
+        size="large", show_grid=True, scientific_y=True,
+        custom_title=title, x_title="Year", y_title=None,
+    )
+    apply_theme(layout_config)
+    yaxis_style = layout_config.pop("yaxis", {})
+    fig.update_layout(**layout_config)
+    annotations = []
+    for k, (key, name) in enumerate(objects):
+        top = 1.0 - k * (height + gap)
+        ax = "y" if k == 0 else f"y{k + 1}"
+        fig.update_layout(**{
+            ("yaxis" if k == 0 else f"yaxis{k + 1}"): dict(
+                yaxis_style, domain=[max(top - height, 0.0), top], anchor="x",
+                title=dict(text=y_title if k == n // 2 else ""),
+            )
+        })
+        annotations.append(dict(text=f"<b>{name}</b>", xref="paper", yref="paper", x=0.0,
+                                y=top, xanchor="left", yanchor="bottom", showarrow=False))
+        for j, scenario in enumerate(scenarios):
+            y = values_of(key, scenario)
+            if y is None:
+                continue
+            fig.add_trace(go.Scatter(
+                x=time_axis, y=y, mode="lines", name=scenario, yaxis=ax,
+                legendgroup=scenario, showlegend=k == 0,
+                line=dict(color=colors[j % len(colors)], width=2),
+                hovertemplate=hover.format(name=name, scenario=scenario),
+            ))
+    # the shared year axis sits under the lowest panel
+    fig.update_layout(
+        annotations=annotations,
+        height=max(layout_config.get("height") or 0, 260 * n),
+        xaxis=dict(anchor="y" if n == 1 else f"y{n}", tickformat="d"),
+    )
+
 
 
 def plot_multi_scenario_comparison(
@@ -362,78 +455,24 @@ def plot_scenario_flow_dynamics(
 
     def plot_scenario_flows(selected_flows, element, selected_scenarios):
         with fig.batch_update():
-            fig.data = []
             if element not in elements:
+                fig.data = []
                 return
-            element_index = elements.index(element)
+            e = elements.index(element)
             _sc, _unit = get_mass_display()
 
-            # Color per flow, dash per scenario
-            flow_colors = create_color_sequence(len(selected_flows), palette="primary")
-            scenarios_with_baseline = ["Baseline"] + list(selected_scenarios)
+            def values_of(flow_id, scenario):
+                system = baseline_results if scenario == "Baseline" else all_scenario_results[scenario]
+                flow = system.FlowDict.get(flow_id)
+                return None if flow is None else flow.Values[:, e] * _sc
 
-            for i, flow_id in enumerate(selected_flows):
-                flow_obj = baseline_results.FlowDict.get(flow_id)
-                if not flow_obj:
-                    continue
-                color = flow_colors[i]
-                display_name = flow_name_map.get(flow_id, flow_id)
-
-                for j, scenario_label in enumerate(scenarios_with_baseline):
-                    dash = _SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]
-                    if scenario_label == "Baseline":
-                        values = flow_obj.Values[:, element_index] * _sc
-                    else:
-                        sc_flow = all_scenario_results[scenario_label].FlowDict.get(
-                            flow_id
-                        )
-                        if sc_flow is None:
-                            continue
-                        values = sc_flow.Values[:, element_index] * _sc
-
-                    # Show legend only for first scenario per flow (avoid duplicates)
-                    show_legend = j == 0
-                    fig.add_trace(
-                        go.Scatter(
-                            x=time_axis,
-                            y=values,
-                            mode="lines",
-                            name=display_name,
-                            legendgroup=flow_id,
-                            showlegend=show_legend,
-                            line=dict(color=color, width=2, dash=dash),
-                            hovertemplate=(
-                                f"<b>{display_name}</b> ({scenario_label})<br>"
-                                f"Year: %{{x}}<br>Value: %{{y:.3f}} {_unit}<extra></extra>"
-                            ),
-                        )
-                    )
-
-            # Add invisible traces for scenario line-style legend
-            for j, scenario_label in enumerate(scenarios_with_baseline):
-                dash = _SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]
-                fig.add_trace(
-                    go.Scatter(
-                        x=[None],
-                        y=[None],
-                        mode="lines",
-                        name=scenario_label,
-                        legendgroup="__scenarios",
-                        line=dict(color="#333", width=2, dash=dash),
-                        showlegend=True,
-                    )
-                )
-
-            layout_config = get_publication_layout(
-                size="large",
-                show_grid=True,
-                scientific_y=True,
-                custom_title=f"Annual Flows by Scenario - {element_label(element)}",
-                x_title="Year",
-                y_title=y_label(element.upper(), rate=True),
+            objects = [(fid, flow_name_map.get(fid, fid)) for fid in selected_flows
+                       if fid in baseline_results.FlowDict]
+            _draw_scenario_lines(
+                fig, objects, ["Baseline"] + list(selected_scenarios), values_of, time_axis,
+                _unit, y_label(element, rate=True),
+                f"Annual Flows by Scenario - {element_label(element)}",
             )
-            apply_theme(layout_config)
-            fig.update_layout(**layout_config)
 
     def update_plot():
         plot_scenario_flows(
@@ -518,78 +557,24 @@ def plot_scenario_stock_dynamics(
 
     def plot_scenario_stocks(selected_stocks, element, selected_scenarios):
         with fig.batch_update():
-            fig.data = []
             if element not in elements:
+                fig.data = []
                 return
-            element_index = elements.index(element)
+            e = elements.index(element)
             _sc, _unit = get_mass_display()
 
-            stock_colors = create_color_sequence(
-                len(selected_stocks), palette="primary"
+            def values_of(stock_id, scenario):
+                system = baseline_results if scenario == "Baseline" else all_scenario_results[scenario]
+                stock = system.StockDict.get(stock_id)
+                return None if stock is None else stock.Values[:, e] * _sc
+
+            objects = [(sid, stock_name_map.get(sid, sid)) for sid in selected_stocks
+                       if sid in baseline_results.StockDict]
+            _draw_scenario_lines(
+                fig, objects, ["Baseline"] + list(selected_scenarios), values_of, time_axis,
+                _unit, y_label(element),
+                f"Stock Trajectories by Scenario - {element_label(element)}",
             )
-            scenarios_with_baseline = ["Baseline"] + list(selected_scenarios)
-
-            for i, stock_id in enumerate(selected_stocks):
-                stock_obj = baseline_results.StockDict.get(stock_id)
-                if not stock_obj:
-                    continue
-                color = stock_colors[i]
-                display_name = stock_name_map.get(stock_id, stock_id)
-
-                for j, scenario_label in enumerate(scenarios_with_baseline):
-                    dash = _SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]
-                    if scenario_label == "Baseline":
-                        values = stock_obj.Values[:, element_index] * _sc
-                    else:
-                        sc_stock = all_scenario_results[scenario_label].StockDict.get(
-                            stock_id
-                        )
-                        if sc_stock is None:
-                            continue
-                        values = sc_stock.Values[:, element_index] * _sc
-
-                    show_legend = j == 0
-                    fig.add_trace(
-                        go.Scatter(
-                            x=time_axis,
-                            y=values,
-                            mode="lines",
-                            name=display_name,
-                            legendgroup=stock_id,
-                            showlegend=show_legend,
-                            line=dict(color=color, width=2, dash=dash),
-                            hovertemplate=(
-                                f"<b>{display_name}</b> ({scenario_label})<br>"
-                                f"Year: %{{x}}<br>Value: %{{y:.3f}} {_unit}<extra></extra>"
-                            ),
-                        )
-                    )
-
-            # Scenario line-style legend
-            for j, scenario_label in enumerate(scenarios_with_baseline):
-                dash = _SCENARIO_DASHES[j % len(_SCENARIO_DASHES)]
-                fig.add_trace(
-                    go.Scatter(
-                        x=[None],
-                        y=[None],
-                        mode="lines",
-                        name=scenario_label,
-                        legendgroup="__scenarios",
-                        line=dict(color="#333", width=2, dash=dash),
-                        showlegend=True,
-                    )
-                )
-
-            layout_config = get_publication_layout(
-                size="large",
-                show_grid=True,
-                scientific_y=True,
-                custom_title=f"Stock Trajectories by Scenario - {element_label(element)}",
-                x_title="Year",
-                y_title=y_label(element.upper()),
-            )
-            apply_theme(layout_config)
-            fig.update_layout(**layout_config)
 
     def update_plot():
         plot_scenario_stocks(
