@@ -477,7 +477,7 @@ def plot_total_mass_balance_error(
 
         fig.add_trace(
             go.Bar(
-                name=element.upper(),
+                name=element_label(element),
                 x=process_labels,
                 y=[e * _sc for e in errors],
                 marker_color=element_color,
@@ -507,26 +507,21 @@ def plot_total_mass_balance_error(
         "orientation": "v",
         "yanchor": "top",
         "y": 1,
-        "xanchor": "right",
-        "x": 1,
+        "xanchor": "left",
+        "x": 1.02,  # outside the bars
     }
     layout_config["xaxis"]["tickangle"] = -60
-    layout_config["margin"] = dict(l=100, r=50, t=100, b=200)
+    layout_config["xaxis"]["automargin"] = True
+    layout_config["margin"] = dict(l=100, r=160, t=100, b=60)
     _footer = "* system boundaries — excluded from error calculation"
     if dynamic_labels:
         _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
-    layout_config["annotations"] = [
-        dict(
-            text=_footer,
-            xref="paper",
-            yref="paper",
-            x=0.5,
-            y=-0.35,
-            showarrow=False,
-            font=dict(size=14, color=BIOYM_COLORS["neutral"]),
-            xanchor="center",
-        )
-    ]
+    # The note is a second line of the axis title, so plotly places it below
+    # the (rotated, long) process names instead of on top of them.
+    layout_config["xaxis"]["title"] = {
+        **(layout_config["xaxis"].get("title") or {}),
+        "text": f"Process<br><sup>{_footer}</sup>",
+    }
 
     fig.update_layout(layout_config)
 

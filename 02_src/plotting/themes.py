@@ -47,7 +47,7 @@ THEMES = {
         "x_range": None,  # time axis spans the study, not a fixed window
         "grid_color": "#e8e8e8",
         "grid_dash": "solid",
-        "margin": dict(l=70, r=30, t=20, b=100),
+        "margin": dict(l=70, r=30, t=40, b=100),  # room for subplot titles
         "scientific_y": False,  # readable tick labels, not 2.00e+4
         "template": "plotly_white",
     },
@@ -157,7 +157,7 @@ def _register_templates() -> None:
         pio.templates[_template_name(name)] = tpl
 
 
-def finalize_figure(fig, theme: str | None = None, resize: bool = False):
+def finalize_figure(fig, theme: str | None = None, resize: bool | None = None):
     """Last layout step of a figure: the theme on every axis, legend, title policy.
 
     Layout only — traces are never touched, so it can run on a figure built in
@@ -167,12 +167,15 @@ def finalize_figure(fig, theme: str | None = None, resize: bool = False):
     ----------
     theme : str, optional
         Theme to apply; default the active one.
-    resize : bool
-        Also set the theme's width and height (exports). On screen the plot
-        functions choose their own size (multi-panel figures are wider).
+    resize : bool, optional
+        Also set the theme's width and height. Default: in JIE mode yes (the
+        figure shows at the true 174 mm column), in exploratory mode no (plot
+        functions choose their own size; multi-panel figures are wider).
     """
     name = theme or _ACTIVE_THEME
     t = THEMES[name]
+    if resize is None:
+        resize = name == "jie"
     if resize:
         w0, h0 = fig.layout.width, fig.layout.height
         height = t["height"]

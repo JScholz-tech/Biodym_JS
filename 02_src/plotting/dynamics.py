@@ -189,16 +189,18 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
             scientific_y=True,
         )
         apply_theme(layout_config)
-        # 3-panel subplot needs a wider canvas; override theme width/height/margin
+        # 3-panel subplot needs a wider canvas on screen; JIE keeps the true
+        # column width (plan 261006 D8)
         _t = get_active_theme()
-        layout_config["width"] = 1400
-        layout_config["height"] = 500
-        layout_config["margin"] = {
-            "t": 80,
-            "b": 150 if _t["legend_below"] else 80,
-            "l": 60,
-            "r": 30,
-        }
+        if _t["show_title"]:
+            layout_config["width"] = 1400
+            layout_config["height"] = 500
+            layout_config["margin"] = {
+                "t": 80,
+                "b": 150 if _t["legend_below"] else 80,
+                "l": 60,
+                "r": 30,
+            }
 
         # Pop axis styles and apply them globally to all subplots
         xaxis_style = layout_config.pop("xaxis")
@@ -3609,7 +3611,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         rows=1,
         cols=2,
         column_widths=[0.7, 0.3],
-        subplot_titles=["Annual CH4 Production", "Avg. Carbon Input Comparison"],
+        subplot_titles=["Annual CH₄ production", "Mean carbon input"],
         specs=[[{"type": "scatter"}, {"type": "bar"}]],
     )
     fig_widget = go.FigureWidget(fig)
