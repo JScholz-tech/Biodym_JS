@@ -28,7 +28,8 @@ from ipywidgets import (
     SelectMultiple,
     interactive,
 )
-from IPython.display import display
+from .registry import display, register as _register_figure
+from .themes import reference_year
 from typing import Optional
 
 from .themes import (
@@ -236,7 +237,7 @@ def _create_sankey_widgets(
         min=time_items[0],
         max=time_items[-1],
         step=1,
-        value=time_items[0],
+        value=reference_year(time_items),  # study reference year (plan 261006 D4)
         description="Year:",
         style={"description_width": "80px"},
         layout=Layout(width="400px"),

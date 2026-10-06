@@ -23,12 +23,15 @@ from .themes import (
     finalize_figure,
     series_colors,
     apply_plot_settings,
+    plot_settings,
     set_reference_year,
     reference_year,
     reference_year_index,
     set_x_range,
 )
 from .sankey import plot_interactive_sankey
+from . import registry
+from .registry import export_figures
 from .enhanced_sankey import plot_enhanced_sankey, plot_element_multiplot_sankey
 from .dynamics import (
     plot_dsm_stock_details,
@@ -122,6 +125,9 @@ __all__ = [
     "finalize_figure",
     "series_colors",
     "apply_plot_settings",
+    "plot_settings",
+    "export_figures",
+    "registry",
     "set_reference_year",
     "reference_year",
     "reference_year_index",

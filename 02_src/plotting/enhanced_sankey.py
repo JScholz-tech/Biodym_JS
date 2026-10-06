@@ -20,7 +20,8 @@ from ipywidgets import (
     SelectMultiple,
     Checkbox,
 )
-from IPython.display import display
+from .registry import display, register as _register_figure
+from .themes import reference_year
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -346,7 +347,7 @@ def plot_enhanced_sankey(
     year_slider = IntSlider(
         min=time_items[0],
         max=time_items[-1],
-        value=time_items[0],
+        value=reference_year(time_items),  # study reference year (plan 261006 D4)
         description="Year:",
         layout=Layout(width="300px"),
     )
@@ -681,7 +682,7 @@ def plot_element_multiplot_sankey(
     year_slider = IntSlider(
         min=time_items[0],
         max=time_items[-1],
-        value=time_items[0],
+        value=reference_year(time_items),  # study reference year (plan 261006 D4)
         description="Year:",
         layout=Layout(width="400px"),
     )

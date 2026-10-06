@@ -15,7 +15,8 @@ Date: 2025-11-04
 import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import IntSlider, Button, HBox, Layout, HTML, Dropdown
-from IPython.display import display
+from .registry import display, register as _register_figure
+from .themes import reference_year
 from typing import Optional, Dict, List, Tuple
 
 from .themes import (
@@ -486,7 +487,7 @@ def plot_flow_composition(
         min=years[0],
         max=years[-1],
         step=1,
-        value=years[0],
+        value=reference_year(years),  # study reference year (plan 261006 D4)
         description="Year:",
         style={"description_width": "60px"},
         layout=Layout(width="400px"),

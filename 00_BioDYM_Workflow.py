@@ -1079,7 +1079,18 @@ export_parameter_overview(
 )
 print(format_success(f"Parameter overview exported to: {parameter_overview_path}"))
 
-# ## 5.4 Run manifest
+# ## 5.4 Figure export
+#
+# Every figure shown above, in the JIE journal spec (174 mm column, SVG + PNG at
+# 600 DPI), whatever PLOT_THEME is — to `02_output/<study>/figures/`, named after
+# the plot and what its title names. This cell (and the dashboard's "Export
+# figures") replaces the per-plot export buttons.
+
+EXPORT_FIGURES = True
+if EXPORT_FIGURES:
+    figure_files = plotting.export_figures(study_name)
+
+# ## 5.5 Run manifest
 #
 # `run_info.yaml` in the study's output folder records which configuration
 # (with its SHA-256), bioDYM version, solver result and Monte Carlo seed
@@ -1094,6 +1105,7 @@ _manifest = build_run_manifest(
     solver_info=solver_info_baseline,
     scenarios=list(all_scenario_results) if all_scenario_results else [],
     mc_results=mc_results,
+    plots=plotting.plot_settings(),
 )
 print(format_success(f"Run manifest: {write_run_manifest(config.output_dir(study_name), _manifest)}"))
 

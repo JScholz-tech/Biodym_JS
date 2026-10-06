@@ -15,7 +15,7 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from ipywidgets import IntSlider, Dropdown, Button, HBox, Layout
-from IPython.display import display
+from .registry import display, register as _register_figure
 from typing import Optional
 
 from .themes import (
@@ -531,6 +531,7 @@ def plot_total_mass_balance_error(
     fig.update_layout(layout_config)
 
     # Show the figure
+    _register_figure(fig)
     fig.show()
 
     # Export if enabled

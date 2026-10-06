@@ -19,7 +19,8 @@ from ipywidgets import (
     Button,
     Layout,
 )
-from IPython.display import display, clear_output
+from IPython.display import clear_output
+from .registry import display, register as _register_figure
 
 from .themes import (
     series_colors,
@@ -538,6 +539,8 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
         # every redraw would re-render all earlier figures. The bundle comes
         # from the active plotly renderers, as for fig.show().
         container.figure = fig
+        if fig is not None:
+            _register_figure(fig, "interactive_tornado")
         if fig is None:
             plot_area.outputs = ()
             return
@@ -715,6 +718,7 @@ def plot_sensitivity_heatmap(
     fig.update_layout(**layout_config)
     add_mc_note(fig, run_info if run_info is not None else mc_results_df)
     if show:
+        _register_figure(fig)
         fig.show()
     return fig
 
@@ -1154,6 +1158,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
 
             export_btn.on_click(_do_export)
             display(export_btn)
+            _register_figure(fig)
             fig.show()
 
     def update_plots(change):

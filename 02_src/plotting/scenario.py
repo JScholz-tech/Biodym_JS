@@ -9,7 +9,7 @@ Uses publication standards with shiny colors and standardized export.
 import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import Button, Dropdown, HBox, HTML, Output, SelectMultiple, VBox
-from IPython.display import display
+from .registry import display, register as _register_figure
 
 from .export_publication import export_figure
 from .themes import (

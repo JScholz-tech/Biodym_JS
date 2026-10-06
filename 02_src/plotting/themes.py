@@ -184,6 +184,10 @@ def finalize_figure(fig, theme: str | None = None, resize: bool = False):
 
     fig.update_layout(template=_template_name(name), font=dict(size=t["font_tick"]))
     if not t["show_title"]:
+        text = fig.layout.title.text if fig.layout.title else None
+        if text:
+            meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
+            fig.update_layout(meta={**meta, "title": text})
         # whole-title assignment: inside a widget's batch_update, setting only
         # title.text loses against an earlier fig.layout.title = "…"
         fig.update_layout(title={"text": ""})
@@ -316,9 +320,13 @@ def apply_theme(layout: dict) -> dict:
                 x=0.5,
             )
 
-    # Title visibility
+    # Title visibility. A hidden title is kept in layout.meta: exported file
+    # names are built from it (plotting.registry.figure_name).
     if not _t["show_title"]:
-        layout.pop("title", None)
+        title = layout.pop("title", None)
+        text = title.get("text") if isinstance(title, dict) else title
+        if text:
+            layout["meta"] = {**(layout.get("meta") or {}), "title": text}
 
     # Margins
     layout["margin"] = _t["margin"]
@@ -502,6 +510,19 @@ def apply_plot_settings(config_obj, theme: str | None = None, display_unit: str 
     set_element_labels(labels if isinstance(labels, dict) else {})
     set_reference_year(_get("Reference_Year"))
     set_x_range(_get("Plot_X_Range"))
+
+
+def plot_settings() -> dict:
+    """The plot settings in effect, for run_info.yaml."""
+    return {
+        "theme": _ACTIVE_THEME,
+        "data_unit": _DATA_UNIT,
+        "display_unit": get_mass_display()[1],
+        "reference_year": _REFERENCE_YEAR,
+        "time_axis": list(_X_RANGE) if _X_RANGE else None,
+        "element_labels": dict(_ELEMENT_LABELS),
+        "export": "JIE spec — 174 mm column, SVG + PNG at 600 DPI",
+    }
 
 
 def set_element_labels(labels: dict | None) -> None:

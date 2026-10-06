@@ -40,7 +40,7 @@ from .themes import (
 )
 from .dynamic_colors import ElementColorManager
 from .export_publication import export_figure
-from IPython.display import display
+from .registry import display, register as _register_figure
 from plotly.subplots import make_subplots
 import pandas as pd
 from typing import Optional
@@ -84,7 +84,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
@@ -333,7 +333,7 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
@@ -685,7 +685,7 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
@@ -1717,6 +1717,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
 
     export_btn.on_click(_do_export)
     display(export_btn)
+    _register_figure(fig)
     fig.show()
 
 
@@ -3281,7 +3282,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
     import plotly.graph_objects as go
     from ipywidgets import Dropdown, Checkbox, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3429,7 +3430,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
     import plotly.graph_objects as go
     import numpy as np
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3578,7 +3579,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     from engine.lfg_model import _calculate_lfg_series
 
@@ -4040,7 +4041,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
