@@ -46,6 +46,38 @@ from utils import BOUNDARY_PROCESS_LOGICS, sample_parameters
 # its own MC parameters without shifting anyone else's draws.
 
 
+def _groupable(param_name, defn):
+    """True for kinds that may share a draw: flows and FOMP/DSM constants."""
+    real = mc_validation.base_name(param_name, defn)
+    return mc_validation.classify_parameter(real) in mc_validation.GROUPABLE_KINDS
+
+
+def _share_group_draws(sampled_params, uncertainty_params):
+    """Unpaired mode: give every member of a shared-draw group one value.
+
+    Groups are keyed by (flow_group, start_year, end_year), so different year
+    windows stay independent. The value is the alphabetically first member's
+    draw — the same representative the paired sampler uses, so both modes
+    resolve a group identically.
+    """
+    groups: dict = {}
+    for name, defn in uncertainty_params.items():
+        grp = defn.get("flow_group")
+        if grp and _groupable(name, defn):
+            window = (defn.get("start_year"), defn.get("end_year"))
+            groups.setdefault((grp, window), []).append(name)
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        shared = sampled_params.get(min(members))
+        if shared is None:
+            continue
+        for m in members:
+            if m in sampled_params:
+                sampled_params[m] = shared
+    return sampled_params
+
+
 def _draw_key(param_name, defn):
     """The identity a parameter's draw stream is keyed on.
 
@@ -229,14 +261,14 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
                     f"Rejection sampling enabled."
                 )
 
-    # --- Flow group validation ---
+    # --- Shared-draw group validation (flows, FOMP/DSM constants) ---
     if uncertainty_params:
         flow_group_registry: dict = {}
         for pname, defn in uncertainty_params.items():
             grp = defn.get("flow_group")
             if not grp:
                 continue
-            if not pname.startswith("F_"):
+            if not _groupable(pname, defn):
                 continue  # error raised via mc_validation.operation_issues
             # Group by (name, time-window) so different windows of the same flow are validated separately
             _window = (defn.get("start_year"), defn.get("end_year"))
@@ -247,7 +279,7 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
             if len(members) == 1:
                 warnings.append(
                     f"   WARNING: MC_Flow_Group '{grp}'{_win_str} has only one member ('{members[0]}'). "
-                    f"A group needs at least two flows to have an effect."
+                    f"A group needs at least two members to have an effect."
                 )
                 continue
 
@@ -258,12 +290,12 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
             if len(dists) > 1:
                 warnings.append(
                     f"   WARNING: MC_Flow_Group '{grp}'{_win_str} — members have different distribution "
-                    f"types {dists}. Only the first member's draw is used; other distributions "
-                    f"are ignored."
+                    f"types {dists}. Only one member's definition is drawn (the "
+                    f"alphabetically first); other distributions are ignored."
                 )
             else:
                 warnings.append(
-                    f"   Flow group '{grp}'{_win_str}: {len(members)} members share one sample "
+                    f"   Draw group '{grp}'{_win_str}: {len(members)} members share one sample "
                     f"({list(dists)[0]}). Members: {members}"
                 )
 
@@ -1115,22 +1147,8 @@ def _run_single_mc_iteration(
         sampled_params = sample_parameters(uncertainty_params, rng=rng)
         _enforce_physical_bounds(sampled_params, uncertainty_params, rng=rng)
 
-        # --- 3a2. Flow group consolidation: all members share the first member's draw ---
-        # Group by (flow_group, start_year, end_year) so different time windows are sampled independently
-        _flow_groups: dict = {}
-        for _pname, _defn in uncertainty_params.items():
-            _grp = _defn.get("flow_group")
-            if _grp and _pname.startswith("F_"):
-                _window = (_defn.get("start_year"), _defn.get("end_year"))
-                _flow_groups.setdefault((_grp, _window), []).append(_pname)
-        for (_grp, _window), _members in _flow_groups.items():
-            if len(_members) < 2:
-                continue
-            _shared = sampled_params.get(_members[0])
-            if _shared is not None:
-                for _m in _members[1:]:
-                    if _m in sampled_params:
-                        sampled_params[_m] = _shared
+        # --- 3a2. Shared-draw groups: every member takes one member's draw ---
+        _share_group_draws(sampled_params, uncertainty_params)
 
     # TC/DSM/FOMP entries only — F_... flows are handled separately
     tc_updates = {k: v for k, v in sampled_params.items() if not k.startswith("F_")}

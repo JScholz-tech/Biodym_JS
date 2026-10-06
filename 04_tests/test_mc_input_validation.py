@@ -305,7 +305,7 @@ def test_validate_mc_parameters_errors_raise():
         validate_mc_parameters(df, system, uparams)
     uparams = {"TC_E1_01_02": {"distribution": "normal", "mean": 0.3, "std": 0.1,
                                "flow_group": "g"}}
-    with pytest.raises(ValueError, match="only valid for F_"):
+    with pytest.raises(ValueError, match="transfer coefficients are renormalised"):
         validate_mc_parameters(df, system, uparams)
 
 

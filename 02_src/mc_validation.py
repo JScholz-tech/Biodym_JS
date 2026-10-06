@@ -320,10 +320,12 @@ def operation_issues(name: str, defn: Mapping) -> list[MCIssue]:
             "time-invariant constants). Remove the year columns.",
         ))
 
-    if defn.get("flow_group") and kind != "flow":
+    if defn.get("flow_group") and kind not in GROUPABLE_KINDS:
         issues.append(MCIssue(
             "error", real, "flow_group", defn.get("flow_group"),
-            "MC_Flow_Group is only valid for F_... flow entries.",
+            "a shared-draw group (MC_Flow_Group) is valid for flows (F_…) and "
+            "FOMP/DSM constants (P##_…) only — transfer coefficients are "
+            "renormalised across their siblings and cannot share a draw.",
         ))
     return issues
 
@@ -333,24 +335,62 @@ def row_issues(name: str, defn: Mapping) -> list[MCIssue]:
     return distribution_issues(name, defn) + operation_issues(name, defn)
 
 
+#: Parameter kinds that may share one draw through MC_Flow_Group. Flows: one
+#: multiplier for several inflows (e.g. a plant's carbon and water). FOMP/DSM:
+#: one constant for several processes that model the same thing (e.g. two SOC
+#: pools of the same soil, split only for bookkeeping) — drawn independently
+#: they would decay at two rates in one run.
+GROUPABLE_KINDS = ("flow", "fomp", "dsm")
+
+#: Fields that define the draw itself; a group uses ONE member's definition.
+_DRAW_FIELDS = ("distribution", "mean", "std", "min", "max", "mode")
+
+
 def flow_group_issues(uncertainty_params: Mapping[str, Mapping]) -> list[MCIssue]:
-    """Members of one MC_Flow_Group (per year window) must share an operation."""
+    """Rules across the members of one shared-draw group (per year window).
+
+    All members must be the same kind (flow / FOMP / DSM) and use the same
+    operation. FOMP/DSM members must also carry the same distribution and
+    parameters: the engine draws once, from one member's definition, so a
+    differing row would be silently overridden. (Flow groups keep their
+    historic rule — a differing distribution is only warned about by the
+    engine.)
+    """
     groups: dict = {}
     for name, defn in uncertainty_params.items():
         grp = defn.get("flow_group")
-        if not grp or classify_parameter(base_name(name, defn)) != "flow":
+        if not grp or classify_parameter(base_name(name, defn)) not in GROUPABLE_KINDS:
             continue
         window = (defn.get("start_year"), defn.get("end_year"))
         groups.setdefault((grp, window), []).append((name, defn))
     issues = []
     for (grp, _window), members in groups.items():
+        label = f"draw group '{grp}'"
+        kinds = {classify_parameter(base_name(n, d)) for n, d in members}
+        if len(kinds) > 1:
+            issues.append(MCIssue(
+                "error", label, "flow_group", sorted(kinds),
+                "one shared draw cannot mix parameter kinds (flows, FOMP and DSM "
+                "constants have different units and meanings).",
+            ))
+            continue
         ops = {normalise_operation(d.get("operation")) or "multiply" for _, d in members}
         if len(ops) > 1:
             issues.append(MCIssue(
-                "error", f"flow group '{grp}'", "operation", sorted(ops),
-                "members of one MC_Flow_Group share one draw, so they must use "
+                "error", label, "operation", sorted(ops),
+                "members of one group share one draw, so they must use "
                 "the same operation.",
             ))
+        if kinds <= {"fomp", "dsm"}:
+            draws = {tuple(_num(d, k) if k != "distribution"
+                           else str(d.get(k) or "").strip().lower()
+                           for k in _DRAW_FIELDS) for _, d in members}
+            if len(draws) > 1:
+                issues.append(MCIssue(
+                    "error", label, "distribution", sorted(n for n, _ in members),
+                    "members share one draw, so they must have the same "
+                    "distribution and parameters (only one definition is used).",
+                ))
     return issues
 
 

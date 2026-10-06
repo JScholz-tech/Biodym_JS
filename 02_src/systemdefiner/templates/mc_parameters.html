@@ -63,7 +63,7 @@
             <th style="min-width:100px">Operation</th>
             <th style="min-width:80px">Start Yr</th>
             <th style="min-width:80px">End Yr</th>
-            <th style="min-width:110px">Flow group</th>
+            <th style="min-width:110px" title="Rows with the same label share one draw">Shared draw</th>
             {% if cfg.references %}<th style="min-width:70px;color:var(--muted)">Ref</th>{% endif %}
             <th style="width:36px"></th>
           </tr>
@@ -143,7 +143,7 @@
             <td>
               <input type="text" name="mc_{{ i }}_flow_group"
                      value="{{ p.flow_group if p.flow_group is not none else '' }}"
-                     placeholder="—" title="Flows sharing a group label are sampled together (one draw applied to all)"
+                     placeholder="—" title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution — e.g. two SOC pools of the same soil. Not for TCs."
                      style="width:100px">
             </td>
             {% if cfg.references %}
@@ -437,7 +437,7 @@ function addRow() {
     <td><input type="number" name="mc_${i}_end_year"   step="1" min="1900" max="2300"
                placeholder="—" style="width:74px"></td>
     <td><input type="text" name="mc_${i}_flow_group" placeholder="—"
-               title="Flows sharing a group label are sampled together (one draw applied to all)"
+               title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution — e.g. two SOC pools of the same soil. Not for TCs."
                style="width:100px"></td>
     ${REFS.length ? `<td>${refMS('mc_' + i + '_refs', [])}</td>` : ''}
     <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>`;
