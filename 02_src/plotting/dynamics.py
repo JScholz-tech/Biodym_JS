@@ -25,6 +25,9 @@ from .themes import (
     get_publication_layout,
     get_mass_display,
     y_label,
+    unit_label,
+    element_label,
+    species_unit,
     FONT_SIZE,
 )
 from .dynamic_colors import ElementColorManager
@@ -173,7 +176,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
 
         # Update layout using publication style guide for subplots
         layout_config = get_publication_layout(
-            custom_title=f"DSM - Inflow, Stock, and Outflow - {process_name} ({element.upper()})",
+            custom_title=f"DSM - Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
             show_grid=True,
             scientific_y=True,
         )
@@ -194,7 +197,9 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         yaxis_style = layout_config.pop("yaxis")
         fig.update_layout(**layout_config)
         fig.update_xaxes(title_text="Year", **xaxis_style)
-        fig.update_yaxes(title_text=f"{element} (Mg)", **yaxis_style)
+        fig.update_yaxes(title_text=y_label(element), **yaxis_style)
+        fig.update_yaxes(title_text=y_label(element, rate=True), row=1, col=1)
+        fig.update_yaxes(title_text=y_label(element, rate=True), row=1, col=3)
 
         # Restore subplot titles which can be overwritten by update_layout
         fig.update_layout(
@@ -386,7 +391,7 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
                 f"Process {process_id}",
             )
             layout_config = get_publication_layout(
-                custom_title=f"DSM - In-Use Stock by Cohort - {process_name} ({element.upper()})",
+                custom_title=f"DSM - In-Use Stock by Cohort - {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -581,7 +586,7 @@ def plot_dsm_stock_publication(
     layout_config = get_publication_layout(
         custom_title="",
         x_title="Year",
-        y_title=f"In-Use Stock ({_Y_UNIT})",
+        y_title=f"In-use stock ({unit_label(element)})",
         show_grid=True,
         y_range=[0, None],
     )
@@ -737,9 +742,7 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
             if cmp_obj_raw is not None:
                 _raw_all.append(cmp_obj_raw.Values[:, element_index])
 
-        _s, _unit_str = get_mass_display()
-        is_carbon = element in ("TC", "CC")
-        axis_unit = f"{_unit_str} C" if is_carbon else _unit_str
+        axis_unit = unit_label(element)
         _ylabel_str = y_label(element.upper())
 
         process_name = next(
@@ -995,8 +998,8 @@ def plot_fomp_stock_comparison(
     elem_idx = element_items.index(element)
 
     # Use theme mass scale (Gg in JIE, Mg in exploratory)
-    _Y_SCALE, _Y_UNIT_BASE = get_mass_display()
-    _Y_UNIT = f"{_Y_UNIT_BASE} C"
+    _Y_SCALE, _ = get_mass_display()
+    _Y_UNIT = unit_label(element)
 
     # Default two-process color scheme:
     #   Process 1 = SOC Wheat Straw: amber/yellow
@@ -1096,7 +1099,7 @@ def plot_fomp_stock_comparison(
     layout_config = get_publication_layout(
         custom_title="",
         x_title="Year",
-        y_title=f"Carbon ({_Y_UNIT})",
+        y_title=y_label(element),
         show_grid=True,
         y_range=[0, None],
     )
@@ -1227,14 +1230,10 @@ def plot_fomp_pool_breakdown(
             e_lab = d["decay_tc_labile"]
             e_rec = d["decay_tc_recalcitrant"]
 
-        _sc, _unit_base = get_mass_display()
-        elem_label = "TC" if use_tc else "DM"
-        unit_s = f"{_unit_base} C" if use_tc else _unit_base
-        unit_e = (
-            f"{_unit_base} C yr\u207b\u00b9"
-            if use_tc
-            else f"{_unit_base} yr\u207b\u00b9"
-        )
+        _sc, _ = get_mass_display()
+        _pool_elem = "TC" if use_tc else "DM"
+        unit_s = unit_label(_pool_elem)
+        unit_e = unit_label(_pool_elem, rate=True)
 
         with fig.batch_update():
             fig.data = []
@@ -1336,7 +1335,7 @@ def plot_fomp_pool_breakdown(
                 )
             _tfmt = ".3~e" if t.get("scientific_y", True) else ","
             fig.update_yaxes(
-                title_text=f"mass {elem_label} ({unit_s})",
+                title_text=y_label(_pool_elem),
                 showgrid=True,
                 gridcolor=grid,
                 tickformat=_tfmt,
@@ -1346,7 +1345,7 @@ def plot_fomp_pool_breakdown(
                 col=1,
             )
             fig.update_yaxes(
-                title_text=f"mass {elem_label} ({unit_e})",
+                title_text=y_label(_pool_elem, rate=True),
                 showgrid=True,
                 gridcolor=grid,
                 tickformat=_tfmt,
@@ -1459,7 +1458,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"System Recycling Rate ({element.upper()})",
+                    custom_title=f"System Recycling Rate ({element_label(element)})",
                     x_title="Year",
                     y_title="Recycling Rate (%)",
                     show_grid=True,
@@ -1508,7 +1507,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"System Recovery Rate ({element.upper()})",
+                    custom_title=f"System Recovery Rate ({element_label(element)})",
                     x_title="Year",
                     y_title="Recovery Rate (%)",
                     show_grid=True,
@@ -1559,7 +1558,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"Material Efficiency ({element.upper()})",
+                    custom_title=f"Material Efficiency ({element_label(element)})",
                     x_title="Year",
                     y_title="Efficiency (%)",
                     show_grid=True,
@@ -1663,7 +1662,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
                 x=time_items,
                 y=total_stock * _scale,
                 mode="lines",
-                name=f"Total {element.upper()}",
+                name=f"Total {element_label(element)}",
                 line=dict(width=3),
                 marker=dict(size=4),
             ),
@@ -1675,7 +1674,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
     layout_config = get_publication_layout(
         custom_title="Total Stocks by Element",
         x_title="Year",
-        y_title=y_label("Material"),
+        y_title=f"Stock ({unit_label()})",
         show_grid=True,
         size="medium",
     )
@@ -1882,7 +1881,7 @@ def plot_process_dynamics(
                 col=3,
             )
             layout_config = get_publication_layout(
-                custom_title=f"Inflow, Stock, and Outflow - {process_name} ({element.upper()})",
+                custom_title=f"Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
             )
@@ -1890,12 +1889,13 @@ def plot_process_dynamics(
             xaxis_style = layout_config.pop("xaxis")
             yaxis_style = layout_config.pop("yaxis")
             yaxis_style["title"] = {
-                "text": y_label(element.upper(), rate=True),
+                "text": y_label(element, rate=True),
                 "font": {"size": get_active_theme()["font_axis"]},
             }
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
             fig.update_yaxes(**yaxis_style)
+            fig.update_yaxes(title_text=y_label(element), row=1, col=2)  # stock: no yr⁻¹
 
     def export_current_plot(btn):
         """Export current plot configuration."""
@@ -2048,7 +2048,7 @@ def plot_dynamic_stock_composition(dsm_details, mfa_system_results):
                 "",
             )
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition - {process_name} ({element.upper()})",
+                custom_title=f"Stock Composition - {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -2150,10 +2150,11 @@ def plot_component_replacement_rate(mfa_system_results, dsm_params, unit_weights
                 mass_per_year = flow.Values[:, elem_idx]
                 weight = unit_weights.get(element)
                 if weight:
-                    y, suffix = mass_per_year / weight, "units/yr"
+                    y, suffix = mass_per_year / weight, "units yr⁻¹"
                     any_units = True
                 else:
-                    y, suffix = mass_per_year, "kg/yr"
+                    y = mass_per_year * get_mass_display()[0]
+                    suffix = unit_label(rate=True)
                 fig.add_trace(
                     go.Scatter(
                         x=time_axis,
@@ -2171,7 +2172,7 @@ def plot_component_replacement_rate(mfa_system_results, dsm_params, unit_weights
             layout_config = get_publication_layout(
                 custom_title=f"Component Replacement Rate - {process_name}",
                 x_title="Year",
-                y_title="units/yr" if any_units else "kg/yr",
+                y_title="Replacements (units yr\u207b\u00b9)" if any_units else f"Replacements ({unit_label(rate=True)})",
                 show_grid=True,
             )
             if log_y:
@@ -2308,7 +2309,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"FOMP - First-Order Decay Flows - {process_name} ({element.upper()})",
+                custom_title=f"FOMP - First-Order Decay Flows - {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
                 size="small",
@@ -2318,7 +2319,8 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             yaxis_style = layout_config.pop("yaxis")
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
-            fig.update_yaxes(title_text=y_label(element.upper()), **yaxis_style)
+            fig.update_yaxes(title_text=y_label(element, rate=True), **yaxis_style)
+            fig.update_yaxes(title_text=y_label(element), row=1, col=2)  # stock: no yr⁻¹
 
     # Create widgets for interaction
     process_dropdown = Dropdown(
@@ -2490,7 +2492,7 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
             lag = params.get("lag_years", 0) or 0
             lag_note = f" — lag {lag} yr" if lag else ""
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — {process_name} ({element.upper()}){lag_note}",
+                custom_title=f"Input_Substitution — {process_name} ({element_label(element)}){lag_note}",
                 show_grid=True,
                 size="small",
             )
@@ -2499,7 +2501,7 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
             yaxis_style = layout_config.pop("yaxis")
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
-            fig.update_yaxes(title_text=y_label(element.upper()), **yaxis_style)
+            fig.update_yaxes(title_text=y_label(element, rate=True), **yaxis_style)
 
     process_dropdown = Dropdown(
         options=list(process_options.keys()), description="Process:"
@@ -2610,7 +2612,7 @@ def plot_input_substitution_rate(mfa_system_results, substitution_params):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — Rate Substituted ({element.upper()}, {year})",
+                custom_title=f"Input_Substitution — Rate Substituted ({element_label(element)}, {year})",
                 show_grid=True,
                 size="small",
             )
@@ -2785,7 +2787,7 @@ def plot_flow_dynamics(
 
             # Update layout and title
             layout_config = get_publication_layout(
-                custom_title=f"Flow Analysis - {element.upper()}",
+                custom_title=f"Flow Analysis - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper(), rate=True),
                 show_grid=True,
@@ -2963,7 +2965,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"{title} - {element.upper()} ({year})",
+                custom_title=f"{title} - {element_label(element)} ({year})",
                 x_title="Process Name",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -3111,7 +3113,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
 
             # Apply publication layout
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition by Process - {element.upper()}",
+                custom_title=f"Stock Composition by Process - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -3256,14 +3258,18 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
         import numpy as np
 
+        _sc = get_mass_display()[0]
+        ch4_vals = np.asarray(ch4_vals, dtype=float) * _sc
+        co2_vals = np.asarray(co2_vals, dtype=float) * _sc
+        _u = unit_label("TC", rate=not cumulative)
         if cumulative:
             ch4_plot = np.cumsum(ch4_vals)
             co2_plot = np.cumsum(co2_vals)
-            y_label = "Cumulative Carbon (Mg C)"
+            axis_title = f"Cumulative carbon in landfill gas ({_u})"
         else:
             ch4_plot = ch4_vals
             co2_plot = co2_vals
-            y_label = "Carbon (Mg C / year)"
+            axis_title = f"Carbon in landfill gas ({_u})"
 
         with fig.batch_update():
             fig.data = []
@@ -3271,30 +3277,30 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
                 go.Scatter(
                     x=time_items,
                     y=ch4_plot,
-                    name="CH4 (Mg C)",
+                    name="CH₄-C",
                     mode="lines+markers",
                     line=dict(color=colors["ch4"], width=2, dash="dash"),
                     marker=dict(symbol="circle", size=5),
-                    hovertemplate="<b>CH4</b><br>Year: %{x}<br>%{y:.2f} Mg C<extra></extra>",
+                    hovertemplate=f"<b>CH₄-C</b><br>Year: %{{x}}<br>%{{y:.2f}} {_u}<extra></extra>",
                 )
             )
             fig.add_trace(
                 go.Scatter(
                     x=time_items,
                     y=co2_plot,
-                    name="biogenic CO2 (Mg C)",
+                    name="CO₂-C (biogenic)",
                     mode="lines+markers",
                     line=dict(color=colors["co2"], width=2),
                     marker=dict(symbol="square", size=5),
-                    hovertemplate="<b>CO2 (bio)</b><br>Year: %{x}<br>%{y:.2f} Mg C<extra></extra>",
+                    hovertemplate=f"<b>CO₂-C (biogenic)</b><br>Year: %{{x}}<br>%{{y:.2f}} {_u}<extra></extra>",
                 )
             )
-            fig.layout.yaxis.title = y_label
+            fig.layout.yaxis.title = axis_title
             fig.layout.title = f"LFG Gas Production — {_process_label(mfa_system_results, process_id)}"
 
     _layout = get_publication_layout(
         x_title="Year",
-        y_title="Carbon (Mg C / year)",
+        y_title=f"Carbon in landfill gas ({unit_label('TC', rate=True)})",
         show_grid=True,
         scientific_y=False,
     )
@@ -3403,7 +3409,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Scatter(
                     x=time_items,
                     y=stock_vals * _sc,
-                    name=f"Stable Stock ({_unit})",
+                    name=f"Stable stock ({unit_label()})",
                     mode="lines",
                     line=dict(color=colors["stock"], width=3),
                     hovertemplate=f"<b>Stock</b><br>Year: %{{x}}<br>%{{y:.3f}} {_unit}<extra></extra>",
@@ -3413,7 +3419,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Bar(
                     x=time_items,
                     y=inflow_vals * _sc,
-                    name=f"Waste Inflow ({_unit})",
+                    name=f"Waste inflow ({unit_label(rate=True)})",
                     opacity=0.5,
                     marker_color=colors["inflow"],
                 )
@@ -3422,7 +3428,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Bar(
                     x=time_items,
                     y=gas_out * _sc,
-                    name=f"Gas Output CH4+CO2 ({_unit} C)",
+                    name=f"Gas output CH₄+CO₂ ({unit_label('TC', rate=True)})",
                     opacity=0.5,
                     marker_color=colors["gas_out"],
                 )
@@ -3432,7 +3438,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
     _sc0, _unit0 = get_mass_display()
     _layout = get_publication_layout(
         x_title="Year",
-        y_title=y_label("Material"),
+        y_title=f"Mass ({unit_label()})",
         show_grid=True,
         scientific_y=False,
     )
@@ -3555,12 +3561,13 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
 
         # IPCC mode
         r_ipcc = _calculate_lfg_series(waste_in, wc_in, params)
-        ch4_ipcc = r_ipcc["ch4_carbon_total"] * (16 / 12)  # Mg CH4
+        _sc = get_mass_display()[0]
+        ch4_ipcc = r_ipcc["ch4_carbon_total"] * (16 / 12) * _sc  # CH4 mass
 
         # IPCC-implied TOC [Mg C/yr] for reference bar
         ipcc_implied_toc = waste_in * sum(
             f["f_input_j"] * f.get("DOC_j", 0.0) for f in fractions
-        )
+        ) * _sc
 
         toc_defined = toc_in.sum() > 0
         ch4_mfa = None
@@ -3571,7 +3578,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
             for frac in mfa_params["fractions"]:
                 frac["DOC_j"] = 1.0
             r_mfa = _calculate_lfg_series(toc_in, wc_in, mfa_params)
-            ch4_mfa = r_mfa["ch4_carbon_total"] * (16 / 12)  # Mg CH4
+            ch4_mfa = r_mfa["ch4_carbon_total"] * (16 / 12) * _sc  # CH4 mass
             ipcc_total = ipcc_implied_toc.sum()
             doc_ratio = toc_in.sum() / ipcc_total if ipcc_total > 0 else float("nan")
 
@@ -3600,7 +3607,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                     name="IPCC mode (DOC_j)",
                     line=dict(color=colors["ipcc"], width=2),
                     mode="lines",
-                    hovertemplate="IPCC<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                    hovertemplate=f"IPCC<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                 ),
                 row=1,
                 col=1,
@@ -3614,7 +3621,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                         name="MFA/TOC mode",
                         line=dict(color=colors["mfa"], width=2, dash="dash"),
                         mode="lines",
-                        hovertemplate="MFA/TOC<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                        hovertemplate=f"MFA/TOC<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                     ),
                     row=1,
                     col=1,
@@ -3644,7 +3651,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                         name="IPCC-implied TOC (calibration target)",
                         line=dict(color=colors["implied"], width=1.5, dash="dot"),
                         mode="lines",
-                        hovertemplate="Implied<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                        hovertemplate=f"Implied<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                     ),
                     row=1,
                     col=1,
@@ -3667,8 +3674,8 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                     x=bar_labels,
                     y=bar_values,
                     marker_color=bar_colors,
-                    name="Carbon input [Mg C/yr avg]",
-                    hovertemplate="%{x}<br>%{y:.1f} Mg C/yr<extra></extra>",
+                    name=f"Carbon input ({unit_label('TC', rate=True)}, average)",
+                    hovertemplate=f"%{{x}}<br>%{{y:.1f}} {unit_label('TC', rate=True)}<extra></extra>",
                     showlegend=False,
                 ),
                 row=1,
@@ -3696,8 +3703,8 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                     font=dict(size=14),
                 ),
                 xaxis_title="Year",
-                yaxis_title="CH4 [Mg CH4/yr]",
-                yaxis2_title="Avg. Carbon Input [Mg C/yr]",
+                yaxis_title=f"CH₄ ({species_unit('CH₄', rate=True)})",
+                yaxis2_title=f"Average carbon input ({unit_label('TC', rate=True)})",
                 legend=dict(
                     orientation="h", yanchor="bottom", y=1.08, xanchor="left", x=0
                 ),
@@ -3786,7 +3793,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
         layout=Layout(width="280px"),
     )
     gas_dropdown = Dropdown(
-        options=[("CH4 [Mg CH4]", "ch4"), ("CO2 biogenic [Mg CO2]", "co2")],
+        options=[("CH₄", "ch4"), ("CO₂ (biogenic)", "co2")],
         value="ch4",
         description="Gas:",
         style={"description_width": "80px"},
@@ -3847,12 +3854,13 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 "phi": params.get("phi", 1.0),
             }
             r = _calculate_lfg_series(waste_in, wc_in, single_params)
+            _sc = get_mass_display()[0]
             if gas == "ch4":
-                # Convert CH4-C → Mg CH4:  ×16/12
-                series[name] = r["ch4_carbon_total"] * (16 / 12)
+                # Convert CH4-C → CH4 mass:  ×16/12
+                series[name] = r["ch4_carbon_total"] * (16 / 12) * _sc
             else:
-                # Convert CO2-C → Mg CO2:  ×44/12
-                series[name] = r["co2_carbon_total"] * (44 / 12)
+                # Convert CO2-C → CO2 mass:  ×44/12
+                series[name] = r["co2_carbon_total"] * (44 / 12) * _sc
 
         return series
 
@@ -3877,7 +3885,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                         stackgroup="one",
                         fill="tonexty" if i > 0 else "tozeroy",
                         hovertemplate=(
-                            f"<b>{name}</b><br>Year: %{{x}}<br>%{{y:.1f}}<extra></extra>"
+                            f"<b>{name}</b><br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄' if gas == 'ch4' else 'CO₂', rate=not cumulative)}<extra></extra>"
                         ),
                     )
                 )
@@ -3886,7 +3894,10 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 (p.Name for p in mfa_system_results.ProcessList if p.ID == process_id),
                 f"Process {process_id}",
             )
-            gas_label = "CH₄ [Mg CH4]" if gas == "ch4" else "CO₂ biogenic [Mg CO2]"
+            _species = "CH₄" if gas == "ch4" else "CO₂"
+            _gas_unit = species_unit(_species, rate=not cumulative)
+            gas_label = (f"{'Cumulative ' if cumulative else ''}"
+                         f"{_species}{'' if gas == 'ch4' else ' (biogenic)'} ({_gas_unit})")
             cum_tag = " — Cumulative" if cumulative else ""
             layout_config = get_publication_layout(
                 custom_title=f"LFG Gas Production: {process_name}{cum_tag} — Stacked by Fraction",
@@ -4057,7 +4068,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         margin=dict(l=60, r=40, t=80, b=40),
     )
-    fig.update_yaxes(title_text="Mass (Mg)", row=1, col=1)
+    fig.update_yaxes(title_text=f"Mass flow ({unit_label(rate=True)})", row=1, col=1)
     fig.update_yaxes(title_text="Efficiency (%)", range=[0, 105], row=2, col=1)
 
     def update_plot(process_id, element):
@@ -4095,6 +4106,11 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             ),
             start=__import__("numpy").zeros(n_time),
         )
+
+        # Display unit (the efficiency below is a ratio and does not change)
+        _sc = get_mass_display()[0]
+        inflow_vals, assembled_vals, residue_vals = (
+            inflow_vals * _sc, assembled_vals * _sc, residue_vals * _sc)
 
         # --- Assembly efficiency ---
         import numpy as np

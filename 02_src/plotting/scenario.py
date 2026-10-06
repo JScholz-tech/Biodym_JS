@@ -13,6 +13,8 @@ from IPython.display import display
 
 from .export_publication import export_figure
 from .themes import (
+    unit_label,
+    element_label,
     apply_theme,
     get_publication_layout,
     get_element_color,
@@ -240,8 +242,8 @@ def plot_multi_scenario_comparison(
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"{metric} Comparison: {item_display_name} ({element.upper()})",
-                y_title=y_label(element.upper()),
+                custom_title=f"{metric} Comparison: {item_display_name} ({element_label(element)})",
+                y_title=y_label(element, rate=metric != "Final Stock"),
             )
             apply_theme(layout_config)
             layout_config["xaxis"].pop(
@@ -425,7 +427,7 @@ def plot_scenario_flow_dynamics(
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Annual Flows by Scenario - {element.upper()}",
+                custom_title=f"Annual Flows by Scenario - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper(), rate=True),
             )
@@ -581,7 +583,7 @@ def plot_scenario_stock_dynamics(
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Stock Trajectories by Scenario - {element.upper()}",
+                custom_title=f"Stock Trajectories by Scenario - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper()),
             )
@@ -805,7 +807,7 @@ def plot_scenario_stock_publication(
     layout_config = get_publication_layout(
         custom_title="",
         x_title="Year",
-        y_title=f"mass TC ({_unit})",
+        y_title=y_label(element),
         show_grid=True,
         y_range=[0, None],
     )

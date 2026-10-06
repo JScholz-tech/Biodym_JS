@@ -12,6 +12,12 @@ from .themes import (
     get_mass_display,
     y_label,
     set_mass_unit_from_config,
+    set_display_unit,
+    get_data_unit,
+    set_element_labels,
+    element_label,
+    unit_label,
+    MASS_UNITS,
 )
 from .sankey import plot_interactive_sankey
 from .enhanced_sankey import plot_enhanced_sankey, plot_element_multiplot_sankey
@@ -96,6 +102,12 @@ __all__ = [
     "get_mass_display",
     "y_label",
     "set_mass_unit_from_config",
+    "set_display_unit",
+    "get_data_unit",
+    "set_element_labels",
+    "element_label",
+    "unit_label",
+    "MASS_UNITS",
     "set_sankey_title_from_config",
     "plot_interactive_sankey",
     "plot_enhanced_sankey",

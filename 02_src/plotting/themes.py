@@ -21,10 +21,15 @@ Usage
 # Module-level active theme — default is 'exploratory' (wide, annotated)
 _ACTIVE_THEME = "exploratory"
 
-# Config-driven unit override — set by set_mass_unit_from_config().
-# When not None, get_mass_display() always returns (1.0, _CONFIG_UNIT),
-# regardless of which theme is active or in what order set_theme() is called.
-_CONFIG_UNIT: str | None = None
+# Units. The data unit is the study's unit_of_measurement; the display unit is
+# what the axes show. Both are independent of the theme, so the screen and an
+# export restyled to JIE always agree (plan 261006 D2).
+_DATA_UNIT: str = "Mg"
+_DISPLAY_UNIT: str = "auto"
+
+#: Mass units the display can convert between, as factors to Mg.
+#: t/kt/Mt are shown as written, never renamed to Mg/Gg/Tg.
+MASS_UNITS = {"kg": 1e-3, "t": 1.0, "Mg": 1.0, "kt": 1e3, "Gg": 1e3, "Mt": 1e6, "Tg": 1e6}
 
 THEMES = {
     # JIE (Springer Nature): single-column text area = 174 mm wide, max height 234 mm.
@@ -39,14 +44,12 @@ THEMES = {
         "font_legend": 14,
         "legend_below": True,
         "show_title": False,
-        "x_range": [2025, 2125],
+        "x_range": None,  # time axis spans the study, not a fixed window
         "grid_color": "#e8e8e8",
         "grid_dash": "solid",
         "margin": dict(l=70, r=30, t=20, b=100),
         "scientific_y": False,  # readable tick labels, not 2.00e+4
         "template": "plotly_white",
-        "mass_scale": 1e-3,  # Mg → Gg
-        "mass_unit": "Gg",
     },
     # Exploratory: wide, annotated, larger fonts — good for interactive notebook use.
     "exploratory": {
@@ -63,8 +66,6 @@ THEMES = {
         "margin": dict(l=100, r=50, t=100, b=150),
         "scientific_y": False,  # comma-separated thousands (e.g. 4,721,000)
         "template": "plotly_white",
-        "mass_scale": 1.0,  # keep Mg (overridden by _CONFIG_UNIT if set)
-        "mass_unit": "Mg",
     },
 }
 
@@ -77,9 +78,9 @@ def set_theme(name: str) -> None:
         import plotting
         plotting.set_theme('jie')
 
-    Calling set_theme() always takes full unit control: any config-driven unit
-    override set by set_mass_unit_from_config() is cleared so the theme's
-    mass_scale / mass_unit values are used by get_mass_display().
+    The theme sets layout only (size, fonts, legend, title, grid). Units are
+    set separately with set_mass_unit_from_config() / set_display_unit(), so
+    the order of these calls does not matter.
 
     Parameters
     ----------
@@ -88,12 +89,10 @@ def set_theme(name: str) -> None:
         - 'exploratory' (default) — 1000×800 px, large fonts, title visible
         - 'jie' — 672×432 px (7×4.5 in), 11 pt fonts, no title, legend below
     """
-    global _ACTIVE_THEME, _CONFIG_UNIT
+    global _ACTIVE_THEME
     if name not in THEMES:
         raise ValueError(f"Unknown theme '{name}'. Choose from: {list(THEMES)}")
     _ACTIVE_THEME = name
-    if name == "jie":
-        _CONFIG_UNIT = None  # JIE always uses theme unit (Gg), ignores config
 
 
 def get_active_theme() -> dict:
@@ -213,43 +212,86 @@ def apply_theme(layout: dict) -> dict:
     return layout
 
 
+def parse_unit(unit) -> tuple:
+    """Split a data unit into ``(mass_unit, element)``.
+
+    ``"Mg"`` → ``("Mg", None)``; ``"Mg C"`` → ``("Mg", "C")``. A unit that is
+    not in :data:`MASS_UNITS` (counts, "pieces", typos) → ``(None, None)``.
+    """
+    parts = str(unit or "").split()
+    if not parts or parts[0] not in MASS_UNITS or len(parts) > 2:
+        return None, None
+    return parts[0], (parts[1] if len(parts) == 2 else None)
+
+
+def _resolve_display():
+    """(scale, mass unit shown, element carried by the data unit or None)."""
+    data_mass, data_elem = parse_unit(_DATA_UNIT)
+    if data_mass is None:
+        return 1.0, _DATA_UNIT, None  # unknown unit: shown as it is, never converted
+    shown = data_mass if _DISPLAY_UNIT == "auto" else _DISPLAY_UNIT
+    return MASS_UNITS[data_mass] / MASS_UNITS[shown], shown, data_elem
+
+
 def get_mass_display() -> tuple:
-    """Return (scale_factor, unit_string) for the active theme.
+    """Return ``(scale_factor, unit_string)`` for axis values and labels.
 
-    Plot functions should multiply raw data values by scale_factor and use
-    unit_string in axis labels and hover templates.
-
-    If set_mass_unit_from_config() has been called, the config unit always
-    takes precedence over the theme unit (scale=1.0, unit=config_unit).
+    Plot functions multiply the raw data by ``scale_factor`` while building
+    traces (never afterwards — hover values would be stale) and use
+    ``unit_string`` in labels. The result depends only on the data unit and
+    the display unit, never on the theme.
 
     Returns
     -------
     (scale, unit) : tuple[float, str]
-        e.g. (1e-3, 'Gg') for 'jie' theme, (1.0, 'Mg') for 'exploratory',
-        or (1.0, 'kg') if config unit is 'kg'.
+        e.g. ``(1.0, 'Mg')`` by default, ``(1e-3, 'Gg')`` for data in Mg shown
+        in Gg, ``(1.0, 'Mg C')`` for a study whose data unit is ``Mg C``.
     """
-    if _CONFIG_UNIT is not None:
-        return 1.0, _CONFIG_UNIT
-    _t = get_active_theme()
-    return _t.get("mass_scale", 1.0), _t.get("mass_unit", "Mg")
+    scale, shown, elem = _resolve_display()
+    return scale, f"{shown} {elem}" if elem else shown
+
+
+def get_data_unit() -> str:
+    """The study's data unit as set by set_mass_unit_from_config()."""
+    return _DATA_UNIT
+
+
+def set_display_unit(unit: str | None = "auto") -> None:
+    """Choose the unit the axes show: ``"auto"`` (= data unit) or a mass unit.
+
+    A display unit is only applied when the data unit is a known mass unit;
+    otherwise the data is shown unconverted and a warning is printed.
+    """
+    global _DISPLAY_UNIT
+    unit = (str(unit).strip() if unit is not None else "") or "auto"
+    if unit != "auto" and unit not in MASS_UNITS:
+        print(f"  [themes] unknown display unit '{unit}' — using the data unit. "
+              f"Choose from: auto, {', '.join(MASS_UNITS)}")
+        unit = "auto"
+    _DISPLAY_UNIT = unit
+    _warn_if_unconvertible()
+
+
+def _warn_if_unconvertible():
+    if _DISPLAY_UNIT != "auto" and parse_unit(_DATA_UNIT)[0] is None:
+        print(f"  [themes] data unit '{_DATA_UNIT}' is not a mass unit — "
+              f"display unit '{_DISPLAY_UNIT}' ignored, values shown unconverted.")
 
 
 def set_mass_unit_from_config(config_obj) -> None:
-    """Set the config-driven unit override from the configuration object.
-
-    Call once after load_configuration(). The unit is stored at module level
-    so it survives subsequent set_theme() calls — order of calls does not matter.
+    """Take the study's data unit from the loaded configuration.
 
     Checks these attribute names in order (matching common Excel column names):
-    ``Unit``, ``Unit_of_Measurement``, ``UoM``, ``Mass_Unit``.
-    A blank, NaN, or missing value is a no-op.
+    ``Unit``, ``Unit_of_Measurement``, ``UoM``, ``Mass_Unit``. A blank, NaN or
+    missing value leaves the current data unit. Independent of set_theme():
+    the call order does not matter.
 
     Parameters
     ----------
     config_obj : Config
-        Loaded configuration object (e.g. 'kg', 'Mg', 'Gg').
+        Loaded configuration object (e.g. unit 'kg', 'Mg', 'kt', 'Mg C').
     """
-    global _CONFIG_UNIT
+    global _DATA_UNIT
     _candidates = ("Unit", "Unit_of_Measurement", "UoM", "Mass_Unit")
     unit = None
     for attr in _candidates:
@@ -258,29 +300,96 @@ def set_mass_unit_from_config(config_obj) -> None:
             unit = val.strip()
             break
     if unit is None:
-        return
-    _CONFIG_UNIT = unit
-    print(f"  [themes] mass_unit set to '{_CONFIG_UNIT}' from config (overrides theme)")
+        unit = "Mg"  # reset, so a study without a unit never inherits the previous one
+    _DATA_UNIT = unit
+    if parse_unit(unit)[0] is None:
+        print(f"  [themes] data unit '{unit}' is not a known mass unit — shown unconverted")
+    else:
+        print(f"  [themes] data unit '{unit}' from config")
+    _warn_if_unconvertible()
 
 
-def y_label(element: str, rate: bool = False) -> str:
-    """Return a themed y-axis label in the form 'mass {element} ({unit})'.
+# =============================================================================
+# ELEMENT LABELS
+# =============================================================================
+
+#: Built-in names for the standard elements (plan 261006 D3). Per-study names
+#: from set_element_labels() take precedence; anything else shows its code.
+DEFAULT_ELEMENT_LABELS = {
+    "material": "Material",
+    "WC": "Water content",
+    "DM": "Dry matter",
+    "Ash_content": "Ash",
+    "TC": "Total carbon",
+    "CC": "Total carbon",
+    "TOC": "Total organic carbon",
+    "TIC": "Total inorganic carbon",
+}
+
+#: Bulk fractions are masses of the fraction itself ("Dry matter (Mg)").
+#: Every other element is a tracer and carries its symbol in the unit
+#: ("Total carbon (Mg C)", "Fe (kt Fe)").
+_BULK_ELEMENTS = {"material", "WC", "DM", "Ash_content"}
+_TRACER_SYMBOLS = {"TC": "C", "CC": "C", "TOC": "C", "TIC": "C"}
+
+_ELEMENT_LABELS: dict = {}
+
+
+def set_element_labels(labels: dict | None) -> None:
+    """Per-study element names, e.g. ``{"material": "Wet biomass"}``."""
+    global _ELEMENT_LABELS
+    _ELEMENT_LABELS = {str(k): str(v) for k, v in (labels or {}).items() if v}
+
+
+def _canonical_element(element) -> str:
+    """Undo the ``element.upper()`` callers apply ('MATERIAL' → 'material')."""
+    e = str(element)
+    for known in (*_ELEMENT_LABELS, *DEFAULT_ELEMENT_LABELS):
+        if e.lower() == known.lower():
+            return known
+    return e
+
+
+def element_label(element) -> str:
+    """Readable element name: per-study label → built-in default → code."""
+    e = _canonical_element(element)
+    return _ELEMENT_LABELS.get(e) or DEFAULT_ELEMENT_LABELS.get(e) or e
+
+
+def unit_label(element=None, rate: bool = False) -> str:
+    """Unit string for an element: 'Mg', 'Mg C', 'Gg C yr⁻¹', 'kt Fe' …"""
+    _, shown, data_elem = _resolve_display()
+    unit = shown
+    if data_elem:
+        unit = f"{shown} {data_elem}"  # the data unit already names the element
+    elif element is not None:
+        e = _canonical_element(element)
+        if e not in _BULK_ELEMENTS and parse_unit(_DATA_UNIT)[0] is not None:
+            unit = f"{shown} {_TRACER_SYMBOLS.get(e, e)}"
+    return f"{unit} yr⁻¹" if rate else unit
+
+
+def species_unit(species: str, rate: bool = False) -> str:
+    """Unit for a mass of a chemical species: 'Mg CH₄ yr⁻¹', 'Gg CO₂' …
+
+    For outputs that are not model elements (LFG gas masses). The value must
+    be scaled with get_mass_display()[0] like any other mass.
+    """
+    shown = _resolve_display()[1]
+    return f"{shown} {species}" + (" yr⁻¹" if rate else "")
+
+
+def y_label(element, rate: bool = False) -> str:
+    """Axis label for a mass of ``element``: 'Dry matter (Mg)', 'Total carbon (Mg C yr⁻¹)'.
 
     Parameters
     ----------
     element : str
-        Element name, e.g. 'TC', 'DM', 'Material'.
+        Element code in any case, e.g. 'TC', 'DM', 'MATERIAL'.
     rate : bool
-        If True, appends ' yr⁻¹' to the unit (for annual flow plots).
-
-    Returns
-    -------
-    str
-        e.g. 'mass TC (Gg)' or 'mass TC (Gg yr\u207b\u00b9)'
+        True for flows (per year), False for stocks.
     """
-    _, unit = get_mass_display()
-    suffix = " yr\u207b\u00b9" if rate else ""
-    return f"mass {element} ({unit}{suffix})"
+    return f"{element_label(element)} ({unit_label(element, rate)})"
 
 
 # =============================================================================

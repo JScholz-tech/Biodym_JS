@@ -19,6 +19,8 @@ from IPython.display import display
 from typing import Optional
 
 from .themes import (
+    unit_label,
+    element_label,
     apply_theme,
     get_publication_layout,
     get_mass_display,
@@ -200,9 +202,9 @@ def plot_optimized_mass_balance_error(
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Mass Balance Error: {element.upper()} ({year})",
+                custom_title=f"Mass Balance Error: {element_label(element)} ({year})",
                 x_title="Process",
-                y_title=y_label(element.upper()),
+                y_title=f"Mass balance error ({unit_label(element, rate=True)})",
             )
             apply_theme(layout_config)
             layout_config["xaxis"].pop(
@@ -480,7 +482,7 @@ def plot_total_mass_balance_error(
                 y=[e * _sc for e in errors],
                 marker_color=element_color,
                 marker_line=dict(color=BIOYM_COLORS["dark"], width=1),
-                hovertemplate=f"<b>%{{x}}</b><br>{element.upper()}: %{{y:.2e}} {_unit}<extra></extra>",
+                hovertemplate=f"<b>%{{x}}</b><br>{element_label(element)}: %{{y:.2e}} {_unit}<extra></extra>",
             )
         )
 
@@ -491,7 +493,7 @@ def plot_total_mass_balance_error(
         scientific_y=True,
         custom_title="Total Absolute Mass Balance Error (All Years)",
         x_title="Process",
-        y_title=y_label("Material"),
+        y_title=f"Mass balance error ({unit_label(rate=True)})",
     )
     apply_theme(layout_config)
     layout_config["xaxis"].pop("range", None)  # categorical axis, not time-series
@@ -727,14 +729,14 @@ def plot_dynamic_process_balance(
                 size="large",
                 show_grid=True,
                 scientific_y=False,
-                custom_title=f"Dynamic Process Balance — {process_label} ({element.upper()})",
+                custom_title=f"Dynamic Process Balance — {process_label} ({element_label(element)})",
                 x_title="Year",
-                y_title=y_label(element.upper()),
+                y_title=y_label(element, rate=True),
             )
             apply_theme(layout_config)
             layout_config["xaxis2"] = {"title": "Year"}
             layout_config["yaxis2"] = {
-                "title": f"Mass Balance Error ({_unit})",
+                "title": f"Mass balance error ({unit_label(element, rate=True)})",
                 "tickformat": ",",
                 "zeroline": True,
                 "zerolinecolor": BIOYM_COLORS["dark"],

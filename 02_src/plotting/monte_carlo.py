@@ -22,6 +22,7 @@ from ipywidgets import (
 from IPython.display import display, clear_output
 
 from .themes import (
+    element_label,
     get_publication_layout,
     get_element_color,
     BIOYM_COLORS,
@@ -253,7 +254,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
                 size="large",
                 show_grid=True,
                 scientific_x=True,
-                custom_title=f"Monte Carlo Distribution: {display_name} ({element.upper()})",
+                custom_title=f"Monte Carlo Distribution: {display_name} ({element_label(element)})",
                 x_title=y_label(element.upper()),
                 y_title="Frequency",
             )
@@ -928,7 +929,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Simulation Trajectories - {display_name} ({element.upper()})",
+                custom_title=f"Simulation Trajectories - {display_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
             )
@@ -1091,7 +1092,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
             layout_config = get_publication_layout(
                 size="medium",
                 show_grid=True,
-                custom_title=f"MC Distribution — {display_name} ({element.upper()})",
+                custom_title=f"MC Distribution — {display_name} ({element_label(element)})",
                 x_title=y_label(element.upper()),
                 y_title="Frequency",
             )
@@ -1277,7 +1278,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
                 size="large",
                 show_grid=True,
                 scientific_x=True,
-                custom_title=f"Stock Uncertainty Comparison - {element.upper()}",
+                custom_title=f"Stock Uncertainty Comparison - {element_label(element)}",
                 x_title=y_label(element.upper()),
                 y_title="Frequency (Count)",
             )
@@ -1476,7 +1477,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
             layout_config = get_publication_layout(
                 size="large",
                 show_grid=True,
-                custom_title=f"Monte Carlo Spread by Stock ({element.upper()})",
+                custom_title=f"Monte Carlo Spread by Stock ({element_label(element)})",
                 x_title="Stock",
                 y_title=y_label(element.upper()),
             )
@@ -1937,7 +1938,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
 
             shown = len(rows)
             total = len({fid for fid, el in flow_columns if el == element})
-            title = f"Flow Uncertainty ({element.upper()})"
+            title = f"Flow Uncertainty ({element_label(element)})"
             if shown < total:
                 which = "most uncertain" if rank_by == "cv" else "largest"
                 title += f" — {shown} {which} of {total}"
@@ -1946,7 +1947,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
                 size="large",
                 show_grid=True,
                 custom_title=title,
-                x_title=y_label(element.upper()),
+                x_title=y_label(element, rate=True),
                 y_title="Flow",
             )
             apply_theme(layout_config)

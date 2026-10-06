@@ -169,12 +169,16 @@ except ImportError as e:
 plt.style.use("default")
 print(f"{Icons.VISUALIZATION} Plotting environment ready")
 
-# ── Plot theme ───────────────────────────────────────────────────────────────
-# 'exploratory' → 1000×800 px, large fonts, titles visible, legend below (default)
-# 'jie'         → 672×432 px (7×4.5 in), 11 pt fonts, no title, legend below
+# ── Plot theme and display unit ──────────────────────────────────────────────
+# PLOT_THEME sets the layout only:
+#   'exploratory' → 1000×800 px, large fonts, titles visible, legend below (default)
+#   'jie'         → 658×440 px (174 mm column), 14 px fonts, no title, legend below
+# DISPLAY_UNIT sets what the axes show, in both themes:
+#   'auto' = the study's unit_of_measurement, or one of kg, t, Mg, kt, Gg, Mt, Tg
 PLOT_THEME = "exploratory"
+DISPLAY_UNIT = "auto"
 plotting.set_theme(PLOT_THEME)
-print(f"{Icons.CONFIGURATION} Plot theme: '{PLOT_THEME}'")
+print(f"{Icons.CONFIGURATION} Plot theme: '{PLOT_THEME}', display unit: '{DISPLAY_UNIT}'")
 
 # Pre-initialise the interactive widget system (prevents the first plot from
 # rendering empty in Jupyter / Voilà).
@@ -262,9 +266,9 @@ else:
     print(format_success(f"Excel file loaded: {len(input_data)} sheets"))
     config_obj = config.load_configuration(input_file)
     print(format_success("Configuration object loaded."))
-plotting.set_mass_unit_from_config(config_obj)
+plotting.set_mass_unit_from_config(config_obj)  # data unit of the study
+plotting.set_display_unit(DISPLAY_UNIT)
 plotting.set_sankey_title_from_config(config_obj)  # Sankey title from study file
-plotting.set_theme(PLOT_THEME)  # re-assert theme so it wins over config unit
 
 dims              = config.extract_workflow_dimensions(config_obj, input_data)
 start_year        = dims["start_year"]
