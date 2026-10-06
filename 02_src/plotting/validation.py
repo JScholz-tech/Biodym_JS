@@ -31,6 +31,18 @@ from .dynamic_colors import ElementColorManager
 from .export_publication import export_figure
 
 
+def _no_error_note(values) -> list:
+    """An annotation saying so when every bar is exactly zero (else none).
+
+    A plot of zero bars reads as "nothing was drawn"; with the note it reads
+    as the result it is.
+    """
+    if any(v for v in values):
+        return []
+    return [dict(text="No mass-balance error in any process", xref="paper", yref="paper",
+                 x=0.5, y=0.5, showarrow=False, font=dict(size=14, color=BIOYM_COLORS["neutral"]))]
+
+
 def plot_optimized_mass_balance_error(
     mfa_system_results,
     color_manager: Optional[ElementColorManager] = None,
@@ -224,18 +236,14 @@ def plot_optimized_mass_balance_error(
             _footer = "* system boundaries — excluded from error calculation"
             if dynamic_labels:
                 _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
-            layout_config["annotations"] = [
-                dict(
-                    text=_footer,
-                    xref="paper",
-                    yref="paper",
-                    x=0.5,
-                    y=-0.15,
-                    showarrow=False,
-                    font=dict(size=14, color=BIOYM_COLORS["neutral"]),
-                    xanchor="center",
-                )
-            ]
+            # The note is a second line of the axis title, so plotly places it
+            # below the (rotated, long) process names instead of on top of them.
+            layout_config["xaxis"]["automargin"] = True
+            layout_config["xaxis"]["title"] = {
+                **(layout_config["xaxis"].get("title") or {}),
+                "text": f"Process<br><sup>{_footer}</sup>",
+            }
+            layout_config["annotations"] = _no_error_note(scaled_errors)
             fig.update_layout(layout_config)
 
     def export_current_plot(btn):
@@ -523,6 +531,8 @@ def plot_total_mass_balance_error(
         "text": f"Process<br><sup>{_footer}</sup>",
     }
 
+    layout_config["annotations"] = _no_error_note(
+        [v for errs in total_errors.values() for v in errs])
     fig.update_layout(layout_config)
 
     # Show the figure
@@ -735,7 +745,7 @@ def plot_dynamic_process_balance(
             layout_config["xaxis"]["title"] = {"text": ""}
             layout_config["xaxis2"] = {"title": "Year"}
             layout_config["yaxis2"] = {
-                "title": f"Mass balance error ({unit_label(element, rate=True)})",
+                "title": f"Error ({unit_label(element, rate=True)})",  # short: sits under the upper panel's title
                 "tickformat": ",",
                 "zeroline": True,
                 "zerolinecolor": BIOYM_COLORS["dark"],

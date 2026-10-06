@@ -157,6 +157,19 @@ def _register_templates() -> None:
         pio.templates[_template_name(name)] = tpl
 
 
+@__import__("contextlib").contextmanager
+def plain_updates(fig):
+    """Use instead of ``fig.batch_update()`` where a block adds several shapes
+    or annotations one by one.
+
+    Inside batch_update each add_shape/add_annotation rebuilds the list from
+    the not-yet-committed layout, so the earlier additions of the same block
+    are lost and leave empty entries behind — plotly then draws an empty
+    annotation as an arrow at (0, 0) and stretches the axis to include it.
+    """
+    yield fig
+
+
 def finalize_figure(fig, theme: str | None = None, resize: bool | None = None):
     """Last layout step of a figure: the theme on every axis, legend, title policy.
 
@@ -203,16 +216,80 @@ def finalize_figure(fig, theme: str | None = None, resize: bool | None = None):
     fig.update_xaxes(**axis_style)
     fig.update_yaxes(**axis_style)
     fig.for_each_xaxis(_plain_year_ticks)
-    if t["legend_below"]:
+    _apply_panel_titles(fig, t["show_title"])
+    # A legend the plot function already put outside the plot area (right of
+    # it, or below at a height chosen for its x-axis labels) stays there;
+    # only a legend inside the plot is moved below it.
+    lg = fig.layout.legend
+    outside = (lg.x is not None and lg.x >= 1) or (lg.y is not None and lg.y < 0)
+    if t["legend_below"] and not outside:
         fig.update_layout(legend=dict(
             orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
-            font=dict(size=t["font_legend"]),
         ))
+    fig.update_layout(legend=dict(font=dict(size=t["font_legend"])))
+    # Screen-only notes (e.g. "N system-boundary processes hidden") are not
+    # part of a paper figure (plan 261006 D5).
+    if not t["show_title"] and any(a.name == "screen_note" for a in fig.layout.annotations):
+        fig.layout.annotations = [a for a in fig.layout.annotations if a.name != "screen_note"]
     # The n/seed note sits above the plot area and needs room there
     if any((a.text or "").startswith("n = ") for a in fig.layout.annotations):
         top = fig.layout.margin.t
         fig.update_layout(margin=dict(t=max(top or 0, 40)))
     return fig
+
+
+def set_panel_titles(fig, heads, y_full, units, left) -> None:
+    """Panel titles of a figure with three side-by-side panels.
+
+    Exploratory: each y axis carries its full label (``y_full``) under the
+    panel titles ``heads``. JIE (174 mm): three y titles would run into the
+    neighbouring panels, so the units move into the panel titles
+    ("Stock (Gg)") and only the left axis is named (``left``). Kept in
+    layout.meta so finalize_figure re-applies it for the other theme.
+    """
+    panels = dict(heads=list(heads), y_full=list(y_full), units=list(units), left=left)
+    meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
+    fig.update_layout(meta={**meta, "panels": panels})
+    # panels passed directly: inside batch_update the meta just set is not
+    # readable yet
+    _apply_panel_titles(fig, THEMES[_ACTIVE_THEME]["show_title"], panels)
+
+
+def _apply_panel_titles(fig, full: bool, panels: dict | None = None) -> None:
+    if panels is None:
+        meta = fig.layout.meta
+        panels = meta.get("panels") if isinstance(meta, dict) else None
+    if not panels:
+        return
+    heads = panels["heads"]
+    if full:
+        y_titles, shown = panels["y_full"], heads
+    else:
+        y_titles = [panels["left"], "", ""]
+        shown = [f"{h} ({u})" for h, u in zip(heads, panels["units"])]
+    annotations, found = [], set()
+    for a in fig.layout.annotations or ():
+        a = a.to_plotly_json()
+        base = (a.get("text") or "").split(" (")[0]
+        if base in heads:
+            a["text"] = shown[heads.index(base)]
+            found.add(base)
+        annotations.append(a)
+    # Panel titles a layout update wiped are added back over each panel
+    for k, (head, text) in enumerate(zip(heads, shown)):
+        if head not in found:
+            ax = fig.layout["xaxis" if k == 0 else f"xaxis{k + 1}"]
+            lo, hi = ax.domain or (k / 3, (k + 1) / 3)
+            annotations.append(dict(text=text, x=(lo + hi) / 2, y=1.0, xref="paper",
+                                    yref="paper", xanchor="center", yanchor="bottom",
+                                    showarrow=False))
+    # one call: inside a widget's batch_update single-property sets get lost
+    fig.update_layout(
+        yaxis_title=dict(text=y_titles[0]),
+        yaxis2_title=dict(text=y_titles[1]),
+        yaxis3_title=dict(text=y_titles[2]),
+        annotations=annotations,
+    )
 
 
 def _plain_year_ticks(axis) -> None:

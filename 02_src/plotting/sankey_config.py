@@ -16,7 +16,7 @@ PADDING_FACTOR = 0.2  # Factor of width/height for margins (0.02 = 2%)
 
 # Node Settings
 NODE_SPACING = 20  # Padding between nodes in pixels
-NODE_THICKNESS = 50  # Node thickness in pixels
+NODE_THICKNESS = 20  # Node thickness in pixels (50 left no room for labels at 174 mm)
 NODE_LABEL_WRAP = True  # Enable automatic line breaks for long labels
 NODE_LABEL_MAX_CHARS = (
     15  # Maximum characters per line before wrapping (0 = no wrapping)

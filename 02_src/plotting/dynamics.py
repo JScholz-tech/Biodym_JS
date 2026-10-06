@@ -20,6 +20,7 @@ from ipywidgets import (
     Button,
 )
 from .themes import (
+    plain_updates,
     OKABE_ITO,
     NEUTRAL_GREY,
     SEQUENTIAL_BLUES,
@@ -35,6 +36,7 @@ from .themes import (
     element_label,
     species_unit,
     finalize_figure,
+    set_panel_titles,
     reference_year,
     FONT_SIZE,
 )
@@ -44,6 +46,22 @@ from .registry import display, register as _register_figure
 from plotly.subplots import make_subplots
 import pandas as pd
 from typing import Optional
+
+
+def _three_panel_titles(fig, element, names=("Inflow", "Stock", "Outflow")):
+    """Titles of an inflow | stock | outflow figure: flows per year, the stock not.
+
+    Stored in layout.meta and laid out by themes.set_panel_titles, so the
+    JIE export (a restyled copy) gets the narrow-column variant too.
+    """
+    rate = (True, False, True)
+    set_panel_titles(
+        fig,
+        heads=names,
+        y_full=[y_label(element, rate=r) for r in rate],
+        units=[unit_label(element, rate=r) for r in rate],
+        left=element_label(element),
+    )
 
 
 def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
@@ -109,7 +127,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         make_subplots(
             rows=1,
             cols=3,
-            subplot_titles=("Input Flows", "Stock Evolution", "Output Flows"),
+            subplot_titles=("Inflow", "Stock", "Outflow"),
             horizontal_spacing=0.08,
         )
     )
@@ -209,18 +227,11 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         fig.update_xaxes(title_text="Year", **xaxis_style)
         yaxis_style.pop("title", None)
         fig.update_yaxes(**yaxis_style)
-        # inputs and outputs are flows (yr⁻¹), the middle panel is the stock
-        fig.update_layout(
-            yaxis_title_text=y_label(element, rate=True),
-            yaxis2_title_text=y_label(element),
-            yaxis3_title_text=y_label(element, rate=True),
-        )
-
         # Restore subplot titles which can be overwritten by update_layout
         fig.update_layout(
             annotations=[
                 dict(
-                    text="Input Flows",
+                    text="Inflow",
                     x=0.12,
                     y=1.05,
                     xref="paper",
@@ -229,7 +240,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                     font=dict(size=FONT_SIZE["axis_title"]),
                 ),
                 dict(
-                    text="Stock Evolution",
+                    text="Stock",
                     x=0.5,
                     y=1.05,
                     xref="paper",
@@ -238,7 +249,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                     font=dict(size=FONT_SIZE["axis_title"]),
                 ),
                 dict(
-                    text="Output Flows",
+                    text="Outflow",
                     x=0.88,
                     y=1.05,
                     xref="paper",
@@ -248,6 +259,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                 ),
             ]
         )
+        _three_panel_titles(fig, element)
 
     process_dropdown = Dropdown(
         options=list(process_options.keys()),
@@ -1331,14 +1343,16 @@ def plot_fomp_pool_breakdown(
                 uirevision="constant",
             )
             if t["legend_below"]:
+                # below the lower panel's "Year" title, not on it
                 fig.update_layout(
                     legend=dict(
                         orientation="h",
                         yanchor="top",
-                        y=-0.12,
+                        y=-0.2,
                         xanchor="center",
                         x=0.5,
-                    )
+                    ),
+                    margin=dict(b=max(fig.layout.margin.b or 0, 120)),
                 )
             grid = t["grid_color"]
             for row in (1, 2):
@@ -1696,6 +1710,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
     apply_theme(layout_config)
     fig.update_layout(**layout_config)
     _boundary_note(fig, len(boundary))
+    _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), len(boundary))
 
     export_btn = Button(
         description="Export PNG/SVG",
@@ -1910,14 +1925,7 @@ def plot_process_dynamics(
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
             fig.update_yaxes(**yaxis_style)
-            # One title per panel, set in one call (inside batch_update a later
-            # single-property assignment does not survive): stock has no yr⁻¹.
-            _font = {"size": get_active_theme()["font_axis"]}
-            fig.update_layout(
-                yaxis_title=dict(text=y_label(element, rate=True), font=_font),
-                yaxis2_title=dict(text=y_label(element), font=_font),
-                yaxis3_title=dict(text=y_label(element, rate=True), font=_font),
-            )
+            _three_panel_titles(fig, element)
 
     def export_current_plot(btn):
         """Export current plot configuration."""
@@ -2348,12 +2356,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             fig.update_xaxes(title_text="Year", **xaxis_style)
             yaxis_style.pop("title", None)
             fig.update_yaxes(**yaxis_style)
-            # stock (middle panel) has no yr⁻¹
-            fig.update_layout(
-                yaxis_title_text=y_label(element, rate=True),
-                yaxis2_title_text=y_label(element),
-                yaxis3_title_text=y_label(element, rate=True),
-            )
+            _three_panel_titles(fig, element)
 
     # Create widgets for interaction
     process_dropdown = Dropdown(
@@ -2982,7 +2985,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
     fig = go.FigureWidget()
 
     def update_plot(year, element, show_boundary=False):
-        with fig.batch_update():
+        with plain_updates(fig):  # several shapes/annotations below
             fig.data = []
             fig.layout.annotations = []
             _scale, _unit = get_mass_display()
@@ -3021,6 +3024,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
             layout_config["xaxis"]["tickangle"] = -45
             fig.update_layout(**layout_config)
             _boundary_note(fig, n_hidden)
+            _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), n_hidden)
 
     # Create widgets
     year_slider = IntSlider(
@@ -3121,7 +3125,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
         _scale, _unit = get_mass_display()
         n_hidden = 0
 
-        with fig.batch_update():
+        with plain_updates(fig):  # several shapes/annotations below
             fig.data = []
             fig.layout.annotations = []
 
@@ -3174,6 +3178,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
             apply_theme(layout_config)
             fig.update_layout(**layout_config)
             _boundary_note(fig, n_hidden)
+            _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), n_hidden)
 
     # Create enhanced widgets
     element_dropdown = Dropdown(
@@ -3252,9 +3257,26 @@ def _boundary_note(fig, n_hidden: int) -> None:
     if n_hidden and get_active_theme()["show_title"]:
         fig.add_annotation(
             text=f"{n_hidden} system-boundary process{'es' if n_hidden > 1 else ''} hidden",
+            name="screen_note",  # dropped from JIE output (finalize_figure)
             xref="paper", yref="paper", x=0.0, y=1.0, xanchor="left", yanchor="bottom",
             showarrow=False, font=dict(size=11, color="#555555"),
         )
+
+
+def _empty_stock_note(fig, empty: bool, n_hidden: int) -> None:
+    """Say why a stock plot is empty instead of drawing bare axes.
+
+    Kept in JIE output too (unlike the boundary note): an empty figure
+    without a reason reads as a broken plot.
+    """
+    fig.update_xaxes(visible=not empty)
+    fig.update_yaxes(visible=not empty)
+    if not empty:
+        return
+    why = ("No stocks inside the system boundary"
+           + (" — tick 'Show system boundary' to see the environment" if n_hidden else ""))
+    fig.add_annotation(text=why, xref="paper", yref="paper", x=0.5, y=0.5,
+                       showarrow=False, font=dict(size=14, color="#555555"))
 
 
 def _process_label(mfa_system_results, pid):

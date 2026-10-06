@@ -29,7 +29,7 @@ from ipywidgets import (
     interactive,
 )
 from .registry import display, register as _register_figure
-from .themes import element_label, reference_year
+from .themes import element_label, finalize_figure, reference_year
 from typing import Optional
 
 from .themes import (
@@ -540,6 +540,8 @@ def plot_interactive_sankey(
                 layout_config["shapes"] = shapes
 
             fig.update_layout(**layout_config)
+        # after the batch: inside it the layout still reads its old values
+        finalize_figure(fig)  # theme title policy (JIE: none), fonts
 
     # Create widgets
     year_slider, element_dropdown, process_selector, flow_selector, threshold_slider = (

@@ -23,6 +23,7 @@ from IPython.display import clear_output
 from .registry import display, register as _register_figure
 
 from .themes import (
+    plain_updates,
     series_colors,
     element_label,
     get_publication_layout,
@@ -223,7 +224,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
 
         col_name = f"{stock_id}_{element}"
 
-        with fig_widget.batch_update():
+        with plain_updates(fig_widget):  # several shapes/annotations below
             fig_widget.data = []
             fig_widget.layout.shapes = []
             fig_widget.layout.annotations = []
@@ -823,7 +824,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
 
         _sc, _unit = get_mass_display()
 
-        with fig_widget.batch_update():
+        with plain_updates(fig_widget):  # several shapes/annotations below
             fig_widget.data = []
             fig_widget.layout.annotations = []
             fig_widget.layout.shapes = []
@@ -1112,9 +1113,13 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
             med, lo, hi = _add_reference_lines(fig, scaled_series, det_s)
             if med is not None:
                 det_txt = f" · deterministic {det_s:,.4g}" if det_s is not None else ""
+                # top left: the n/seed note holds the top right
                 fig.add_annotation(
-                    x=med,
-                    y=1.06,
+                    x=0.0,
+                    xref="paper",
+                    xanchor="left",
+                    y=1.0,
+                    yanchor="bottom",
                     yref="paper",
                     text=f"median {med:,.4g} {_unit} · 95 %: {lo:,.4g}–{hi:,.4g}{det_txt}",
                     showarrow=False,
@@ -1263,7 +1268,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
         element = element_dropdown.value
         selected_display_names = stock_multiselect.value
 
-        with fig_widget.batch_update():
+        with plain_updates(fig_widget):  # several shapes/annotations below
             fig_widget.data = []
             fig_widget.layout.annotations = []
             fig_widget.layout.shapes = []
@@ -1461,7 +1466,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
         _sc, _unit = get_mass_display()
         element_color = get_element_color(element)
 
-        with fig_widget.batch_update():
+        with plain_updates(fig_widget):  # several shapes/annotations below
             fig_widget.data = []
             fig_widget.layout.annotations = []
             fig_widget.layout.shapes = []
@@ -1913,7 +1918,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
         rows.sort(key=lambda r: r["cv"] if rank_by == "cv" else r["median"])
         rows = rows[-top_n:]  # the top of the ranking ends up at the top of the chart
 
-        with fig_widget.batch_update():
+        with plain_updates(fig_widget):  # several shapes/annotations below
             fig_widget.data = []
             fig_widget.layout.annotations = []
             if not rows:

@@ -16,7 +16,7 @@ import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import IntSlider, Button, HBox, Layout, HTML, Dropdown
 from .registry import display, register as _register_figure
-from .themes import element_label, lighten, reference_year
+from .themes import element_label, finalize_figure, lighten, reference_year
 from typing import Optional, Dict, List, Tuple
 
 from .themes import (
@@ -430,6 +430,8 @@ def plot_flow_composition(
                     )
                 ],
             )
+        # after the batch: inside it the layout still reads its old values
+        finalize_figure(fig)  # theme title policy (JIE: none)
 
         # Update validation display — two visually distinct panels so a
         # real problem (error_lines) can never be mistaken for the merely
@@ -778,6 +780,7 @@ def _build_composition_sunburst_figure(
         margin=dict(t=60, l=10, r=10, b=10),
         font=dict(size=14),
     )
+    finalize_figure(fig)  # theme title policy (JIE: none)
     return fig
 
 
@@ -884,7 +887,8 @@ def plot_flow_composition_sunburst(
             trace.parents = src.parents
             trace.values = src.values
             trace.marker.colors = src.marker.colors
-            fig.layout.title.text = new_fig.layout.title.text
+            fig.update_layout(title={"text": new_fig.layout.title.text})
+        finalize_figure(fig)  # theme title policy (JIE: none)
 
     flow_dd.observe(_update, names="value")
     year_slider.observe(_update, names="value")
