@@ -29,7 +29,7 @@ from ipywidgets import (
     interactive,
 )
 from .registry import display, register as _register_figure
-from .themes import reference_year
+from .themes import element_label, reference_year
 from typing import Optional
 
 from .themes import (
@@ -480,12 +480,7 @@ def plot_interactive_sankey(
 
             # Update layout
             # Format element name according to config
-            if sankey_config.TITLE_ELEMENT_FORMAT == "upper":
-                formatted_element = element.upper()
-            elif sankey_config.TITLE_ELEMENT_FORMAT == "lower":
-                formatted_element = element.lower()
-            else:  # "title" is default
-                formatted_element = element.title()
+            formatted_element = element_label(element)  # readable name (plan 261006 D3)
 
             title_text = sankey_config.TITLE_TEMPLATE.format(
                 element=formatted_element, year=year
@@ -662,12 +657,7 @@ def plot_element_multiplot_sankey(
 
         # Build layout config
         # Format element name according to config
-        if sankey_config.SUBPLOT_ELEMENT_FORMAT == "upper":
-            formatted_elem = elem.upper()
-        elif sankey_config.SUBPLOT_ELEMENT_FORMAT == "lower":
-            formatted_elem = elem.lower()
-        else:  # "title" is default
-            formatted_elem = elem.title()
+        formatted_elem = element_label(elem)  # readable name (plan 261006 D3)
 
         subplot_title = sankey_config.SUBPLOT_TITLE_TEMPLATE.format(
             element=formatted_elem

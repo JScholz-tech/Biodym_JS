@@ -2281,9 +2281,9 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             rows=1,
             cols=3,
             subplot_titles=(
-                "Total Inflow",
-                "Absolute Stock",
-                "Outflow (Carbon Emissions)",
+                "Inflow",
+                "Stock",
+                "Outflow",
             ),
         )
     )
@@ -4197,7 +4197,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             fig.data[2].y = inflow_vals.tolist()
             fig.data[3].x = time_items
             fig.data[3].y = efficiency.tolist()
-            fig.layout.title = f"BOM Assembly — {pname} | Element: {element}"
+            fig.layout.title = f"BOM Assembly — {pname} | {element_label(element)}"
             finalize_figure(fig)  # theme title policy (JIE: none)
 
     def on_change(_):

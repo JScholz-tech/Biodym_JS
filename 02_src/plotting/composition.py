@@ -16,7 +16,7 @@ import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import IntSlider, Button, HBox, Layout, HTML, Dropdown
 from .registry import display, register as _register_figure
-from .themes import reference_year
+from .themes import element_label, lighten, reference_year
 from typing import Optional, Dict, List, Tuple
 
 from .themes import (
@@ -200,12 +200,12 @@ def plot_flow_composition(
             # Add "Remaining X" entry
             remaining_key = f"remaining_{e}"
             composable_elements.append(remaining_key)
-            element_display_names[remaining_key] = f"Remaining {e.upper()}"
+            element_display_names[remaining_key] = f"Remaining {element_label(e).lower()}"
 
         if e in leaf_elements:
             # Add leaf element as-is
             composable_elements.append(e)
-            element_display_names[e] = e.upper()
+            element_display_names[e] = element_label(e)
 
     # Create figure widget
     fig = go.FigureWidget()
@@ -360,16 +360,7 @@ def plot_flow_composition(
                 if display_elem.startswith("remaining_"):
                     # Use parent element color but lighter/muted
                     parent_elem = display_elem.replace("remaining_", "")
-                    base_color = color_manager.get_element_color(parent_elem)
-                    # Make it lighter by converting to RGB and adjusting
-
-                    hex_color = base_color.lstrip("#")
-                    r, g, b = tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
-                    # Lighten by blending with white (increase RGB values)
-                    r = int(r + (255 - r) * 0.4)
-                    g = int(g + (255 - g) * 0.4)
-                    b = int(b + (255 - b) * 0.4)
-                    element_color = f"#{r:02x}{g:02x}{b:02x}"
+                    element_color = lighten(color_manager.get_element_color(parent_elem))
                 else:
                     element_color = color_manager.get_element_color(display_elem)
 
@@ -665,22 +656,6 @@ def validate_flow_compositions(
     return {"over_100": over_100, "under_100": under_100, "valid_count": valid_count}
 
 
-def _lighten_hex(hex_color: str, factor: float = 0.4) -> str:
-    """Blend a #rrggbb color toward white (same 0.4 rule as the bar chart's
-    "Remaining X" segments). Falls back to a neutral grey on bad input."""
-    s = str(hex_color).lstrip("#")
-    if len(s) != 6:
-        return "#cccccc"
-    try:
-        r, g, b = (int(s[i : i + 2], 16) for i in (0, 2, 4))
-    except ValueError:
-        return "#cccccc"
-    r = int(r + (255 - r) * factor)
-    g = int(g + (255 - g) * factor)
-    b = int(b + (255 - b) * factor)
-    return f"#{r:02x}{g:02x}{b:02x}"
-
-
 def _build_composition_sunburst_figure(
     mfa_system_results,
     flow_id: Optional[str] = None,
@@ -752,7 +727,7 @@ def _build_composition_sunburst_figure(
         idx = len(ids)
         mass = max(mass_of.get(elem, 0.0), 0.0)
         ids.append(node_id)
-        labels.append(elem)
+        labels.append(element_label(elem))
         parents.append(parent_id)
         values.append(mass)
         colors.append(color_manager.get_element_color(elem))
@@ -770,11 +745,11 @@ def _build_composition_sunburst_figure(
                 remainder = values[idx] - child_sum
                 if remainder > eps:
                     ids.append(f"{node_id}/__remaining__")
-                    labels.append(f"Remaining {elem}")
+                    labels.append(f"Remaining {element_label(elem).lower()}")
                     parents.append(node_id)
                     values.append(remainder)
                     colors.append(
-                        _lighten_hex(color_manager.get_element_color(elem))
+                        lighten(color_manager.get_element_color(elem))
                     )
         return values[idx]
 

@@ -679,8 +679,25 @@ def series_colors(n: int, fill: bool = False) -> list:
     return [base[i % len(base)] for i in range(max(int(n), 0))]
 
 
+def lighten(hex_color: str, factor: float = 0.4) -> str:
+    """Blend ``#rrggbb`` toward white — the shade of "Remaining X" segments.
+
+    Falls back to a light grey on bad input.
+    """
+    s = str(hex_color).lstrip("#")
+    try:
+        r, g, b = (int(s[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return "#cccccc"
+    if len(s) != 6:
+        return "#cccccc"
+    r, g, b = (int(v + (255 - v) * factor) for v in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 #: Every colour a categorical BioDYM figure may use (the rendering test checks it).
 PALETTE_COLORS = set(OKABE_ITO.values()) | set(TOL_MUTED) | {NEUTRAL_GREY} | set(SEQUENTIAL_BLUES)
+PALETTE_COLORS |= {lighten(c) for c in PALETTE_COLORS}
 
 # Primary BioDYM colour roles, mapped onto the palette.
 BIOYM_COLORS = {
@@ -705,7 +722,7 @@ ELEMENT_COLORS = {
     "tic": OKABE_ITO["vermillion"],
     "ash_content": NEUTRAL_GREY,
 }
-PALETTE_COLORS |= set(ELEMENT_COLORS.values())
+PALETTE_COLORS |= set(ELEMENT_COLORS.values()) | {lighten(c) for c in ELEMENT_COLORS.values()}
 
 # Process Type Colors (for BioDYM process logic)
 PROCESS_COLORS = {
