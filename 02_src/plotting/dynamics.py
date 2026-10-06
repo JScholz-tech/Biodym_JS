@@ -3490,23 +3490,12 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         return
 
     import copy
-    import importlib.util as _ilu
-    import os as _os
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     from ipywidgets import Dropdown, HBox, Layout
     from IPython.display import display
 
-    # Load _calculate_lfg_series fresh to avoid ODYM import chain
-    _lfg_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
-        "engine",
-        "lfg_model.py",
-    )
-    _spec = _ilu.spec_from_file_location("lfg_model_cmp", _lfg_path)
-    _mod = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    _calculate_lfg_series = _mod._calculate_lfg_series
+    from engine.lfg_model import _calculate_lfg_series
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3758,19 +3747,8 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
         print("No LFG processes found to plot.")
         return
 
-    import importlib.util as _ilu
-    import os as _os
 
-    # Load _calculate_lfg_series directly to avoid ODYM import chain
-    _lfg_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
-        "engine",
-        "lfg_model.py",
-    )
-    _spec = _ilu.spec_from_file_location("lfg_model_plot", _lfg_path)
-    _mod = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    _calculate_lfg_series = _mod._calculate_lfg_series
+    from engine.lfg_model import _calculate_lfg_series
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
