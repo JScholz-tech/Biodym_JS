@@ -7,8 +7,6 @@ import pytest
 
 from systemdefiner import storage
 from systemdefiner.models.config_schema import (
-    BomAssemblyEntry,
-    BomAssemblyFlow,
     CaseStudyConfig,
     Flow,
     FlowDataEntry,

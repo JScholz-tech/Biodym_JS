@@ -8,7 +8,6 @@ Combines functionality from monte_carlo.py and mc_visuals.py with publication st
 
 import numpy as np
 import plotly.graph_objects as go
-import plotly.express as px
 from ipywidgets import (
     Dropdown,
     VBox,

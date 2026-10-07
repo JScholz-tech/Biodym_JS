@@ -15,7 +15,7 @@ Date: 2025-11-04
 import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import IntSlider, Button, HBox, Layout, HTML, Dropdown
-from .registry import display, register as _register_figure
+from .registry import display
 from .themes import element_label, finalize_figure, lighten, reference_year
 from typing import Optional, Dict, List, Tuple
 

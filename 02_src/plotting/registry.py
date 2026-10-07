@@ -132,7 +132,6 @@ def export_figures(study: str, tabs=None, formats=("svg", "png"), root: str | No
     """
     import config
     from .export_publication import export_figure
-    from .themes import plot_settings
 
     folder = config.output_dir(study, "figures", root)
     written, used = [], set()

@@ -92,7 +92,7 @@ uv run ruff check .
 Top-level folders are number-prefixed (`01_data`, `02_src`, … `06_framework`) to
 suggest a workflow order. Because a digit-prefixed folder cannot be a Python import
 package, `02_src/` and `06_framework/` are added to `sys.path` at runtime (by the
-workflow notebook, `02_src/main_cli.py`, and `04_tests/conftest.py`) — so always
+workflow notebook, the apps, and `04_tests/conftest.py`) — so always
 run BioDYM and the tests **from the repository root**, not as an installed package.
 
 ## Getting Help

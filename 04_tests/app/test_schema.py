@@ -11,7 +11,6 @@ from systemdefiner.models.config_schema import (
     DsmParams,
     Flow,
     FompParams,
-    LfgParams,
     ModelSettings,
     Process,
     ProcessLogic,
