@@ -357,6 +357,41 @@ def test_scenario_modification_supersedes_an_overlapping_background_param(tmp_pa
     assert row["Share_Same_Sign"] == pytest.approx(1.0)
 
 
+# ── initial-stock modifications ──────────────────────────────────────────────
+
+def test_initial_stock_modification_reaches_the_paired_scenario(tmp_path):
+    """An 'IS' modification must change the scenario's opening stock.
+
+    The paired runner used to compute the scenario's initial-stock configs and
+    then drop them, so the scenario solved with the baseline opening stock and
+    the paired difference on S_2 was exactly zero.
+    """
+    study = _study(
+        [{
+            "name": "BiggerStock",
+            "run_mc": True,
+            "modifications": [{
+                "parameter_name": "P02_IS_material_quantity",
+                "parameter_type": "IS",
+                "operation": "replace",
+                "new_value": 500.0,
+            }],
+        }],
+        mc_params=_background_mc(),
+    )
+    study["initial_stocks"] = [
+        {"process_id": 2, "material_quantity": 100.0,
+         "composition": {"material": 1.0}},
+    ]
+    stats = compute_paired_scenario_stats(_run(tmp_path, study))
+    keep = stats[stats["Metric"].str.contains("S_2")]
+    assert not keep.empty, sorted(stats["Metric"])
+    # Opening stock 100 -> 500; the shared inflow uncertainty cancels, so the
+    # difference is the 400 Mg offset in every iteration.
+    assert keep.iloc[0]["Diff_Mean"] == pytest.approx(400.0, rel=1e-6)
+    assert keep.iloc[0]["Diff_Std"] == pytest.approx(0.0, abs=1e-6)
+
+
 # ── iteration alignment ──────────────────────────────────────────────────────
 
 def test_every_system_reports_the_same_iterations(tmp_path):
