@@ -169,12 +169,16 @@ except ImportError as e:
 plt.style.use("default")
 print(f"{Icons.VISUALIZATION} Plotting environment ready")
 
-# ── Plot theme ───────────────────────────────────────────────────────────────
-# 'exploratory' → 1000×800 px, large fonts, titles visible, legend below (default)
-# 'jie'         → 672×432 px (7×4.5 in), 11 pt fonts, no title, legend below
-PLOT_THEME = "exploratory"
-plotting.set_theme(PLOT_THEME)
-print(f"{Icons.CONFIGURATION} Plot theme: '{PLOT_THEME}'")
+# ── Plot theme and display unit ──────────────────────────────────────────────
+# Both come from the study (SystemDefiner · 1 General · Plots). Set them here
+# only to override the study for this session; None keeps the study's value.
+# PLOT_THEME sets the layout only:
+#   'exploratory' → 1000×800 px, large fonts, titles visible, legend below
+#   'jie'         → 658×440 px (174 mm column), 14 px fonts, no title, legend below
+# DISPLAY_UNIT sets what the axes show, in both themes:
+#   'auto' = the study's unit_of_measurement, or one of g, kg, t, Mg, kt, Gg, Mt, Tg
+PLOT_THEME = None
+DISPLAY_UNIT = None
 
 # Pre-initialise the interactive widget system (prevents the first plot from
 # rendering empty in Jupyter / Voilà).
@@ -262,9 +266,11 @@ else:
     print(format_success(f"Excel file loaded: {len(input_data)} sheets"))
     config_obj = config.load_configuration(input_file)
     print(format_success("Configuration object loaded."))
-plotting.set_mass_unit_from_config(config_obj)
+# Theme, data/display unit, element labels, reference year, time-axis window
+plotting.apply_plot_settings(config_obj, theme=PLOT_THEME, display_unit=DISPLAY_UNIT)
 plotting.set_sankey_title_from_config(config_obj)  # Sankey title from study file
-plotting.set_theme(PLOT_THEME)  # re-assert theme so it wins over config unit
+print(f"{Icons.CONFIGURATION} Plot theme: '{plotting.active_theme_name()}', "
+      f"display unit: '{plotting.get_mass_display()[1]}'")
 
 dims              = config.extract_workflow_dimensions(config_obj, input_data)
 start_year        = dims["start_year"]
@@ -478,7 +484,7 @@ export_flow_composition(mfa_results_baseline, export_path)
 
 print(format_header("VISUALIZATION (BASELINE)"))
 _t = plotting.get_active_theme()
-print(f"  Theme '{PLOT_THEME}': {_t['width']}×{_t['height']}px | "
+print(f"  Theme '{plotting.active_theme_name()}': {_t['width']}×{_t['height']}px | "
       f"fonts {_t['font_tick']}pt | legend {'below' if _t['legend_below'] else 'inside'} | "
       f"title {'hidden' if not _t['show_title'] else 'visible'}")
 
@@ -1073,7 +1079,18 @@ export_parameter_overview(
 )
 print(format_success(f"Parameter overview exported to: {parameter_overview_path}"))
 
-# ## 5.4 Run manifest
+# ## 5.4 Figure export
+#
+# Every figure shown above, in the JIE journal spec (174 mm column, SVG + PNG at
+# 600 DPI), whatever PLOT_THEME is — to `02_output/<study>/figures/`, named after
+# the plot and what its title names. This cell (and the dashboard's "Export
+# figures") replaces the per-plot export buttons.
+
+EXPORT_FIGURES = True
+if EXPORT_FIGURES:
+    figure_files = plotting.export_figures(study_name)
+
+# ## 5.5 Run manifest
 #
 # `run_info.yaml` in the study's output folder records which configuration
 # (with its SHA-256), bioDYM version, solver result and Monte Carlo seed
@@ -1088,6 +1105,7 @@ _manifest = build_run_manifest(
     solver_info=solver_info_baseline,
     scenarios=list(all_scenario_results) if all_scenario_results else [],
     mc_results=mc_results,
+    plots=plotting.plot_settings(),
 )
 print(format_success(f"Run manifest: {write_run_manifest(config.output_dir(study_name), _manifest)}"))
 

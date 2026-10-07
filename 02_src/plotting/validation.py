@@ -15,10 +15,12 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from ipywidgets import IntSlider, Dropdown, Button, HBox, Layout
-from IPython.display import display
+from .registry import display, register as _register_figure
 from typing import Optional
 
 from .themes import (
+    unit_label,
+    element_label,
     apply_theme,
     get_publication_layout,
     get_mass_display,
@@ -27,6 +29,18 @@ from .themes import (
 )
 from .dynamic_colors import ElementColorManager
 from .export_publication import export_figure
+
+
+def _no_error_note(values) -> list:
+    """An annotation saying so when every bar is exactly zero (else none).
+
+    A plot of zero bars reads as "nothing was drawn"; with the note it reads
+    as the result it is.
+    """
+    if any(v for v in values):
+        return []
+    return [dict(text="No mass-balance error in any process", xref="paper", yref="paper",
+                 x=0.5, y=0.5, showarrow=False, font=dict(size=14, color=BIOYM_COLORS["neutral"]))]
 
 
 def plot_optimized_mass_balance_error(
@@ -200,9 +214,9 @@ def plot_optimized_mass_balance_error(
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Mass Balance Error: {element.upper()} ({year})",
+                custom_title=f"Mass Balance Error: {element_label(element)} ({year})",
                 x_title="Process",
-                y_title=y_label(element.upper()),
+                y_title=f"Mass balance error ({unit_label(element, rate=True)})",
             )
             apply_theme(layout_config)
             layout_config["xaxis"].pop(
@@ -222,18 +236,14 @@ def plot_optimized_mass_balance_error(
             _footer = "* system boundaries — excluded from error calculation"
             if dynamic_labels:
                 _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
-            layout_config["annotations"] = [
-                dict(
-                    text=_footer,
-                    xref="paper",
-                    yref="paper",
-                    x=0.5,
-                    y=-0.15,
-                    showarrow=False,
-                    font=dict(size=14, color=BIOYM_COLORS["neutral"]),
-                    xanchor="center",
-                )
-            ]
+            # The note is a second line of the axis title, so plotly places it
+            # below the (rotated, long) process names instead of on top of them.
+            layout_config["xaxis"]["automargin"] = True
+            layout_config["xaxis"]["title"] = {
+                **(layout_config["xaxis"].get("title") or {}),
+                "text": f"Process<br><sup>{_footer}</sup>",
+            }
+            layout_config["annotations"] = _no_error_note(scaled_errors)
             fig.update_layout(layout_config)
 
     def export_current_plot(btn):
@@ -475,12 +485,12 @@ def plot_total_mass_balance_error(
 
         fig.add_trace(
             go.Bar(
-                name=element.upper(),
+                name=element_label(element),
                 x=process_labels,
                 y=[e * _sc for e in errors],
                 marker_color=element_color,
                 marker_line=dict(color=BIOYM_COLORS["dark"], width=1),
-                hovertemplate=f"<b>%{{x}}</b><br>{element.upper()}: %{{y:.2e}} {_unit}<extra></extra>",
+                hovertemplate=f"<b>%{{x}}</b><br>{element_label(element)}: %{{y:.2e}} {_unit}<extra></extra>",
             )
         )
 
@@ -491,7 +501,7 @@ def plot_total_mass_balance_error(
         scientific_y=True,
         custom_title="Total Absolute Mass Balance Error (All Years)",
         x_title="Process",
-        y_title=y_label("Material"),
+        y_title=f"Mass balance error ({unit_label(rate=True)})",
     )
     apply_theme(layout_config)
     layout_config["xaxis"].pop("range", None)  # categorical axis, not time-series
@@ -505,30 +515,28 @@ def plot_total_mass_balance_error(
         "orientation": "v",
         "yanchor": "top",
         "y": 1,
-        "xanchor": "right",
-        "x": 1,
+        "xanchor": "left",
+        "x": 1.02,  # outside the bars
     }
     layout_config["xaxis"]["tickangle"] = -60
-    layout_config["margin"] = dict(l=100, r=50, t=100, b=200)
+    layout_config["xaxis"]["automargin"] = True
+    layout_config["margin"] = dict(l=100, r=160, t=100, b=60)
     _footer = "* system boundaries — excluded from error calculation"
     if dynamic_labels:
         _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
-    layout_config["annotations"] = [
-        dict(
-            text=_footer,
-            xref="paper",
-            yref="paper",
-            x=0.5,
-            y=-0.35,
-            showarrow=False,
-            font=dict(size=14, color=BIOYM_COLORS["neutral"]),
-            xanchor="center",
-        )
-    ]
+    # The note is a second line of the axis title, so plotly places it below
+    # the (rotated, long) process names instead of on top of them.
+    layout_config["xaxis"]["title"] = {
+        **(layout_config["xaxis"].get("title") or {}),
+        "text": f"Process<br><sup>{_footer}</sup>",
+    }
 
+    layout_config["annotations"] = _no_error_note(
+        [v for errs in total_errors.values() for v in errs])
     fig.update_layout(layout_config)
 
     # Show the figure
+    _register_figure(fig)
     fig.show()
 
     # Export if enabled
@@ -716,7 +724,7 @@ def plot_dynamic_process_balance(
                     mode="lines",
                     line=dict(color=_c_resid, width=1.5),
                     fill="tozeroy",
-                    fillcolor="rgba(108,117,125,0.15)",
+                    fillcolor="rgba(153,153,153,0.15)",  # NEUTRAL_GREY
                     hovertemplate=f"Mass Balance Error: %{{y:.2e}} {_unit}<extra></extra>",
                 ),
                 row=2,
@@ -727,14 +735,17 @@ def plot_dynamic_process_balance(
                 size="large",
                 show_grid=True,
                 scientific_y=False,
-                custom_title=f"Dynamic Process Balance — {process_label} ({element.upper()})",
+                custom_title=f"Dynamic Process Balance — {process_label} ({element_label(element)})",
                 x_title="Year",
-                y_title=y_label(element.upper()),
+                y_title=y_label(element, rate=True),
             )
             apply_theme(layout_config)
+            # Only the lower panel names the shared year axis; a title under the
+            # upper panel would sit on the lower panel's subplot title.
+            layout_config["xaxis"]["title"] = {"text": ""}
             layout_config["xaxis2"] = {"title": "Year"}
             layout_config["yaxis2"] = {
-                "title": f"Mass Balance Error ({_unit})",
+                "title": f"Error ({unit_label(element, rate=True)})",  # short: sits under the upper panel's title
                 "tickformat": ",",
                 "zeroline": True,
                 "zerolinecolor": BIOYM_COLORS["dark"],

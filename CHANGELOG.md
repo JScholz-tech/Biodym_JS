@@ -62,12 +62,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SENS_REFERENCE_MEMBERS` now only overrides it. The health report warns about
   groups of three or more without a reference and errors on two references in
   one group.
+- **Plot settings per study** (SystemDefiner · 1 General · Plots): layout
+  (exploratory, or JIE at the true 174 mm column), display unit (axes converted
+  from the unit of measurement: g … Tg), reference year of single-year plots
+  (default: end year), time-axis window, and a readable name per element in the
+  element list ("Dry matter", "Total carbon", or your own). The workflow's
+  `PLOT_THEME` / `DISPLAY_UNIT` now override the study only when set.
+- **Export figures**: one button in the dashboard (a checkbox per tab) and a new
+  workflow section 5.4 write every shown figure in the JIE spec (SVG + PNG at
+  600 DPI) to `02_output/<study>/figures/`, whatever is on screen;
+  `run_info.yaml` records the plot settings and the files. The per-plot export
+  buttons are gone.
+- Stock plots hide the system boundary by default (a switch shows it); the stock
+  overview sums the system without the environment.
+- Scenario plots with more than three scenarios draw one panel per flow or stock.
+- `04_tests/plot_harness.py` renders every dashboard plot and checks units, IDs,
+  palette, legend and MC notes; `plot-check` skill for the visual review.
 
 ### Fixed
 - The sensitivity tornado did not react to its dropdowns under Voilà: it now
   draws a new figure per selection instead of updating a `FigureWidget` in
   place. The heatmap labels flow-group and two-member aliases (`(+1)`) and
   unresolved group members (`⚠`) like the tornado.
+- **Static figure exports were always 700 × 500 px**: kaleido ≥ 1 ignores the
+  figure's own size. Exports now have the size they ask for (the "unreadable"
+  Sankey exports came from this).
+- The JIE theme rescaled every axis to Gg, assuming data in Mg — a kg or kt study
+  was mislabelled by a factor of 1000, and `set_theme("jie")` silently dropped the
+  config unit. LFG, BOM and replacement-rate plots ignored the display unit.
+- Two LFG plots (IPCC vs MFA, fraction breakdown) crashed with
+  `No module named 'element_utils'` outside the tests.
+- Labels: names instead of raw IDs (`Landfill (S_3)`, `Flow F_00_01`,
+  `Process 1`); flows carry yr⁻¹, stocks do not; year axes no longer read
+  "2,030"; two flows on one route no longer share one legend name.
+- Monte Carlo plots say "95 % interval" (and "50 %" for the inner band of the
+  time paths) instead of "confidence", and show "n = … iterations, seed …".
 
 ### Changed
 - **Solver: default cap 500 passes instead of 30.** Strong recycling loops
@@ -95,6 +124,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   FOMP pools). The Cohort variant offers the distributions the engine supports
   (Normal, LogNormal, Uniform, Exponential with its age scale); Weibull was
   offered but failed with an error.
+- **Plots look different**: one colour-blind-safe palette (Okabe-Ito, then Paul
+  Tol muted) with fixed element colours, theme fonts and grid on every subplot
+  axis, black text, legends below the plot. The Time Paths band is now the 50 %
+  interval (was 75 %). Figures made for the paper should be exported again.
 
 ### Fixed
 - `Stock_with_InitialStock_Decay` with inflows: the initial stock was re-read

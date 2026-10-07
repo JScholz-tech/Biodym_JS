@@ -28,7 +28,8 @@ from ipywidgets import (
     SelectMultiple,
     interactive,
 )
-from IPython.display import display
+from .registry import display, register as _register_figure
+from .themes import element_label, finalize_figure, reference_year
 from typing import Optional
 
 from .themes import (
@@ -236,7 +237,7 @@ def _create_sankey_widgets(
         min=time_items[0],
         max=time_items[-1],
         step=1,
-        value=time_items[0],
+        value=reference_year(time_items),  # study reference year (plan 261006 D4)
         description="Year:",
         style={"description_width": "80px"},
         layout=Layout(width="400px"),
@@ -479,12 +480,7 @@ def plot_interactive_sankey(
 
             # Update layout
             # Format element name according to config
-            if sankey_config.TITLE_ELEMENT_FORMAT == "upper":
-                formatted_element = element.upper()
-            elif sankey_config.TITLE_ELEMENT_FORMAT == "lower":
-                formatted_element = element.lower()
-            else:  # "title" is default
-                formatted_element = element.title()
+            formatted_element = element_label(element)  # readable name (plan 261006 D3)
 
             title_text = sankey_config.TITLE_TEMPLATE.format(
                 element=formatted_element, year=year
@@ -544,6 +540,8 @@ def plot_interactive_sankey(
                 layout_config["shapes"] = shapes
 
             fig.update_layout(**layout_config)
+        # after the batch: inside it the layout still reads its old values
+        finalize_figure(fig)  # theme title policy (JIE: none), fonts
 
     # Create widgets
     year_slider, element_dropdown, process_selector, flow_selector, threshold_slider = (
@@ -661,12 +659,7 @@ def plot_element_multiplot_sankey(
 
         # Build layout config
         # Format element name according to config
-        if sankey_config.SUBPLOT_ELEMENT_FORMAT == "upper":
-            formatted_elem = elem.upper()
-        elif sankey_config.SUBPLOT_ELEMENT_FORMAT == "lower":
-            formatted_elem = elem.lower()
-        else:  # "title" is default
-            formatted_elem = elem.title()
+        formatted_elem = element_label(elem)  # readable name (plan 261006 D3)
 
         subplot_title = sankey_config.SUBPLOT_TITLE_TEMPLATE.format(
             element=formatted_elem

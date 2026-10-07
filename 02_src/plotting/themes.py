@@ -21,10 +21,15 @@ Usage
 # Module-level active theme — default is 'exploratory' (wide, annotated)
 _ACTIVE_THEME = "exploratory"
 
-# Config-driven unit override — set by set_mass_unit_from_config().
-# When not None, get_mass_display() always returns (1.0, _CONFIG_UNIT),
-# regardless of which theme is active or in what order set_theme() is called.
-_CONFIG_UNIT: str | None = None
+# Units. The data unit is the study's unit_of_measurement; the display unit is
+# what the axes show. Both are independent of the theme, so the screen and an
+# export restyled to JIE always agree (plan 261006 D2).
+_DATA_UNIT: str = "Mg"
+_DISPLAY_UNIT: str = "auto"
+
+#: Mass units the display can convert between, as factors to Mg.
+#: t/kt/Mt are shown as written, never renamed to Mg/Gg/Tg.
+MASS_UNITS = {"g": 1e-6, "kg": 1e-3, "t": 1.0, "Mg": 1.0, "kt": 1e3, "Gg": 1e3, "Mt": 1e6, "Tg": 1e6}
 
 THEMES = {
     # JIE (Springer Nature): single-column text area = 174 mm wide, max height 234 mm.
@@ -39,14 +44,12 @@ THEMES = {
         "font_legend": 14,
         "legend_below": True,
         "show_title": False,
-        "x_range": [2025, 2125],
+        "x_range": None,  # time axis spans the study, not a fixed window
         "grid_color": "#e8e8e8",
         "grid_dash": "solid",
-        "margin": dict(l=70, r=30, t=20, b=100),
+        "margin": dict(l=70, r=30, t=40, b=100),  # room for subplot titles
         "scientific_y": False,  # readable tick labels, not 2.00e+4
         "template": "plotly_white",
-        "mass_scale": 1e-3,  # Mg → Gg
-        "mass_unit": "Gg",
     },
     # Exploratory: wide, annotated, larger fonts — good for interactive notebook use.
     "exploratory": {
@@ -63,8 +66,6 @@ THEMES = {
         "margin": dict(l=100, r=50, t=100, b=150),
         "scientific_y": False,  # comma-separated thousands (e.g. 4,721,000)
         "template": "plotly_white",
-        "mass_scale": 1.0,  # keep Mg (overridden by _CONFIG_UNIT if set)
-        "mass_unit": "Mg",
     },
 }
 
@@ -77,9 +78,9 @@ def set_theme(name: str) -> None:
         import plotting
         plotting.set_theme('jie')
 
-    Calling set_theme() always takes full unit control: any config-driven unit
-    override set by set_mass_unit_from_config() is cleared so the theme's
-    mass_scale / mass_unit values are used by get_mass_display().
+    The theme sets layout only (size, fonts, legend, title, grid). Units are
+    set separately with set_mass_unit_from_config() / set_display_unit(), so
+    the order of these calls does not matter.
 
     Parameters
     ----------
@@ -88,12 +89,18 @@ def set_theme(name: str) -> None:
         - 'exploratory' (default) — 1000×800 px, large fonts, title visible
         - 'jie' — 672×432 px (7×4.5 in), 11 pt fonts, no title, legend below
     """
-    global _ACTIVE_THEME, _CONFIG_UNIT
+    global _ACTIVE_THEME
     if name not in THEMES:
         raise ValueError(f"Unknown theme '{name}'. Choose from: {list(THEMES)}")
     _ACTIVE_THEME = name
-    if name == "jie":
-        _CONFIG_UNIT = None  # JIE always uses theme unit (Gg), ignores config
+    import plotly.io as pio
+
+    pio.templates.default = _template_name(name)
+
+
+def active_theme_name() -> str:
+    """Name of the active theme ('exploratory' or 'jie')."""
+    return _ACTIVE_THEME
 
 
 def get_active_theme() -> dict:
@@ -112,6 +119,198 @@ def get_theme(name: str) -> dict:
     if name not in THEMES:
         raise ValueError(f"Unknown theme '{name}'. Choose from: {list(THEMES)}")
     return THEMES[name]
+
+
+#: Tallest figure that fits the JIE text area (234 mm at 96 dpi).
+JIE_MAX_HEIGHT = 884
+
+
+def _template_name(theme: str) -> str:
+    return f"biodym_{theme}"
+
+
+def _register_templates() -> None:
+    """One plotly template per theme (palette, fonts, grid, legend).
+
+    Every figure gets them — also figures built with make_subplots or
+    update_xaxes that never pass through apply_theme — because set_theme()
+    makes the active one plotly's default template.
+    """
+    import plotly.graph_objects as go
+    import plotly.io as pio
+
+    for name, t in THEMES.items():
+        tpl = go.layout.Template(pio.templates["plotly_white"])
+        axis = dict(
+            gridcolor=t["grid_color"], griddash=t["grid_dash"],
+            tickfont=dict(size=t["font_tick"]), title=dict(font=dict(size=t["font_axis"])),
+            zerolinecolor=t["grid_color"],
+        )
+        tpl.layout.update(
+            colorway=series_colors(16),
+            # black text everywhere (plotly_white's default is a blue-grey)
+            font=dict(size=t["font_tick"], color="#000000"),
+            title=dict(font=dict(color="#000000")),
+            legend=dict(font=dict(size=t["font_legend"])),
+            xaxis=axis, yaxis=axis,
+        )
+        pio.templates[_template_name(name)] = tpl
+
+
+@__import__("contextlib").contextmanager
+def plain_updates(fig):
+    """Use instead of ``fig.batch_update()`` where a block adds several shapes
+    or annotations one by one.
+
+    Inside batch_update each add_shape/add_annotation rebuilds the list from
+    the not-yet-committed layout, so the earlier additions of the same block
+    are lost and leave empty entries behind — plotly then draws an empty
+    annotation as an arrow at (0, 0) and stretches the axis to include it.
+    """
+    yield fig
+
+
+def finalize_figure(fig, theme: str | None = None, resize: bool | None = None):
+    """Last layout step of a figure: the theme on every axis, legend, title policy.
+
+    Layout only — traces are never touched, so it can run on a figure built in
+    any theme (plan 261006 §2). Changes ``fig`` in place and returns it.
+
+    Parameters
+    ----------
+    theme : str, optional
+        Theme to apply; default the active one.
+    resize : bool, optional
+        Also set the theme's width and height. Default: in JIE mode yes (the
+        figure shows at the true 174 mm column), in exploratory mode no (plot
+        functions choose their own size; multi-panel figures are wider).
+    """
+    name = theme or _ACTIVE_THEME
+    t = THEMES[name]
+    if resize is None:
+        resize = name == "jie"
+    if resize:
+        w0, h0 = fig.layout.width, fig.layout.height
+        height = t["height"]
+        # Only figures made taller than the exploratory default (stacked
+        # subplot rows) keep their aspect ratio.
+        if w0 and h0 and h0 > THEMES["exploratory"]["height"]:
+            height = min(max(round(h0 * t["width"] / w0), t["height"]), JIE_MAX_HEIGHT)
+        fig.update_layout(width=t["width"], height=height, margin=t["margin"])
+
+    fig.update_layout(template=_template_name(name), font=dict(size=t["font_tick"]))
+    if not t["show_title"]:
+        text = fig.layout.title.text if fig.layout.title else None
+        if text:
+            meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
+            fig.update_layout(meta={**meta, "title": text})
+        # whole-title assignment: inside a widget's batch_update, setting only
+        # title.text loses against an earlier fig.layout.title = "…"
+        fig.update_layout(title={"text": ""})
+    axis_style = dict(
+        title_font=dict(size=t["font_axis"]),
+        tickfont=dict(size=t["font_tick"]),
+        gridcolor=t["grid_color"],
+        griddash=t["grid_dash"],
+    )
+    fig.update_xaxes(**axis_style)
+    fig.update_yaxes(**axis_style)
+    fig.for_each_xaxis(_plain_year_ticks)
+    _apply_panel_titles(fig, t["show_title"])
+    # A legend the plot function already put outside the plot area (right of
+    # it, or below at a height chosen for its x-axis labels) stays there;
+    # only a legend inside the plot is moved below it.
+    lg = fig.layout.legend
+    outside = (lg.x is not None and lg.x >= 1) or (lg.y is not None and lg.y < 0)
+    if t["legend_below"] and not outside:
+        fig.update_layout(legend=dict(
+            orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5,
+        ))
+    fig.update_layout(legend=dict(font=dict(size=t["font_legend"])))
+    # Screen-only notes (e.g. "N system-boundary processes hidden") are not
+    # part of a paper figure (plan 261006 D5).
+    if not t["show_title"] and any(a.name == "screen_note" for a in fig.layout.annotations):
+        fig.layout.annotations = [a for a in fig.layout.annotations if a.name != "screen_note"]
+    # The n/seed note sits above the plot area and needs room there
+    if any((a.text or "").startswith("n = ") for a in fig.layout.annotations):
+        top = fig.layout.margin.t
+        fig.update_layout(margin=dict(t=max(top or 0, 40)))
+    return fig
+
+
+def set_panel_titles(fig, heads, y_full, units, left) -> None:
+    """Panel titles of a figure with three side-by-side panels.
+
+    Exploratory: each y axis carries its full label (``y_full``) under the
+    panel titles ``heads``. JIE (174 mm): three y titles would run into the
+    neighbouring panels, so the units move into the panel titles
+    ("Stock (Gg)") and only the left axis is named (``left``). Kept in
+    layout.meta so finalize_figure re-applies it for the other theme.
+    """
+    panels = dict(heads=list(heads), y_full=list(y_full), units=list(units), left=left)
+    meta = fig.layout.meta if isinstance(fig.layout.meta, dict) else {}
+    fig.update_layout(meta={**meta, "panels": panels})
+    # panels passed directly: inside batch_update the meta just set is not
+    # readable yet
+    _apply_panel_titles(fig, THEMES[_ACTIVE_THEME]["show_title"], panels)
+
+
+def _apply_panel_titles(fig, full: bool, panels: dict | None = None) -> None:
+    if panels is None:
+        meta = fig.layout.meta
+        panels = meta.get("panels") if isinstance(meta, dict) else None
+    if not panels:
+        return
+    heads = panels["heads"]
+    if full:
+        y_titles, shown = panels["y_full"], heads
+    else:
+        y_titles = [panels["left"], "", ""]
+        shown = [f"{h} ({u})" for h, u in zip(heads, panels["units"])]
+    annotations, found = [], set()
+    for a in fig.layout.annotations or ():
+        a = a.to_plotly_json()
+        base = (a.get("text") or "").split(" (")[0]
+        if base in heads:
+            a["text"] = shown[heads.index(base)]
+            found.add(base)
+        annotations.append(a)
+    # Panel titles a layout update wiped are added back over each panel
+    for k, (head, text) in enumerate(zip(heads, shown)):
+        if head not in found:
+            ax = fig.layout["xaxis" if k == 0 else f"xaxis{k + 1}"]
+            lo, hi = ax.domain or (k / 3, (k + 1) / 3)
+            annotations.append(dict(text=text, x=(lo + hi) / 2, y=1.0, xref="paper",
+                                    yref="paper", xanchor="center", yanchor="bottom",
+                                    showarrow=False))
+    # one call: inside a widget's batch_update single-property sets get lost
+    fig.update_layout(
+        yaxis_title=dict(text=y_titles[0]),
+        yaxis2_title=dict(text=y_titles[1]),
+        yaxis3_title=dict(text=y_titles[2]),
+        annotations=annotations,
+    )
+
+
+def _plain_year_ticks(axis) -> None:
+    """A year axis never gets thousands separators (2030, not 2,030)."""
+    title = (axis.title.text or "") if axis.title else ""
+    if title.strip().lower() == "year" and axis.tickformat in (",", ",d", ",.0f"):
+        axis.tickformat = "d"
+
+
+def apply_jie_layout(fig):
+    """Return a copy of ``fig`` restyled to the JIE spec; ``fig`` is untouched.
+
+    Overwrites layout only — size (658 px = 174 mm wide), fonts, grid, legend
+    below, no title, margins — on every subplot axis. Traces are copied as they
+    are, which is correct because nothing else the theme sets is data: the
+    display unit does not depend on the theme (plan 261006 D9). A figure that
+    was taller than wide keeps its aspect ratio, up to the JIE page height.
+    """
+    import plotly.graph_objects as go
+
+    return finalize_figure(go.Figure(fig), "jie", resize=True)
 
 
 def apply_theme(layout: dict) -> dict:
@@ -147,7 +346,7 @@ def apply_theme(layout: dict) -> dict:
     layout["height"] = _t["height"]
 
     # Plotly template (sets overall look before any overrides)
-    layout["template"] = _t.get("template", "plotly_white")
+    layout["template"] = _template_name(_ACTIVE_THEME)
 
     # Global tick font
     layout["font"]["size"] = _t["font_tick"]
@@ -158,8 +357,9 @@ def apply_theme(layout: dict) -> dict:
         ax.setdefault("tickfont", {})["size"] = _t["font_tick"]
         ax["gridcolor"] = _t["grid_color"]
         ax["griddash"] = _t.get("grid_dash", "dot")
-        if _t["x_range"] is not None:
-            ax["range"] = _t["x_range"]
+        x_range = _X_RANGE or _t["x_range"]
+        if x_range:
+            ax["range"] = list(x_range)
         elif "range" in ax:
             del ax["range"]
 
@@ -200,9 +400,13 @@ def apply_theme(layout: dict) -> dict:
                 x=0.5,
             )
 
-    # Title visibility
+    # Title visibility. A hidden title is kept in layout.meta: exported file
+    # names are built from it (plotting.registry.figure_name).
     if not _t["show_title"]:
-        layout.pop("title", None)
+        title = layout.pop("title", None)
+        text = title.get("text") if isinstance(title, dict) else title
+        if text:
+            layout["meta"] = {**(layout.get("meta") or {}), "title": text}
 
     # Margins
     layout["margin"] = _t["margin"]
@@ -213,43 +417,86 @@ def apply_theme(layout: dict) -> dict:
     return layout
 
 
+def parse_unit(unit) -> tuple:
+    """Split a data unit into ``(mass_unit, element)``.
+
+    ``"Mg"`` → ``("Mg", None)``; ``"Mg C"`` → ``("Mg", "C")``. A unit that is
+    not in :data:`MASS_UNITS` (counts, "pieces", typos) → ``(None, None)``.
+    """
+    parts = str(unit or "").split()
+    if not parts or parts[0] not in MASS_UNITS or len(parts) > 2:
+        return None, None
+    return parts[0], (parts[1] if len(parts) == 2 else None)
+
+
+def _resolve_display():
+    """(scale, mass unit shown, element carried by the data unit or None)."""
+    data_mass, data_elem = parse_unit(_DATA_UNIT)
+    if data_mass is None:
+        return 1.0, _DATA_UNIT, None  # unknown unit: shown as it is, never converted
+    shown = data_mass if _DISPLAY_UNIT == "auto" else _DISPLAY_UNIT
+    return MASS_UNITS[data_mass] / MASS_UNITS[shown], shown, data_elem
+
+
 def get_mass_display() -> tuple:
-    """Return (scale_factor, unit_string) for the active theme.
+    """Return ``(scale_factor, unit_string)`` for axis values and labels.
 
-    Plot functions should multiply raw data values by scale_factor and use
-    unit_string in axis labels and hover templates.
-
-    If set_mass_unit_from_config() has been called, the config unit always
-    takes precedence over the theme unit (scale=1.0, unit=config_unit).
+    Plot functions multiply the raw data by ``scale_factor`` while building
+    traces (never afterwards — hover values would be stale) and use
+    ``unit_string`` in labels. The result depends only on the data unit and
+    the display unit, never on the theme.
 
     Returns
     -------
     (scale, unit) : tuple[float, str]
-        e.g. (1e-3, 'Gg') for 'jie' theme, (1.0, 'Mg') for 'exploratory',
-        or (1.0, 'kg') if config unit is 'kg'.
+        e.g. ``(1.0, 'Mg')`` by default, ``(1e-3, 'Gg')`` for data in Mg shown
+        in Gg, ``(1.0, 'Mg C')`` for a study whose data unit is ``Mg C``.
     """
-    if _CONFIG_UNIT is not None:
-        return 1.0, _CONFIG_UNIT
-    _t = get_active_theme()
-    return _t.get("mass_scale", 1.0), _t.get("mass_unit", "Mg")
+    scale, shown, elem = _resolve_display()
+    return scale, f"{shown} {elem}" if elem else shown
+
+
+def get_data_unit() -> str:
+    """The study's data unit as set by set_mass_unit_from_config()."""
+    return _DATA_UNIT
+
+
+def set_display_unit(unit: str | None = "auto") -> None:
+    """Choose the unit the axes show: ``"auto"`` (= data unit) or a mass unit.
+
+    A display unit is only applied when the data unit is a known mass unit;
+    otherwise the data is shown unconverted and a warning is printed.
+    """
+    global _DISPLAY_UNIT
+    unit = (str(unit).strip() if unit is not None else "") or "auto"
+    if unit != "auto" and unit not in MASS_UNITS:
+        print(f"  [themes] unknown display unit '{unit}' — using the data unit. "
+              f"Choose from: auto, {', '.join(MASS_UNITS)}")
+        unit = "auto"
+    _DISPLAY_UNIT = unit
+    _warn_if_unconvertible()
+
+
+def _warn_if_unconvertible():
+    if _DISPLAY_UNIT != "auto" and parse_unit(_DATA_UNIT)[0] is None:
+        print(f"  [themes] data unit '{_DATA_UNIT}' is not a mass unit — "
+              f"display unit '{_DISPLAY_UNIT}' ignored, values shown unconverted.")
 
 
 def set_mass_unit_from_config(config_obj) -> None:
-    """Set the config-driven unit override from the configuration object.
-
-    Call once after load_configuration(). The unit is stored at module level
-    so it survives subsequent set_theme() calls — order of calls does not matter.
+    """Take the study's data unit from the loaded configuration.
 
     Checks these attribute names in order (matching common Excel column names):
-    ``Unit``, ``Unit_of_Measurement``, ``UoM``, ``Mass_Unit``.
-    A blank, NaN, or missing value is a no-op.
+    ``Unit``, ``Unit_of_Measurement``, ``UoM``, ``Mass_Unit``. A blank, NaN or
+    missing value leaves the current data unit. Independent of set_theme():
+    the call order does not matter.
 
     Parameters
     ----------
     config_obj : Config
-        Loaded configuration object (e.g. 'kg', 'Mg', 'Gg').
+        Loaded configuration object (e.g. unit 'kg', 'Mg', 'kt', 'Mg C').
     """
-    global _CONFIG_UNIT
+    global _DATA_UNIT
     _candidates = ("Unit", "Unit_of_Measurement", "UoM", "Mass_Unit")
     unit = None
     for attr in _candidates:
@@ -258,53 +505,301 @@ def set_mass_unit_from_config(config_obj) -> None:
             unit = val.strip()
             break
     if unit is None:
-        return
-    _CONFIG_UNIT = unit
-    print(f"  [themes] mass_unit set to '{_CONFIG_UNIT}' from config (overrides theme)")
+        unit = "Mg"  # reset, so a study without a unit never inherits the previous one
+    _DATA_UNIT = unit
+    if parse_unit(unit)[0] is None:
+        print(f"  [themes] data unit '{unit}' is not a known mass unit — shown unconverted")
+    else:
+        print(f"  [themes] data unit '{unit}' from config")
+    _warn_if_unconvertible()
 
 
-def y_label(element: str, rate: bool = False) -> str:
-    """Return a themed y-axis label in the form 'mass {element} ({unit})'.
+# =============================================================================
+# ELEMENT LABELS
+# =============================================================================
+
+#: Built-in names for the standard elements (plan 261006 D3). Per-study names
+#: from set_element_labels() take precedence; anything else shows its code.
+from element_names import DEFAULT_ELEMENT_LABELS  # noqa: E402  (shared with the SystemDefiner)
+
+#: Bulk fractions are masses of the fraction itself ("Dry matter (Mg)").
+#: Every other element is a tracer and carries its symbol in the unit
+#: ("Total carbon (Mg C)", "Fe (kt Fe)").
+_BULK_ELEMENTS = {"material", "WC", "DM", "Ash_content"}
+_TRACER_SYMBOLS = {"TC": "C", "CC": "C", "TOC": "C", "TIC": "C"}
+
+_ELEMENT_LABELS: dict = {}
+
+# Shared year of single-year plots and time-axis window (plan 261006 D4).
+_REFERENCE_YEAR: int | None = None
+_X_RANGE: list | None = None
+
+
+def set_reference_year(year: int | None) -> None:
+    """Year every single-year plot shows; None → the last year of the study."""
+    global _REFERENCE_YEAR
+    _REFERENCE_YEAR = int(year) if year not in (None, "") else None
+
+
+def reference_year(years) -> int | None:
+    """The reference year if it is one of ``years``, else the last year."""
+    years = list(years or [])
+    if not years:
+        return None
+    return _REFERENCE_YEAR if _REFERENCE_YEAR in years else years[-1]
+
+
+def reference_year_index(years) -> int:
+    """Index of :func:`reference_year` in ``years`` (-1 when it is the last)."""
+    years = list(years or [])
+    year = reference_year(years)
+    if year is None or year == years[-1]:
+        return -1
+    return years.index(year)
+
+
+def set_x_range(x_range) -> None:
+    """Time-axis window ``[from, to]`` for line plots; empty/None → whole study."""
+    global _X_RANGE
+    try:
+        lo, hi = (int(v) for v in (x_range or []))
+        _X_RANGE = [lo, hi] if lo < hi else None
+    except (TypeError, ValueError):
+        _X_RANGE = None
+
+
+def apply_plot_settings(config_obj, theme: str | None = None, display_unit: str | None = None) -> None:
+    """Apply a study's plot settings in one call (plan 261006 D1–D4).
+
+    Reads, with the defaults used when a study (or an Excel input) has none:
+    ``Plot_Theme`` ("exploratory"), the data unit (see
+    set_mass_unit_from_config), ``Display_Unit`` ("auto"), ``Element_Labels``
+    ({}), ``Reference_Year`` (end year) and ``Plot_X_Range`` (whole study).
+    ``theme`` / ``display_unit`` override the study's values, e.g. from the
+    workflow's PLOT_THEME / DISPLAY_UNIT variables.
+    """
+    def _get(attr, default=None):
+        val = getattr(config_obj, attr, None)
+        return default if val is None or (isinstance(val, float) and val != val) else val
+
+    name = str(theme or _get("Plot_Theme", "exploratory")).strip().lower()
+    set_theme(name if name in THEMES else "exploratory")
+    set_mass_unit_from_config(config_obj)
+    set_display_unit(display_unit or _get("Display_Unit", "auto"))
+    labels = _get("Element_Labels", {})
+    set_element_labels(labels if isinstance(labels, dict) else {})
+    set_reference_year(_get("Reference_Year"))
+    set_x_range(_get("Plot_X_Range"))
+
+
+def plot_settings() -> dict:
+    """The plot settings in effect, for run_info.yaml."""
+    return {
+        "theme": _ACTIVE_THEME,
+        "data_unit": _DATA_UNIT,
+        "display_unit": get_mass_display()[1],
+        "reference_year": _REFERENCE_YEAR,
+        "time_axis": list(_X_RANGE) if _X_RANGE else None,
+        "element_labels": dict(_ELEMENT_LABELS),
+        "export": "JIE spec — 174 mm column, SVG + PNG at 600 DPI",
+    }
+
+
+def set_element_labels(labels: dict | None) -> None:
+    """Per-study element names, e.g. ``{"material": "Wet biomass"}``."""
+    global _ELEMENT_LABELS
+    _ELEMENT_LABELS = {str(k): str(v) for k, v in (labels or {}).items() if v}
+
+
+def _canonical_element(element) -> str:
+    """Undo the ``element.upper()`` callers apply ('MATERIAL' → 'material')."""
+    e = str(element)
+    for known in (*_ELEMENT_LABELS, *DEFAULT_ELEMENT_LABELS):
+        if e.lower() == known.lower():
+            return known
+    return e
+
+
+def element_label(element) -> str:
+    """Readable element name: per-study label → built-in default → code."""
+    e = _canonical_element(element)
+    return _ELEMENT_LABELS.get(e) or DEFAULT_ELEMENT_LABELS.get(e) or e
+
+
+def unit_label(element=None, rate: bool = False) -> str:
+    """Unit string for an element: 'Mg', 'Mg C', 'Gg C yr⁻¹', 'kt Fe' …"""
+    _, shown, data_elem = _resolve_display()
+    unit = shown
+    if data_elem:
+        unit = f"{shown} {data_elem}"  # the data unit already names the element
+    elif element is not None:
+        e = _canonical_element(element)
+        if e not in _BULK_ELEMENTS and parse_unit(_DATA_UNIT)[0] is not None:
+            unit = f"{shown} {_TRACER_SYMBOLS.get(e, e)}"
+    return f"{unit} yr⁻¹" if rate else unit
+
+
+def species_unit(species: str, rate: bool = False) -> str:
+    """Unit for a mass of a chemical species: 'Mg CH₄ yr⁻¹', 'Gg CO₂' …
+
+    For outputs that are not model elements (LFG gas masses). The value must
+    be scaled with get_mass_display()[0] like any other mass.
+    """
+    shown = _resolve_display()[1]
+    return f"{shown} {species}" + (" yr⁻¹" if rate else "")
+
+
+def y_label(element, rate: bool = False) -> str:
+    """Axis label for a mass of ``element``: 'Dry matter (Mg)', 'Total carbon (Mg C yr⁻¹)'.
 
     Parameters
     ----------
     element : str
-        Element name, e.g. 'TC', 'DM', 'Material'.
+        Element code in any case, e.g. 'TC', 'DM', 'MATERIAL'.
     rate : bool
-        If True, appends ' yr⁻¹' to the unit (for annual flow plots).
-
-    Returns
-    -------
-    str
-        e.g. 'mass TC (Gg)' or 'mass TC (Gg yr\u207b\u00b9)'
+        True for flows (per year), False for stocks.
     """
-    _, unit = get_mass_display()
-    suffix = " yr\u207b\u00b9" if rate else ""
-    return f"mass {element} ({unit}{suffix})"
+    return f"{element_label(element)} ({unit_label(element, rate)})"
+
+
+# =============================================================================
+# MONTE CARLO WORDING
+# =============================================================================
+
+# Percentile intervals over the iterations \u2014 never "confidence" intervals,
+# which would describe the uncertainty of an estimated mean.
+INTERVAL_95 = "95 % interval"
+INTERVAL_50 = "50 % interval"
+
+
+def mc_run_note(mc_results) -> str:
+    """Return e.g. 'n = 1,000 iterations, seed 42' for an MC result frame.
+
+    Reads ``attrs['mc_summary']`` written by the MC runners. A dict of frames
+    (paired scenario results) is described by its first frame. Without a
+    summary, an MC frame (has a ``converged`` column) gives its row count and
+    "seed unknown"; anything else (e.g. a sensitivity table) gives "".
+    """
+    if isinstance(mc_results, dict):
+        mc_results = next(iter(mc_results.values()), None)
+    if mc_results is None:
+        return ""
+    summary = getattr(mc_results, "attrs", {}).get("mc_summary") or {}
+    if summary:
+        n = summary.get("n_success", summary.get("n_iterations"))
+        seed = summary.get("seed")
+        seed_txt = f"seed {seed}" if seed is not None else "unseeded"
+    elif "converged" in getattr(mc_results, "columns", ()):
+        n, seed_txt = len(mc_results), "seed unknown"
+    else:
+        return ""
+    if n is None:
+        return ""
+    return f"n = {int(n):,} iterations, {seed_txt}"
+
+
+def add_mc_note(fig, mc_results) -> None:
+    """Write the n/seed note into the top-right corner above the plot area."""
+    note = mc_run_note(mc_results)
+    if not note:
+        return
+    fig.add_annotation(
+        text=note,
+        xref="paper", yref="paper", x=1.0, y=1.0,
+        xanchor="right", yanchor="bottom",
+        showarrow=False,
+        font=dict(size=max(get_active_theme()["font_tick"] - 4, 10), color="#555555"),
+    )
+    top = fig.layout.margin.t
+    if top is None or top < 40:
+        fig.update_layout(margin=dict(t=40))
 
 
 # =============================================================================
 # ESSENTIAL COLOR PALETTES
 # =============================================================================
 
-# Primary BioDYM Color Palette
+# ── Palette (plan 261006 D11) ────────────────────────────────────────────────
+# Okabe-Ito (Okabe & Ito 2008): colour-blind safe, eight colours. Yellow is too
+# light for lines on white, so it only fills areas.
+OKABE_ITO = {
+    "blue": "#0072B2",
+    "orange": "#E69F00",
+    "green": "#009E73",
+    "purple": "#CC79A7",
+    "sky": "#56B4E9",
+    "vermillion": "#D55E00",
+    "black": "#000000",
+    "yellow": "#F0E442",
+}
+# Paul Tol "muted": the next nine colours when a figure has more series.
+TOL_MUTED = ["#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE",
+             "#882255", "#44AA99", "#999933", "#AA4499"]
+#: Neutral grey for "Other", references and boundaries.
+NEUTRAL_GREY = "#999999"
+#: Ordered sequential ramp for ordered categories (DSM cohorts, pools).
+SEQUENTIAL_BLUES = ["#08306B", "#2171B5", "#4292C6", "#6BAED6", "#9ECAE1", "#C6DBEF"]
+
+#: Series order for lines (no yellow) and for filled areas (yellow last).
+_LINE_ORDER = ["blue", "orange", "green", "purple", "sky", "vermillion", "black"]
+_FILL_ORDER = _LINE_ORDER[:-1] + ["yellow", "black"]
+
+
+def series_colors(n: int, fill: bool = False) -> list:
+    """``n`` distinct series colours: Okabe-Ito first, then Tol muted, then repeat.
+
+    ``fill=True`` for stacked areas / bars, where Okabe-Ito yellow is usable.
+    Beyond 7 (lines) or 8 (fills) the Tol muted colours follow; past that the
+    cycle repeats and callers should vary the line style.
+    """
+    base = [OKABE_ITO[k] for k in (_FILL_ORDER if fill else _LINE_ORDER)] + TOL_MUTED
+    return [base[i % len(base)] for i in range(max(int(n), 0))]
+
+
+def lighten(hex_color: str, factor: float = 0.4) -> str:
+    """Blend ``#rrggbb`` toward white — the shade of "Remaining X" segments.
+
+    Falls back to a light grey on bad input.
+    """
+    s = str(hex_color).lstrip("#")
+    try:
+        r, g, b = (int(s[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return "#cccccc"
+    if len(s) != 6:
+        return "#cccccc"
+    r, g, b = (int(v + (255 - v) * factor) for v in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+#: Every colour a categorical BioDYM figure may use (the rendering test checks it).
+PALETTE_COLORS = set(OKABE_ITO.values()) | set(TOL_MUTED) | {NEUTRAL_GREY} | set(SEQUENTIAL_BLUES)
+PALETTE_COLORS |= {lighten(c) for c in PALETTE_COLORS}
+
+# Primary BioDYM colour roles, mapped onto the palette.
 BIOYM_COLORS = {
-    "primary": "#2E86AB",  # Deep blue - main elements
-    "secondary": "#A23B72",  # Deep pink - secondary elements
-    "accent": "#F18F01",  # Orange - highlights
-    "neutral": "#6C757D",  # Gray - neutral elements
-    "light": "#F8F9FA",  # Light gray - backgrounds
-    "dark": "#000000",  # Black - text (print-optimized)
-    "stock": "#6F42C1",  # Purple - stock elements
+    "primary": OKABE_ITO["blue"],
+    "secondary": OKABE_ITO["purple"],
+    "accent": OKABE_ITO["orange"],
+    "neutral": NEUTRAL_GREY,
+    "light": "#F8F9FA",  # backgrounds only
+    "dark": OKABE_ITO["black"],
+    "stock": OKABE_ITO["green"],
+    "deterministic": OKABE_ITO["vermillion"],  # deterministic run next to MC results
 }
 
-# Element-Specific Colors — Okabe-Ito colorblind-safe palette
+# Element colours: fixed, so an element looks the same in every figure.
 ELEMENT_COLORS = {
-    "material": "#0173B2",  # Blue - main material flow
-    "wc": "#56B4E9",  # Sky Blue - water content
-    "dm": "#E69F00",  # Orange - dry matter
-    "cc": "#CC79A7",  # Pink - carbon content
+    "material": OKABE_ITO["blue"],
+    "wc": OKABE_ITO["sky"],
+    "dm": OKABE_ITO["orange"],
+    "tc": OKABE_ITO["purple"],
+    "cc": OKABE_ITO["purple"],
+    "toc": OKABE_ITO["green"],
+    "tic": OKABE_ITO["vermillion"],
+    "ash_content": NEUTRAL_GREY,
 }
+PALETTE_COLORS |= set(ELEMENT_COLORS.values()) | {lighten(c) for c in ELEMENT_COLORS.values()}
 
 # Process Type Colors (for BioDYM process logic)
 PROCESS_COLORS = {
@@ -317,14 +812,8 @@ PROCESS_COLORS = {
     "lfg": "#1A7A4A",  # Dark green - Landfill Gas processes
 }
 
-# Stock Colors — muted Okabe-Ito variants for stock visualization
-STOCK_COLORS = {
-    "default": "#6F42C1",  # Purple - default stock color
-    "material": "#015A8C",  # Dark Blue - material stocks
-    "wc": "#3D8AB8",  # Muted Sky Blue - water content stocks
-    "dm": "#B87D00",  # Dark Orange - dry matter stocks
-    "cc": "#A35E84",  # Muted Pink - carbon content stocks
-}
+# Stock colours: the element's colour (a stock and its flows read as one).
+STOCK_COLORS = {"default": BIOYM_COLORS["stock"], **ELEMENT_COLORS}
 
 # =============================================================================
 # TYPOGRAPHY & LAYOUT
@@ -552,7 +1041,7 @@ def get_element_color(element_name):
         The hexadecimal color code (e.g., '#0173B2') for the given element.
         If the element name is not found, it defaults to the primary BioDYM color.
     """
-    return ELEMENT_COLORS.get(element_name.lower(), BIOYM_COLORS["primary"])
+    return ELEMENT_COLORS.get(str(element_name).lower(), BIOYM_COLORS["primary"])
 
 
 def get_process_color(process_type):
@@ -731,3 +1220,8 @@ def get_export_filename(plot_type, element=None, process=None, timestamp=None):
         filename_parts.append(timestamp)
 
     return "_".join(filename_parts)
+
+
+# Templates exist from import on; the default theme's is plotly's default.
+_register_templates()
+set_theme(_ACTIVE_THEME)

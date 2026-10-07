@@ -145,6 +145,10 @@ def save_case_study(config: CaseStudyConfig) -> None:
     # removes that bug class at the source (process_new appends gap-filling
     # IDs at the end of the list).
     config.processes.sort(key=lambda p: p.id)
+    # Plot labels of removed elements would only linger in the YAML.
+    config.model.element_labels = {
+        e: t for e, t in config.model.element_labels.items() if e in config.model.elements
+    }
     path = _config_path(config.name)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = config.model_dump(mode="json")

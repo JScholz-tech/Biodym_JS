@@ -19,7 +19,7 @@ TIMESERIES = "_timeseries"
 SAMPLE = "_sample"
 #: Process logics whose "stock" is a running total of what crossed the system
 #: boundary rather than material held inside the system.
-BOUNDARY_LOGICS = ("Input", "Output")
+from engine.element_utils import BOUNDARY_LOGICS, boundary_ids  # noqa: E402,F401  (re-export)
 
 
 # ── Year ──────────────────────────────────────────────────────────────────────
@@ -79,17 +79,6 @@ def element_of(column: str, elements) -> str | None:
 
 
 # ── Columns ───────────────────────────────────────────────────────────────────
-
-def boundary_ids(process_logic_map: dict | None) -> set[int]:
-    out = set()
-    for pid, logic in (process_logic_map or {}).items():
-        try:
-            if str(logic) in BOUNDARY_LOGICS:
-                out.add(int(pid))
-        except (TypeError, ValueError):
-            continue
-    return out
-
 
 def _numeric(df, col):
     return pd.api.types.is_numeric_dtype(df[col])
@@ -154,16 +143,19 @@ class Labels:
             if isinstance(spec, dict) and spec.get("start_year") is not None:
                 self.windows[str(key)] = (spec.get("start_year"), spec.get("end_year"))
         if mfa_system is not None:
+            from engine.element_utils import flow_display_labels
+
             self.process = {int(p.ID): p.Name for p in getattr(mfa_system, "ProcessList", [])}
-            for fid, f in (getattr(mfa_system, "FlowDict", {}) or {}).items():
-                self.flow[fid] = getattr(f, "Name", None) or fid
+            if getattr(mfa_system, "FlowDict", None):
+                # Description, else route; the flow ID only tells twins apart.
+                self.flow = flow_display_labels(mfa_system, route_fallback=True)
             self.elements = list(getattr(mfa_system, "Elements", []) or [])
 
     def _p(self, pid) -> str:
         return f"P{pid} {self.process.get(int(pid), '')}".strip()
 
     def output(self, col: str) -> str:
-        """``S_2_material`` → ``P2 In-use stock``; ``Q_F_01_03_TC`` → ``F_01_03 To soil``."""
+        """``S_2_material`` → ``P2 In-use stock``; ``Q_F_01_03_TC`` → ``To soil``."""
         e = element_of(col, self.elements)
         base = col[: -len(f"_{e}")] if e else col
         if col.startswith("S_"):
@@ -173,8 +165,7 @@ class Labels:
                 return col
         if col.startswith("Q_"):
             fid = base[2:]
-            name = self.flow.get(fid)
-            return f"{fid} {name}" if name and name != fid else fid
+            return self.flow.get(fid, fid)
         return col
 
     def output_with_element(self, col: str) -> str:
@@ -204,8 +195,7 @@ class Labels:
                 return (f"TC {self.process.get(t.from_process, f'P{t.from_process}')} → "
                         f"{self.process.get(t.to_process, f'P{t.to_process}')} ({elem}{via})")
         if p.startswith("F_"):
-            name = self.flow.get(p)
-            return f"Flow {p}" + (f" {name}" if name and name != p else "")
+            return f"Flow: {self.flow.get(p, p)}"
         if p.startswith("P") and "_" in p:
             head, rest = p.split("_", 1)
             if head[1:].isdigit():

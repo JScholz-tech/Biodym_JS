@@ -301,13 +301,28 @@ def style_parameter_mapping(mapping_df):
     return mapping_df.style.set_caption("Parameter Target Mapping").hide(axis="index")
 
 
+# Column headers shown in the styled tables. The CI95_* column names stay (CSV
+# exports and callers read them); on screen the bounds are named as what they
+# are — percentiles of the iterations, not a confidence interval.
+_INTERVAL_HEADERS = {
+    "CI95_Lower": "95 % interval low",
+    "CI95_Upper": "95 % interval high",
+    "Rel_CI95_Lower_Pct": "Rel. 95 % interval low",
+    "Rel_CI95_Upper_Pct": "Rel. 95 % interval high",
+}
+
+
+def _interval_headers(styler):
+    return styler.format_index(lambda c: _INTERVAL_HEADERS.get(c, c), axis=1)
+
+
 def style_summary_stats(mc_summary_df, n_iterations=100):
     """Style the MC stock summary-statistics table for display."""
     fmt = {
         col: "{:,.2f}"
         for col in ("Mean", "Std", "Median", "CI95_Lower", "CI95_Upper", "Min", "Max")
     }
-    return (
+    return _interval_headers(
         mc_summary_df.style.format(fmt)
         .set_caption(f"Stock Summary Statistics ({n_iterations} iterations)")
         .hide(axis="index")
@@ -507,7 +522,7 @@ def style_paired_scenario_stats(paired_stats_df):
     """Format ``compute_paired_scenario_stats`` output for notebook display."""
     if paired_stats_df is None or paired_stats_df.empty:
         return paired_stats_df
-    return (
+    return _interval_headers(
         paired_stats_df.style.format(
             {
                 "Baseline_Mean": "{:,.1f}",

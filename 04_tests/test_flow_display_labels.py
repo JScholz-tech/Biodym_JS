@@ -21,7 +21,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from engine.element_utils import flow_display_labels, validate_element_hierarchy
+from engine.element_utils import (
+    flow_display_labels,
+    process_display_labels,
+    validate_element_hierarchy,
+)
 from plotting import composition
 
 ELEMENTS = ["material", "Holz", "Rinde"]
@@ -80,6 +84,37 @@ def test_labels_are_unique_even_when_a_description_mimics_the_suffix():
     labels = flow_display_labels(s)
     assert len(set(labels.values())) == len(labels)
 
+
+
+def _with_processes(system, names):
+    system.ProcessList = [SimpleNamespace(ID=pid, Name=name) for pid, name in names.items()]
+    return system
+
+
+def test_route_fallback_names_undescribed_flows_by_their_processes():
+    s = _with_processes(_system({"F_01_02": [1, 1, 0], "F_03_04": [1, 1, 0]}, {"F_03_04": "Chips"}),
+                        {1: "Sawmill", 2: "Board plant"})
+    labels = flow_display_labels(s, route_fallback=True)
+    assert labels == {"F_01_02": "Sawmill → Board plant", "F_03_04": "Chips"}
+    assert flow_display_labels(s)["F_01_02"] == "F_01_02"  # default unchanged
+
+
+def test_two_flows_on_one_route_get_distinct_labels():
+    """Scenario legends showed two identical 'Atmosphere → Cultivation' entries."""
+    s = _with_processes(_system({"F_01_02": [1, 1, 0], "F_01_02_2": [1, 1, 0]}, {}),
+                        {1: "Atmosphere", 2: "Cultivation"})
+    labels = flow_display_labels(s, route_fallback=True)
+    assert labels == {"F_01_02": "Atmosphere → Cultivation [F_01_02]",
+                      "F_01_02_2": "Atmosphere → Cultivation [F_01_02_2]"}
+
+
+def test_process_labels_are_names_and_twins_get_their_id():
+    s = SimpleNamespace(ProcessList=[SimpleNamespace(ID=0, Name="Environment"),
+                                     SimpleNamespace(ID=3, Name="Landfill"),
+                                     SimpleNamespace(ID=4, Name="Landfill"),
+                                     SimpleNamespace(ID=5, Name="")])
+    assert process_display_labels(s) == {0: "Environment", 3: "Landfill [P3]",
+                                         4: "Landfill [P4]", 5: "P5"}
 
 # --------------------------------------------------------------------------
 # plot_flow_composition — the chart that drew 900 %

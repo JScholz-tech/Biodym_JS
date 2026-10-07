@@ -20,19 +20,48 @@ from ipywidgets import (
     Button,
 )
 from .themes import (
+    plain_updates,
+    OKABE_ITO,
+    NEUTRAL_GREY,
+    SEQUENTIAL_BLUES,
+    series_colors,
+    BIOYM_COLORS,
+    get_element_color,
     apply_theme,
     get_active_theme,
     get_publication_layout,
     get_mass_display,
     y_label,
+    unit_label,
+    element_label,
+    species_unit,
+    finalize_figure,
+    set_panel_titles,
+    reference_year,
     FONT_SIZE,
 )
 from .dynamic_colors import ElementColorManager
 from .export_publication import export_figure
-from IPython.display import display
+from .registry import display, register as _register_figure
 from plotly.subplots import make_subplots
 import pandas as pd
 from typing import Optional
+
+
+def _three_panel_titles(fig, element, names=("Inflow", "Stock", "Outflow")):
+    """Titles of an inflow | stock | outflow figure: flows per year, the stock not.
+
+    Stored in layout.meta and laid out by themes.set_panel_titles, so the
+    JIE export (a restyled copy) gets the narrow-column variant too.
+    """
+    rate = (True, False, True)
+    set_panel_titles(
+        fig,
+        heads=names,
+        y_full=[y_label(element, rate=r) for r in rate],
+        units=[unit_label(element, rate=r) for r in rate],
+        left=element_label(element),
+    )
 
 
 def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
@@ -73,7 +102,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
@@ -98,7 +127,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
         make_subplots(
             rows=1,
             cols=3,
-            subplot_titles=("Input Flows", "Stock Evolution", "Output Flows"),
+            subplot_titles=("Inflow", "Stock", "Outflow"),
             horizontal_spacing=0.08,
         )
     )
@@ -142,7 +171,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                     y=stock.Values[:, element_index] * _scale,
                     name=f"Stock: {stock_display}",
                     mode="lines",
-                    line=dict(width=3, color="#2E86AB"),
+                    line=dict(width=3, color=BIOYM_COLORS["stock"]),
                     hovertemplate=f"<b>Stock: {stock_display}</b><br>Year: %{{x}}<br>{element}: %{{y:.3f}} {_unit}<extra></extra>",
                 ),
                 row=1,
@@ -173,34 +202,36 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
 
         # Update layout using publication style guide for subplots
         layout_config = get_publication_layout(
-            custom_title=f"DSM - Inflow, Stock, and Outflow - {process_name} ({element.upper()})",
+            custom_title=f"DSM - Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
             show_grid=True,
             scientific_y=True,
         )
         apply_theme(layout_config)
-        # 3-panel subplot needs a wider canvas; override theme width/height/margin
+        # 3-panel subplot needs a wider canvas on screen; JIE keeps the true
+        # column width (plan 261006 D8)
         _t = get_active_theme()
-        layout_config["width"] = 1400
-        layout_config["height"] = 500
-        layout_config["margin"] = {
-            "t": 80,
-            "b": 150 if _t["legend_below"] else 80,
-            "l": 60,
-            "r": 30,
-        }
+        if _t["show_title"]:
+            layout_config["width"] = 1400
+            layout_config["height"] = 500
+            layout_config["margin"] = {
+                "t": 80,
+                "b": 150 if _t["legend_below"] else 80,
+                "l": 60,
+                "r": 30,
+            }
 
         # Pop axis styles and apply them globally to all subplots
         xaxis_style = layout_config.pop("xaxis")
         yaxis_style = layout_config.pop("yaxis")
         fig.update_layout(**layout_config)
         fig.update_xaxes(title_text="Year", **xaxis_style)
-        fig.update_yaxes(title_text=f"{element} (Mg)", **yaxis_style)
-
+        yaxis_style.pop("title", None)
+        fig.update_yaxes(**yaxis_style)
         # Restore subplot titles which can be overwritten by update_layout
         fig.update_layout(
             annotations=[
                 dict(
-                    text="Input Flows",
+                    text="Inflow",
                     x=0.12,
                     y=1.05,
                     xref="paper",
@@ -209,7 +240,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                     font=dict(size=FONT_SIZE["axis_title"]),
                 ),
                 dict(
-                    text="Stock Evolution",
+                    text="Stock",
                     x=0.5,
                     y=1.05,
                     xref="paper",
@@ -218,7 +249,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                     font=dict(size=FONT_SIZE["axis_title"]),
                 ),
                 dict(
-                    text="Output Flows",
+                    text="Outflow",
                     x=0.88,
                     y=1.05,
                     xref="paper",
@@ -228,6 +259,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
                 ),
             ]
         )
+        _three_panel_titles(fig, element)
 
     process_dropdown = Dropdown(
         options=list(process_options.keys()),
@@ -315,12 +347,12 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
 
-    colors = {"initial_stock": "#ff7f0e"}
+    colors = {"initial_stock": OKABE_ITO["orange"]}
 
     fig = go.FigureWidget()
 
@@ -386,7 +418,7 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
                 f"Process {process_id}",
             )
             layout_config = get_publication_layout(
-                custom_title=f"DSM - In-Use Stock by Cohort - {process_name} ({element.upper()})",
+                custom_title=f"DSM - In-Use Stock by Cohort - {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -523,7 +555,7 @@ def plot_dsm_stock_publication(
     _Y_SCALE, _Y_UNIT = get_mass_display()
 
     # Default color palette: dark-to-light blue-grey (bottom = darkest)
-    _DEFAULT_COLORS = ["#2C5282", "#4A7C9E", "#7AADC4", "#A8C4DC", "#D0E4F0", "#EBF4FA"]
+    _DEFAULT_COLORS = SEQUENTIAL_BLUES  # ordered cohorts: dark → light
     colors = category_colors if category_colors is not None else _DEFAULT_COLORS
 
     fig = go.Figure()
@@ -581,7 +613,7 @@ def plot_dsm_stock_publication(
     layout_config = get_publication_layout(
         custom_title="",
         x_title="Year",
-        y_title=f"In-Use Stock ({_Y_UNIT})",
+        y_title=f"In-use stock ({unit_label(element)})",
         show_grid=True,
         y_range=[0, None],
     )
@@ -667,7 +699,7 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
         return
 
     from ipywidgets import Dropdown, HBox, VBox, Layout, Button
-    from IPython.display import display
+    from .registry import display
 
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
     element_items = mfa_system_results.Elements
@@ -737,9 +769,8 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
             if cmp_obj_raw is not None:
                 _raw_all.append(cmp_obj_raw.Values[:, element_index])
 
-        _s, _unit_str = get_mass_display()
-        is_carbon = element in ("TC", "CC")
-        axis_unit = f"{_unit_str} C" if is_carbon else _unit_str
+        axis_unit = unit_label(element)
+        _s = get_mass_display()[0]
         _ylabel_str = y_label(element.upper())
 
         process_name = next(
@@ -995,13 +1026,13 @@ def plot_fomp_stock_comparison(
     elem_idx = element_items.index(element)
 
     # Use theme mass scale (Gg in JIE, Mg in exploratory)
-    _Y_SCALE, _Y_UNIT_BASE = get_mass_display()
-    _Y_UNIT = f"{_Y_UNIT_BASE} C"
+    _Y_SCALE, _ = get_mass_display()
+    _Y_UNIT = unit_label(element)
 
     # Default two-process color scheme:
     #   Process 1 = SOC Wheat Straw: amber/yellow
     #   Process 2 = SOC Biochar:     steel blue
-    _DEFAULT_COLORS = ["#D4A017", "#1A6FAA", "#4A6741", "#6B5B7B", "#7A4F3A"]
+    _DEFAULT_COLORS = series_colors(5)
     colors = (
         pool_colors if pool_colors is not None else [(c, c) for c in _DEFAULT_COLORS]
     )
@@ -1096,7 +1127,7 @@ def plot_fomp_stock_comparison(
     layout_config = get_publication_layout(
         custom_title="",
         x_title="Year",
-        y_title=f"Carbon ({_Y_UNIT})",
+        y_title=y_label(element),
         show_grid=True,
         y_range=[0, None],
     )
@@ -1227,14 +1258,10 @@ def plot_fomp_pool_breakdown(
             e_lab = d["decay_tc_labile"]
             e_rec = d["decay_tc_recalcitrant"]
 
-        _sc, _unit_base = get_mass_display()
-        elem_label = "TC" if use_tc else "DM"
-        unit_s = f"{_unit_base} C" if use_tc else _unit_base
-        unit_e = (
-            f"{_unit_base} C yr\u207b\u00b9"
-            if use_tc
-            else f"{_unit_base} yr\u207b\u00b9"
-        )
+        _sc, _ = get_mass_display()
+        _pool_elem = "TC" if use_tc else "DM"
+        unit_s = unit_label(_pool_elem)
+        unit_e = unit_label(_pool_elem, rate=True)
 
         with fig.batch_update():
             fig.data = []
@@ -1316,14 +1343,16 @@ def plot_fomp_pool_breakdown(
                 uirevision="constant",
             )
             if t["legend_below"]:
+                # below the lower panel's "Year" title, not on it
                 fig.update_layout(
                     legend=dict(
                         orientation="h",
                         yanchor="top",
-                        y=-0.12,
+                        y=-0.2,
                         xanchor="center",
                         x=0.5,
-                    )
+                    ),
+                    margin=dict(b=max(fig.layout.margin.b or 0, 120)),
                 )
             grid = t["grid_color"]
             for row in (1, 2):
@@ -1336,7 +1365,7 @@ def plot_fomp_pool_breakdown(
                 )
             _tfmt = ".3~e" if t.get("scientific_y", True) else ","
             fig.update_yaxes(
-                title_text=f"mass {elem_label} ({unit_s})",
+                title_text=y_label(_pool_elem),
                 showgrid=True,
                 gridcolor=grid,
                 tickformat=_tfmt,
@@ -1346,7 +1375,7 @@ def plot_fomp_pool_breakdown(
                 col=1,
             )
             fig.update_yaxes(
-                title_text=f"mass {elem_label} ({unit_e})",
+                title_text=y_label(_pool_elem, rate=True),
                 showgrid=True,
                 gridcolor=grid,
                 tickformat=_tfmt,
@@ -1459,7 +1488,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"System Recycling Rate ({element.upper()})",
+                    custom_title=f"System Recycling Rate ({element_label(element)})",
                     x_title="Year",
                     y_title="Recycling Rate (%)",
                     show_grid=True,
@@ -1508,7 +1537,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"System Recovery Rate ({element.upper()})",
+                    custom_title=f"System Recovery Rate ({element_label(element)})",
                     x_title="Year",
                     y_title="Recovery Rate (%)",
                     show_grid=True,
@@ -1559,7 +1588,7 @@ def plot_system_efficiency_metrics(mfa_system_results):
                 )
 
                 layout_config = get_publication_layout(
-                    custom_title=f"Material Efficiency ({element.upper()})",
+                    custom_title=f"Material Efficiency ({element_label(element)})",
                     x_title="Year",
                     y_title="Efficiency (%)",
                     show_grid=True,
@@ -1640,11 +1669,10 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
     element_items = mfa_system_results.Elements
 
     # Create a single subplot for stock evolution
-    fig = make_subplots(
-        rows=1,
-        cols=1,
-        subplot_titles=("Total Stock Evolution by Element"),
-    )
+    fig = make_subplots(rows=1, cols=1)
+    # Summed with the environment's stock (minus everything the system holds)
+    # every total is ~0 and the plot shows rounding noise (plan 261006 D5).
+    boundary = _boundary_pids(mfa_system_results)
 
     _scale, _unit = get_mass_display()
 
@@ -1654,7 +1682,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
         total_stock = np.zeros(len(time_items))
 
         for stock_name in mfa_system_results.StockDict.keys():
-            if stock_name.startswith("S_"):
+            if stock_name.startswith("S_") and int(stock_name.split("_")[1]) not in boundary:
                 stock_obj = mfa_system_results.StockDict[stock_name]
                 total_stock += stock_obj.Values[:, element_index]
 
@@ -1663,8 +1691,8 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
                 x=time_items,
                 y=total_stock * _scale,
                 mode="lines",
-                name=f"Total {element.upper()}",
-                line=dict(width=3),
+                name=element_label(element),
+                line=dict(width=3, color=get_element_color(element)),
                 marker=dict(size=4),
             ),
             row=1,
@@ -1675,11 +1703,14 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
     layout_config = get_publication_layout(
         custom_title="Total Stocks by Element",
         x_title="Year",
-        y_title=y_label("Material"),
+        y_title=f"Stock ({unit_label()})",
         show_grid=True,
         size="medium",
     )
+    apply_theme(layout_config)
     fig.update_layout(**layout_config)
+    _boundary_note(fig, len(boundary))
+    _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), len(boundary))
 
     export_btn = Button(
         description="Export PNG/SVG",
@@ -1703,6 +1734,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
 
     export_btn.on_click(_do_export)
     display(export_btn)
+    _register_figure(fig)
     fig.show()
 
 
@@ -1776,7 +1808,7 @@ def plot_process_dynamics(
         make_subplots(
             rows=1,
             cols=3,
-            subplot_titles=("Inflow", "Stock (S)", "Outflow"),
+            subplot_titles=("Inflow", "Stock", "Outflow"),
             horizontal_spacing=0.08,
         )
     )
@@ -1882,20 +1914,18 @@ def plot_process_dynamics(
                 col=3,
             )
             layout_config = get_publication_layout(
-                custom_title=f"Inflow, Stock, and Outflow - {process_name} ({element.upper()})",
+                custom_title=f"Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
             )
             apply_theme(layout_config)
             xaxis_style = layout_config.pop("xaxis")
             yaxis_style = layout_config.pop("yaxis")
-            yaxis_style["title"] = {
-                "text": y_label(element.upper(), rate=True),
-                "font": {"size": get_active_theme()["font_axis"]},
-            }
+            yaxis_style.pop("title", None)
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
             fig.update_yaxes(**yaxis_style)
+            _three_panel_titles(fig, element)
 
     def export_current_plot(btn):
         """Export current plot configuration."""
@@ -1916,8 +1946,13 @@ def plot_process_dynamics(
         except Exception as e:
             print(f"❌ Export failed: {e}")
 
+    # Start on a real process, not the system boundary (its panels are empty)
+    _boundary = _boundary_pids(mfa_system_results)
+    _first = next((n for n, pid in process_options.items() if pid not in _boundary),
+                  next(iter(process_options)))
     process_dropdown = Dropdown(
         options=list(process_options.keys()),
+        value=_first,
         description="Process:",
         style={"description_width": "80px"},
         layout=Layout(width="400px"),
@@ -2048,7 +2083,7 @@ def plot_dynamic_stock_composition(dsm_details, mfa_system_results):
                 "",
             )
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition - {process_name} ({element.upper()})",
+                custom_title=f"Stock Composition - {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -2150,10 +2185,11 @@ def plot_component_replacement_rate(mfa_system_results, dsm_params, unit_weights
                 mass_per_year = flow.Values[:, elem_idx]
                 weight = unit_weights.get(element)
                 if weight:
-                    y, suffix = mass_per_year / weight, "units/yr"
+                    y, suffix = mass_per_year / weight, "units yr⁻¹"
                     any_units = True
                 else:
-                    y, suffix = mass_per_year, "kg/yr"
+                    y = mass_per_year * get_mass_display()[0]
+                    suffix = unit_label(rate=True)
                 fig.add_trace(
                     go.Scatter(
                         x=time_axis,
@@ -2171,7 +2207,7 @@ def plot_component_replacement_rate(mfa_system_results, dsm_params, unit_weights
             layout_config = get_publication_layout(
                 custom_title=f"Component Replacement Rate - {process_name}",
                 x_title="Year",
-                y_title="units/yr" if any_units else "kg/yr",
+                y_title="Replacements (units yr\u207b\u00b9)" if any_units else f"Replacements ({unit_label(rate=True)})",
                 show_grid=True,
             )
             if log_y:
@@ -2253,9 +2289,9 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             rows=1,
             cols=3,
             subplot_titles=(
-                "Total Inflow",
-                "Absolute Stock (S)",
-                "Outflow (Carbon Emissions)",
+                "Inflow",
+                "Stock",
+                "Outflow",
             ),
         )
     )
@@ -2308,7 +2344,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"FOMP - First-Order Decay Flows - {process_name} ({element.upper()})",
+                custom_title=f"FOMP - First-Order Decay Flows - {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
                 size="small",
@@ -2318,7 +2354,9 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             yaxis_style = layout_config.pop("yaxis")
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
-            fig.update_yaxes(title_text=y_label(element.upper()), **yaxis_style)
+            yaxis_style.pop("title", None)
+            fig.update_yaxes(**yaxis_style)
+            _three_panel_titles(fig, element)
 
     # Create widgets for interaction
     process_dropdown = Dropdown(
@@ -2488,9 +2526,9 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
                 )
 
             lag = params.get("lag_years", 0) or 0
-            lag_note = f" — lag_years={lag}" if lag else ""
+            lag_note = f" — lag {lag} yr" if lag else ""
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — {process_name} ({element.upper()}){lag_note}",
+                custom_title=f"Input_Substitution — {process_name} ({element_label(element)}){lag_note}",
                 show_grid=True,
                 size="small",
             )
@@ -2499,7 +2537,7 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
             yaxis_style = layout_config.pop("yaxis")
             fig.update_layout(**layout_config)
             fig.update_xaxes(title_text="Year", **xaxis_style)
-            fig.update_yaxes(title_text=y_label(element.upper()), **yaxis_style)
+            fig.update_yaxes(title_text=y_label(element, rate=True), **yaxis_style)
 
     process_dropdown = Dropdown(
         options=list(process_options.keys()), description="Process:"
@@ -2610,7 +2648,7 @@ def plot_input_substitution_rate(mfa_system_results, substitution_params):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — Rate Substituted ({element.upper()}, {year})",
+                custom_title=f"Input_Substitution — Rate Substituted ({element_label(element)}, {year})",
                 show_grid=True,
                 size="small",
             )
@@ -2785,7 +2823,7 @@ def plot_flow_dynamics(
 
             # Update layout and title
             layout_config = get_publication_layout(
-                custom_title=f"Flow Analysis - {element.upper()}",
+                custom_title=f"Flow Analysis - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper(), rate=True),
                 show_grid=True,
@@ -2917,13 +2955,16 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
 
     # Create a mapping from process ID to process name
     process_id_to_name = {p.ID: p.Name for p in mfa_system.ProcessList}
+    # The environment's stock is minus everything the system holds; drawn next
+    # to real stocks it flattens them (plan 261006 D5).
+    boundary = _boundary_pids(mfa_system)
 
     # Prepare the data in a long-format DataFrame for easier filtering
     all_stocks_data = []
     for stock_name, stock in mfa_system.StockDict.items():
         if stock_name.startswith("S_"):
             process_id = int(stock_name.split("_")[1])
-            process_name = process_id_to_name.get(process_id, f"Process {process_id}")
+            process_name = process_id_to_name.get(process_id, f"P{process_id}")
             for i, year in enumerate(years):
                 for j, element in enumerate(elements):
                     all_stocks_data.append(
@@ -2931,6 +2972,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
                             "Year": year,
                             "Element": element,
                             "Process": process_name,
+                            "Boundary": process_id in boundary,
                             "Value": stock.Values[i, j],
                         }
                     )
@@ -2942,15 +2984,20 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
     df = pd.DataFrame(all_stocks_data)
     fig = go.FigureWidget()
 
-    def update_plot(year, element):
-        with fig.batch_update():
+    def update_plot(year, element, show_boundary=False):
+        with plain_updates(fig):  # several shapes/annotations below
             fig.data = []
+            fig.layout.annotations = []
             _scale, _unit = get_mass_display()
             df_filtered = df[(df["Year"] == year) & (df["Element"] == element)]
+            n_hidden = 0
+            if not show_boundary:
+                n_hidden = df_filtered.loc[df_filtered["Boundary"], "Process"].nunique()
+                df_filtered = df_filtered[~df_filtered["Boundary"]]
 
             # Determine colors based on value (positive/negative)
             colors = [
-                "#0173B2" if val >= 0 else "#CC79A7" for val in df_filtered["Value"]
+                OKABE_ITO["blue"] if val >= 0 else OKABE_ITO["purple"] for val in df_filtered["Value"]
             ]
 
             fig.add_trace(
@@ -2963,7 +3010,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"{title} - {element.upper()} ({year})",
+                custom_title=f"{title} - {element_label(element)} ({year})",
                 x_title="Process Name",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -2976,20 +3023,24 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
             layout_config["showlegend"] = False
             layout_config["xaxis"]["tickangle"] = -45
             fig.update_layout(**layout_config)
+            _boundary_note(fig, n_hidden)
+            _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), n_hidden)
 
     # Create widgets
     year_slider = IntSlider(
-        min=min(years), max=max(years), step=1, value=min(years), description="Year"
+        min=min(years), max=max(years), step=1, value=reference_year(years), description="Year"
     )
     element_dropdown = Dropdown(
         options=elements, value=elements[0], description="Element"
     )
+    boundary_box = Checkbox(value=False, description="Show system boundary", indent=False)
 
     def _on_change(change):
-        update_plot(year_slider.value, element_dropdown.value)
+        update_plot(year_slider.value, element_dropdown.value, boundary_box.value)
 
     year_slider.observe(_on_change, "value")
     element_dropdown.observe(_on_change, "value")
+    boundary_box.observe(_on_change, "value")
 
     export_btn = Button(
         description="Export PNG/SVG",
@@ -3014,9 +3065,9 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
 
     export_btn.on_click(_do_export)
 
-    display(HBox([year_slider, element_dropdown, export_btn]))
+    display(HBox([year_slider, element_dropdown, boundary_box, export_btn]))
     display(fig)
-    update_plot(year_slider.value, element_dropdown.value)
+    update_plot(year_slider.value, element_dropdown.value, boundary_box.value)
 
 
 def plot_system_stock_composition(mfa_system_results, element=None):
@@ -3065,12 +3116,18 @@ def plot_system_stock_composition(mfa_system_results, element=None):
 
     fig = go.FigureWidget()
 
-    def update_plot(element, show_as_bars):
+    # The environment's stock is minus everything the system holds; drawn next
+    # to real stocks it flattens them (plan 261006 D5).
+    boundary = _boundary_pids(mfa_system_results)
+
+    def update_plot(element, show_as_bars, show_boundary=False):
         element_index = element_items.index(element)
         _scale, _unit = get_mass_display()
+        n_hidden = 0
 
-        with fig.batch_update():
+        with plain_updates(fig):  # several shapes/annotations below
             fig.data = []
+            fig.layout.annotations = []
 
             # Choose chart type
             chart_type = go.Bar if show_as_bars else go.Scatter
@@ -3079,9 +3136,10 @@ def plot_system_stock_composition(mfa_system_results, element=None):
             for stock_name, stock_obj in mfa_system_results.StockDict.items():
                 if stock_name.startswith("S_"):
                     process_id = int(stock_name.split("_")[1])
-                    process_name = process_id_to_name.get(
-                        process_id, f"Process {process_id}"
-                    )
+                    if process_id in boundary and not show_boundary:
+                        n_hidden += 1
+                        continue
+                    process_name = process_id_to_name.get(process_id, f"P{process_id}")
 
                     stock_values = stock_obj.Values[:, element_index]
 
@@ -3111,7 +3169,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
 
             # Apply publication layout
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition by Process - {element.upper()}",
+                custom_title=f"Stock Composition by Process - {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -3119,6 +3177,8 @@ def plot_system_stock_composition(mfa_system_results, element=None):
             )
             apply_theme(layout_config)
             fig.update_layout(**layout_config)
+            _boundary_note(fig, n_hidden)
+            _empty_stock_note(fig, not any(abs(v) > 0 for t in fig.data for v in (t.y if t.y is not None else ())), n_hidden)
 
     # Create enhanced widgets
     element_dropdown = Dropdown(
@@ -3133,6 +3193,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
         description="Show as Bar Chart",
         style={"description_width": "120px"},
     )
+    boundary_box = Checkbox(value=False, description="Show system boundary", indent=False)
 
     # Create widget layout (single row for element and chart type selection)
     export_btn = Button(
@@ -3157,7 +3218,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
     export_btn.on_click(_do_export)
 
     controls = HBox(
-        [element_dropdown, chart_type_checkbox, export_btn],
+        [element_dropdown, chart_type_checkbox, boundary_box, export_btn],
         layout=Layout(padding="10px"),
     )
 
@@ -3166,10 +3227,12 @@ def plot_system_stock_composition(mfa_system_results, element=None):
         update_plot(
             element_dropdown.value,
             chart_type_checkbox.value,
+            boundary_box.value,
         )
 
     element_dropdown.observe(on_change, "value")
     chart_type_checkbox.observe(on_change, "value")
+    boundary_box.observe(on_change, "value")
 
     # Display controls and plot
     display(controls)
@@ -3179,7 +3242,48 @@ def plot_system_stock_composition(mfa_system_results, element=None):
     update_plot(
         element_dropdown.value,
         chart_type_checkbox.value,
+        boundary_box.value,
     )
+
+
+def _boundary_pids(mfa_system_results) -> set:
+    from engine.element_utils import system_boundary_ids
+
+    return system_boundary_ids(mfa_system_results)
+
+
+def _boundary_note(fig, n_hidden: int) -> None:
+    """Say how many boundary processes a stock plot leaves out (exploratory only)."""
+    if n_hidden and get_active_theme()["show_title"]:
+        fig.add_annotation(
+            text=f"{n_hidden} system-boundary process{'es' if n_hidden > 1 else ''} hidden",
+            name="screen_note",  # dropped from JIE output (finalize_figure)
+            xref="paper", yref="paper", x=0.0, y=1.0, xanchor="left", yanchor="bottom",
+            showarrow=False, font=dict(size=11, color="#555555"),
+        )
+
+
+def _empty_stock_note(fig, empty: bool, n_hidden: int) -> None:
+    """Say why a stock plot is empty instead of drawing bare axes.
+
+    Kept in JIE output too (unlike the boundary note): an empty figure
+    without a reason reads as a broken plot.
+    """
+    fig.update_xaxes(visible=not empty)
+    fig.update_yaxes(visible=not empty)
+    if not empty:
+        return
+    why = ("No stocks inside the system boundary"
+           + (" — tick 'Show system boundary' to see the environment" if n_hidden else ""))
+    fig.add_annotation(text=why, xref="paper", yref="paper", x=0.5, y=0.5,
+                       showarrow=False, font=dict(size=14, color="#555555"))
+
+
+def _process_label(mfa_system_results, pid):
+    """Process name for selectors and titles; ``P<id>`` when it has none."""
+    from engine.element_utils import process_display_labels
+
+    return process_display_labels(mfa_system_results).get(int(pid), f"P{pid}")
 
 
 def plot_lfg_gas_production(mfa_system_results, lfg_params):
@@ -3202,7 +3306,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
     import plotly.graph_objects as go
     from ipywidgets import Dropdown, Checkbox, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3223,7 +3327,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
     process_ids = list(lfg_params.keys())
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         layout=Layout(width="250px"),
     )
@@ -3249,14 +3353,18 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
 
         import numpy as np
 
+        _sc = get_mass_display()[0]
+        ch4_vals = np.asarray(ch4_vals, dtype=float) * _sc
+        co2_vals = np.asarray(co2_vals, dtype=float) * _sc
+        _u = unit_label("TC", rate=not cumulative)
         if cumulative:
             ch4_plot = np.cumsum(ch4_vals)
             co2_plot = np.cumsum(co2_vals)
-            y_label = "Cumulative Carbon (Mg C)"
+            axis_title = f"Cumulative carbon in landfill gas ({_u})"
         else:
             ch4_plot = ch4_vals
             co2_plot = co2_vals
-            y_label = "Carbon (Mg C / year)"
+            axis_title = f"Carbon in landfill gas ({_u})"
 
         with fig.batch_update():
             fig.data = []
@@ -3264,30 +3372,31 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
                 go.Scatter(
                     x=time_items,
                     y=ch4_plot,
-                    name="CH4 (Mg C)",
+                    name="CH₄-C",
                     mode="lines+markers",
                     line=dict(color=colors["ch4"], width=2, dash="dash"),
                     marker=dict(symbol="circle", size=5),
-                    hovertemplate="<b>CH4</b><br>Year: %{x}<br>%{y:.2f} Mg C<extra></extra>",
+                    hovertemplate=f"<b>CH₄-C</b><br>Year: %{{x}}<br>%{{y:.2f}} {_u}<extra></extra>",
                 )
             )
             fig.add_trace(
                 go.Scatter(
                     x=time_items,
                     y=co2_plot,
-                    name="biogenic CO2 (Mg C)",
+                    name="CO₂-C (biogenic)",
                     mode="lines+markers",
                     line=dict(color=colors["co2"], width=2),
                     marker=dict(symbol="square", size=5),
-                    hovertemplate="<b>CO2 (bio)</b><br>Year: %{x}<br>%{y:.2f} Mg C<extra></extra>",
+                    hovertemplate=f"<b>CO₂-C (biogenic)</b><br>Year: %{{x}}<br>%{{y:.2f}} {_u}<extra></extra>",
                 )
             )
-            fig.layout.yaxis.title = y_label
-            fig.layout.title = f"LFG Gas Production — Process {process_id}"
+            fig.layout.yaxis.title = axis_title
+            fig.layout.title = f"LFG Gas Production — {_process_label(mfa_system_results, process_id)}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     _layout = get_publication_layout(
         x_title="Year",
-        y_title="Carbon (Mg C / year)",
+        y_title=f"Carbon in landfill gas ({unit_label('TC', rate=True)})",
         show_grid=True,
         scientific_y=False,
     )
@@ -3345,21 +3454,21 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
     import plotly.graph_objects as go
     import numpy as np
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
     mat_idx = elements.index("material")
 
     colors = {
-        "stock": "#0173B2",
-        "inflow": "#56B4E9",
-        "gas_out": "#CC79A7",
+        "stock": OKABE_ITO["blue"],
+        "inflow": OKABE_ITO["sky"],
+        "gas_out": OKABE_ITO["purple"],
     }
 
     process_ids = list(lfg_params.keys())
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         layout=Layout(width="250px"),
     )
@@ -3396,7 +3505,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Scatter(
                     x=time_items,
                     y=stock_vals * _sc,
-                    name=f"Stable Stock ({_unit})",
+                    name=f"Stable stock ({unit_label()})",
                     mode="lines",
                     line=dict(color=colors["stock"], width=3),
                     hovertemplate=f"<b>Stock</b><br>Year: %{{x}}<br>%{{y:.3f}} {_unit}<extra></extra>",
@@ -3406,7 +3515,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Bar(
                     x=time_items,
                     y=inflow_vals * _sc,
-                    name=f"Waste Inflow ({_unit})",
+                    name=f"Waste inflow ({unit_label(rate=True)})",
                     opacity=0.5,
                     marker_color=colors["inflow"],
                 )
@@ -3415,17 +3524,18 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                 go.Bar(
                     x=time_items,
                     y=gas_out * _sc,
-                    name=f"Gas Output CH4+CO2 ({_unit} C)",
+                    name=f"Gas output CH₄+CO₂ ({unit_label('TC', rate=True)})",
                     opacity=0.5,
                     marker_color=colors["gas_out"],
                 )
             )
-            fig.layout.title = f"LFG Stable Stock — Process {process_id}"
+            fig.layout.title = f"LFG Stable Stock — {_process_label(mfa_system_results, process_id)}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     _sc0, _unit0 = get_mass_display()
     _layout = get_publication_layout(
         x_title="Year",
-        y_title=y_label("Material"),
+        y_title=f"Mass ({unit_label()})",
         show_grid=True,
         scientific_y=False,
     )
@@ -3490,23 +3600,12 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         return
 
     import copy
-    import importlib.util as _ilu
-    import os as _os
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
-    # Load _calculate_lfg_series fresh to avoid ODYM import chain
-    _lfg_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
-        "engine",
-        "lfg_model.py",
-    )
-    _spec = _ilu.spec_from_file_location("lfg_model_cmp", _lfg_path)
-    _mod = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    _calculate_lfg_series = _mod._calculate_lfg_series
+    from engine.lfg_model import _calculate_lfg_series
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3524,7 +3623,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         return
 
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in valid_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in valid_ids],
         description="LFG Process:",
         style={"description_width": "120px"},
         layout=Layout(width="280px"),
@@ -3534,7 +3633,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
         rows=1,
         cols=2,
         column_widths=[0.7, 0.3],
-        subplot_titles=["Annual CH4 Production", "Avg. Carbon Input Comparison"],
+        subplot_titles=["Annual CH₄ production", "Mean carbon input"],
         specs=[[{"type": "scatter"}, {"type": "bar"}]],
     )
     fig_widget = go.FigureWidget(fig)
@@ -3559,12 +3658,13 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
 
         # IPCC mode
         r_ipcc = _calculate_lfg_series(waste_in, wc_in, params)
-        ch4_ipcc = r_ipcc["ch4_carbon_total"] * (16 / 12)  # Mg CH4
+        _sc = get_mass_display()[0]
+        ch4_ipcc = r_ipcc["ch4_carbon_total"] * (16 / 12) * _sc  # CH4 mass
 
         # IPCC-implied TOC [Mg C/yr] for reference bar
         ipcc_implied_toc = waste_in * sum(
             f["f_input_j"] * f.get("DOC_j", 0.0) for f in fractions
-        )
+        ) * _sc
 
         toc_defined = toc_in.sum() > 0
         ch4_mfa = None
@@ -3575,7 +3675,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
             for frac in mfa_params["fractions"]:
                 frac["DOC_j"] = 1.0
             r_mfa = _calculate_lfg_series(toc_in, wc_in, mfa_params)
-            ch4_mfa = r_mfa["ch4_carbon_total"] * (16 / 12)  # Mg CH4
+            ch4_mfa = r_mfa["ch4_carbon_total"] * (16 / 12) * _sc  # CH4 mass
             ipcc_total = ipcc_implied_toc.sum()
             doc_ratio = toc_in.sum() / ipcc_total if ipcc_total > 0 else float("nan")
 
@@ -3604,7 +3704,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                     name="IPCC mode (DOC_j)",
                     line=dict(color=colors["ipcc"], width=2),
                     mode="lines",
-                    hovertemplate="IPCC<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                    hovertemplate=f"IPCC<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                 ),
                 row=1,
                 col=1,
@@ -3618,7 +3718,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                         name="MFA/TOC mode",
                         line=dict(color=colors["mfa"], width=2, dash="dash"),
                         mode="lines",
-                        hovertemplate="MFA/TOC<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                        hovertemplate=f"MFA/TOC<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                     ),
                     row=1,
                     col=1,
@@ -3648,7 +3748,7 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                         name="IPCC-implied TOC (calibration target)",
                         line=dict(color=colors["implied"], width=1.5, dash="dot"),
                         mode="lines",
-                        hovertemplate="Implied<br>Year: %{x}<br>%{y:.1f} Mg CH4<extra></extra>",
+                        hovertemplate=f"Implied<br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄', rate=True)}<extra></extra>",
                     ),
                     row=1,
                     col=1,
@@ -3671,8 +3771,8 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
                     x=bar_labels,
                     y=bar_values,
                     marker_color=bar_colors,
-                    name="Carbon input [Mg C/yr avg]",
-                    hovertemplate="%{x}<br>%{y:.1f} Mg C/yr<extra></extra>",
+                    name=f"Carbon input ({unit_label('TC', rate=True)}, average)",
+                    hovertemplate=f"%{{x}}<br>%{{y:.1f}} {unit_label('TC', rate=True)}<extra></extra>",
                     showlegend=False,
                 ),
                 row=1,
@@ -3694,20 +3794,22 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
             fig_widget.update_layout(
                 title=dict(
                     text=(
-                        f"IPCC vs MFA Carbon Accounting — Process {process_id}"
+                        f"IPCC vs MFA Carbon Accounting — {_process_label(mfa_system_results, process_id)}"
                         f"<br><sup>{note}</sup>"
                     ),
                     font=dict(size=14),
                 ),
                 xaxis_title="Year",
-                yaxis_title="CH4 [Mg CH4/yr]",
-                yaxis2_title="Avg. Carbon Input [Mg C/yr]",
+                yaxis_title=f"CH₄ ({species_unit('CH₄', rate=True)})",
+                yaxis2_title=f"Average carbon input ({unit_label('TC', rate=True)})",
+                # legend below the plot: above it, it ran into the title note
                 legend=dict(
-                    orientation="h", yanchor="bottom", y=1.08, xanchor="left", x=0
+                    orientation="h", yanchor="top", y=-0.18, xanchor="center", x=0.5
                 ),
-                height=480,
-                template="plotly_white",
+                height=520,
+                margin=dict(t=110, b=120),
             )
+            finalize_figure(fig_widget)  # theme title policy (JIE: none)
 
     process_dropdown.observe(lambda _: update_plot(process_dropdown.value), "value")
 
@@ -3758,19 +3860,8 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
         print("No LFG processes found to plot.")
         return
 
-    import importlib.util as _ilu
-    import os as _os
 
-    # Load _calculate_lfg_series directly to avoid ODYM import chain
-    _lfg_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
-        "engine",
-        "lfg_model.py",
-    )
-    _spec = _ilu.spec_from_file_location("lfg_model_plot", _lfg_path)
-    _mod = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
-    _calculate_lfg_series = _mod._calculate_lfg_series
+    from engine.lfg_model import _calculate_lfg_series
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
@@ -3795,13 +3886,13 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
     process_ids = valid_ids
 
     process_dropdown = Dropdown(
-        options=[(f"Process {pid}", pid) for pid in process_ids],
+        options=[(_process_label(mfa_system_results, pid), pid) for pid in process_ids],
         description="LFG Process:",
         style={"description_width": "120px"},
         layout=Layout(width="280px"),
     )
     gas_dropdown = Dropdown(
-        options=[("CH4 [Mg CH4]", "ch4"), ("CO2 biogenic [Mg CO2]", "co2")],
+        options=[("CH₄", "ch4"), ("CO₂ (biogenic)", "co2")],
         value="ch4",
         description="Gas:",
         style={"description_width": "80px"},
@@ -3817,18 +3908,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
     fig = go.FigureWidget()
 
     # Fraction colours — cycle through a qualitative palette
-    _PALETTE = [
-        "#E64B35",
-        "#4DBBD5",
-        "#00A087",
-        "#3C5488",
-        "#F39B7F",
-        "#8491B4",
-        "#91D1C2",
-        "#DC0000",
-        "#7E6148",
-        "#B09C85",
-    ]
+    _PALETTE = series_colors(17, fill=True)  # stacked areas
 
     def _get_series(process_id, gas):
         """Return per-fraction arrays and time labels for the chosen gas."""
@@ -3862,12 +3942,13 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 "phi": params.get("phi", 1.0),
             }
             r = _calculate_lfg_series(waste_in, wc_in, single_params)
+            _sc = get_mass_display()[0]
             if gas == "ch4":
-                # Convert CH4-C → Mg CH4:  ×16/12
-                series[name] = r["ch4_carbon_total"] * (16 / 12)
+                # Convert CH4-C → CH4 mass:  ×16/12
+                series[name] = r["ch4_carbon_total"] * (16 / 12) * _sc
             else:
-                # Convert CO2-C → Mg CO2:  ×44/12
-                series[name] = r["co2_carbon_total"] * (44 / 12)
+                # Convert CO2-C → CO2 mass:  ×44/12
+                series[name] = r["co2_carbon_total"] * (44 / 12) * _sc
 
         return series
 
@@ -3892,7 +3973,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                         stackgroup="one",
                         fill="tonexty" if i > 0 else "tozeroy",
                         hovertemplate=(
-                            f"<b>{name}</b><br>Year: %{{x}}<br>%{{y:.1f}}<extra></extra>"
+                            f"<b>{name}</b><br>Year: %{{x}}<br>%{{y:.1f}} {species_unit('CH₄' if gas == 'ch4' else 'CO₂', rate=not cumulative)}<extra></extra>"
                         ),
                     )
                 )
@@ -3901,7 +3982,10 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 (p.Name for p in mfa_system_results.ProcessList if p.ID == process_id),
                 f"Process {process_id}",
             )
-            gas_label = "CH₄ [Mg CH4]" if gas == "ch4" else "CO₂ biogenic [Mg CO2]"
+            _species = "CH₄" if gas == "ch4" else "CO₂"
+            _gas_unit = species_unit(_species, rate=not cumulative)
+            gas_label = (f"{'Cumulative ' if cumulative else ''}"
+                         f"{_species}{'' if gas == 'ch4' else ' (biogenic)'} ({_gas_unit})")
             cum_tag = " — Cumulative" if cumulative else ""
             layout_config = get_publication_layout(
                 custom_title=f"LFG Gas Production: {process_name}{cum_tag} — Stacked by Fraction",
@@ -3911,6 +3995,7 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
                 scientific_y=False,
             )
             fig.update_layout(**layout_config)
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     def export_plot():
         try:
@@ -3980,17 +4065,17 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     from ipywidgets import Dropdown, HBox, Layout
-    from IPython.display import display
+    from .registry import display
 
     time_items = list(mfa_system_results.IndexTable.Classification["Time"].Items)
     elements = mfa_system_results.Elements
     n_time = len(time_items)
 
     # Colours consistent with Sankey theme
-    _ASSEMBLED_COLOR = "#7B2D8B"  # purple — matches BOM_Assembler Sankey node
-    _RESIDUE_COLOR = "#B0B0B0"  # grey
-    _INFLOW_COLOR = "#333333"  # near-black reference line
-    _EFFICIENCY_COLOR = "#F18F01"  # orange for efficiency trace
+    _ASSEMBLED_COLOR = OKABE_ITO["purple"]
+    _RESIDUE_COLOR = NEUTRAL_GREY
+    _INFLOW_COLOR = OKABE_ITO["black"]  # reference line
+    _EFFICIENCY_COLOR = OKABE_ITO["orange"]
 
     # Build process name map
     process_name = {p.ID: p.Name for p in mfa_system_results.ProcessList}
@@ -4016,7 +4101,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             shared_xaxes=True,
             row_heights=[0.65, 0.35],
             vertical_spacing=0.08,
-            subplot_titles=["Mass Flow (Mg)", "Assembly Efficiency (%)"],
+            subplot_titles=["Mass flow", "Assembly efficiency"],
         )
     )
     # Add dummy traces for legend ordering
@@ -4068,11 +4153,11 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
     fig.update_layout(
         barmode="stack",
         height=600,
-        template="plotly_white",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        margin=dict(l=60, r=40, t=80, b=40),
+        # legend below the plot, clear of the title and the subplot titles
+        legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="center", x=0.5),
+        margin=dict(l=60, r=40, t=80, b=110),
     )
-    fig.update_yaxes(title_text="Mass (Mg)", row=1, col=1)
+    fig.update_yaxes(title_text=f"Mass flow ({unit_label(rate=True)})", row=1, col=1)
     fig.update_yaxes(title_text="Efficiency (%)", range=[0, 105], row=2, col=1)
 
     def update_plot(process_id, element):
@@ -4111,6 +4196,11 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             start=__import__("numpy").zeros(n_time),
         )
 
+        # Display unit (the efficiency below is a ratio and does not change)
+        _sc = get_mass_display()[0]
+        inflow_vals, assembled_vals, residue_vals = (
+            inflow_vals * _sc, assembled_vals * _sc, residue_vals * _sc)
+
         # --- Assembly efficiency ---
         import numpy as np
 
@@ -4129,7 +4219,8 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             fig.data[2].y = inflow_vals.tolist()
             fig.data[3].x = time_items
             fig.data[3].y = efficiency.tolist()
-            fig.layout.title = f"BOM Assembly — {pname} | Element: {element}"
+            fig.layout.title = f"BOM Assembly — {pname} | {element_label(element)}"
+            finalize_figure(fig)  # theme title policy (JIE: none)
 
     def on_change(_):
         update_plot(process_dropdown.value, element_dropdown.value)

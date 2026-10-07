@@ -44,6 +44,51 @@
     </div>
   </div>
 
+  <h2 class="card-title" style="margin-top:1.5rem">Plots</h2>
+  <p class="muted" style="margin-bottom:0.75rem">
+    How the dashboard and the workflow draw figures. Exported figures always use the
+    JIE journal layout (174 mm column, 600 DPI), whatever is chosen here.
+  </p>
+  <div class="form-grid">
+    <div class="field">
+      <label for="plot_theme">Plot layout</label>
+      <select id="plot_theme" name="plot_theme">
+        {% for value, label in plot_theme_options %}
+        <option value="{{ value }}" {% if value == cfg.model.plot_theme %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <div class="field-help">Exploratory: wide, with titles. JIE: true journal size, no titles.</div>
+    </div>
+    <div class="field">
+      <label for="display_unit">Display unit</label>
+      <select id="display_unit" name="display_unit">
+        {% for value, label in display_unit_options %}
+        <option value="{{ value }}" {% if value == cfg.model.display_unit %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <div class="field-help">Axes are converted from the unit of measurement. Auto shows it unchanged.</div>
+    </div>
+    <div class="field">
+      <label for="reference_year">Reference year</label>
+      <input id="reference_year" type="number" name="reference_year"
+             value="{{ cfg.model.reference_year if cfg.model.reference_year is not none else '' }}"
+             min="{{ cfg.model.start_year }}" max="{{ cfg.model.end_year }}" placeholder="{{ cfg.model.end_year }}">
+      <div class="field-help">Year of single-year plots (stock bars, MC histograms); blank uses the end year.</div>
+    </div>
+    <div class="field">
+      <label for="plot_x_from">Time axis</label>
+      {% set xr = cfg.model.plot_x_range %}
+      <div style="display:flex;gap:0.5rem;align-items:center">
+        <input id="plot_x_from" type="number" name="plot_x_from" value="{{ xr[0] if xr else '' }}"
+               min="{{ cfg.model.start_year }}" max="{{ cfg.model.end_year }}" placeholder="{{ cfg.model.start_year }}">
+        <span class="muted">to</span>
+        <input id="plot_x_to" type="number" name="plot_x_to" value="{{ xr[1] if xr else '' }}"
+               min="{{ cfg.model.start_year }}" max="{{ cfg.model.end_year }}" placeholder="{{ cfg.model.end_year }}">
+      </div>
+      <div class="field-help">Window shown on time axes; blank shows the whole study.</div>
+    </div>
+  </div>
+
   <div class="btn-row save-bar">
     <button type="submit" class="btn btn-primary">Save</button>
     <span class="dirty-note">Unsaved changes</span>

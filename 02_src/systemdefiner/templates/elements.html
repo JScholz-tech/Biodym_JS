@@ -11,10 +11,11 @@
     <h2 style="margin-top:0">Element List</h2>
     <p class="muted" style="margin-bottom:1rem">
       The ordered set of tracked elements. The first element is always the total material balance.
-      Use ↑↓ to reorder — changes update the path dropdowns below.
+      Use ↑↓ to reorder — changes update the path dropdowns below. The second field is the name
+      shown in plot labels ("Dry matter (Mg)"); blank uses the built-in name or the code.
     </p>
 
-    <div id="elem-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;max-width:480px">
+    <div id="elem-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;max-width:720px">
       {% for elem in cfg.model.elements %}
       {% if loop.first %}
       {# First element is the conserved total-mass balance & hierarchy root —
@@ -25,6 +26,10 @@
         <input type="text" name="element_0" value="material" readonly
                style="flex:1;font-family:monospace;background:var(--bg);color:var(--muted)"
                title="The first element is the total mass balance and hierarchy root — its name is fixed to 'material'.">
+        <input type="text" class="elem-label" name="element_{{ loop.index0 }}_label"
+               value="{{ cfg.model.element_labels.get(elem, '') }}"
+               placeholder="{{ default_labels.get(elem, elem) }}" style="flex:1"
+               title="Readable name in plot labels; blank uses the placeholder.">
         <span class="muted" style="font-size:0.78rem;white-space:nowrap">total mass · fixed</span>
       </div>
       {% else %}
@@ -36,6 +41,10 @@
         <input type="text" name="element_{{ loop.index0 }}"
                value="{{ elem }}" data-prev="{{ elem }}" style="flex:1;font-family:monospace"
                oninput="onElemChange(this)">
+        <input type="text" class="elem-label" name="element_{{ loop.index0 }}_label"
+               value="{{ cfg.model.element_labels.get(elem, '') }}"
+               placeholder="{{ default_labels.get(elem, elem) }}" style="flex:1"
+               title="Readable name in plot labels; blank uses the placeholder.">
         <button type="button" class="btn btn-secondary btn-sm" onclick="moveElem(this,-1)" title="Move up">↑</button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="moveElem(this,1)"  title="Move down">↓</button>
         <button type="button" class="btn btn-danger btn-sm"   onclick="removeElem(this)"  title="Remove">✕</button>
@@ -153,7 +162,7 @@ const INIT_ELEMENTS = {{ elements_json | safe }};
 
 // ── Element helpers ────────────────────────────────────────────────────────────
 function getElemNames() {
-  return [...document.querySelectorAll('#elem-list input[type=text]')]
+  return [...document.querySelectorAll('#elem-list input[type=text]:not(.elem-label)')]
     .map(i => i.value.trim()).filter(Boolean);
 }
 
@@ -255,7 +264,9 @@ function rebuildElemIndices() {
   document.querySelectorAll('#elem-list .elem-row').forEach((row, i) => {
     const hidden = row.querySelector('input[type="hidden"]');
     if (hidden) hidden.name = `element_${i}_orig`;
-    row.querySelector('input[type="text"]').name = `element_${i}`;
+    row.querySelector('input[type="text"]:not(.elem-label)').name = `element_${i}`;
+    const label = row.querySelector('.elem-label');
+    if (label) label.name = `element_${i}_label`;
   });
   onElemChange();
 }
@@ -295,6 +306,8 @@ function addElem() {
     <input type="hidden" name="element_${idx}_orig" value="">
     <input type="text" name="element_${idx}" value="${name}" data-prev="${name}"
            style="flex:1;font-family:monospace" oninput="onElemChange(this)">
+    <input type="text" class="elem-label" name="element_${idx}_label" value=""
+           placeholder="${name}" style="flex:1">
     <button type="button" class="btn btn-secondary btn-sm" onclick="moveElem(this,-1)">↑</button>
     <button type="button" class="btn btn-secondary btn-sm" onclick="moveElem(this,1)">↓</button>
     <button type="button" class="btn btn-danger btn-sm"   onclick="removeElem(this)">✕</button>`;

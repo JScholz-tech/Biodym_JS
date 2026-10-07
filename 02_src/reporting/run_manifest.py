@@ -53,6 +53,7 @@ def build_run_manifest(
     scenarios: list[str] | None = None,
     mc_results=None,
     files: list[str] | None = None,
+    plots: dict | None = None,
 ) -> dict:
     """Everything needed to say which run produced an output folder."""
     manifest: dict = {
@@ -87,6 +88,8 @@ def build_run_manifest(
         manifest["monte_carlo"] = None
     if files:
         manifest["files"] = sorted(str(f).replace("\\", "/") for f in files)
+    if plots:
+        manifest["plots"] = dict(plots)  # plotting.plot_settings()
     return manifest
 
 
@@ -94,6 +97,13 @@ def write_run_manifest(folder: str, manifest: dict) -> str:
     """Write ``<folder>/run_info.yaml`` and return its path."""
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, MANIFEST_NAME)
+    # Figures are exported separately (plotting.export_figures); a later
+    # results export must not drop their list.
+    if "figures" not in manifest and os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            old = yaml.safe_load(fh) or {}
+        if old.get("figures"):
+            manifest = {**manifest, "figures": old["figures"]}
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("# Written by bioDYM — which run produced the files in this folder.\n")
         yaml.safe_dump(manifest, fh, sort_keys=False, allow_unicode=True)

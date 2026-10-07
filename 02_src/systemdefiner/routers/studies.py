@@ -17,7 +17,12 @@ from systemdefiner.forms import (
     _parse_tcs_from_yaml,
     _slug,
 )
-from systemdefiner.health import _UOM_OPTIONS, _model_health
+from systemdefiner.health import (
+    _DISPLAY_UNIT_OPTIONS,
+    _PLOT_THEME_OPTIONS,
+    _UOM_OPTIONS,
+    _model_health,
+)
 from systemdefiner.models.config_schema import (
     MAX_SELECTED_SCENARIOS,
     CaseStudyConfig,
@@ -252,8 +257,32 @@ def _apply_general(form, cfg) -> None:
         "unit_of_measurement", m.unit_of_measurement
     ).strip()
     m.sankey_title = form.get("sankey_title", m.sankey_title).strip()
+    _apply_plot_settings(form, m)
     m.input_file = form.get("input_file", m.input_file).strip()
     m.output_file = form.get("output_file", m.output_file).strip()
+
+
+def _apply_plot_settings(form, m) -> None:
+    """Plot fields of §1 (absent keys keep stored values; blank years clear)."""
+    if "plot_theme" in form:
+        m.plot_theme = ModelSettings.normalize_plot_theme(form.get("plot_theme"))
+    if "display_unit" in form:
+        m.display_unit = ModelSettings.normalize_display_unit(form.get("display_unit"))
+    if "reference_year" in form:
+        raw = (form.get("reference_year") or "").strip()
+        try:
+            m.reference_year = int(raw) if raw else None
+        except ValueError:
+            pass  # keep the stored year rather than save garbage
+    if "plot_x_from" in form or "plot_x_to" in form:
+        lo = (form.get("plot_x_from") or "").strip()
+        hi = (form.get("plot_x_to") or "").strip()
+        if not lo and not hi:
+            m.plot_x_range = []
+        else:
+            # One blank end means the study's own start or end year.
+            m.plot_x_range = ModelSettings.check_x_range(
+                [lo or m.start_year, hi or m.end_year])
 
 
 def _apply_calculation(form, cfg) -> Optional[str]:
@@ -342,7 +371,10 @@ async def update_settings(request: Request, name: str):
 async def general_page(request: Request, name: str):
     cfg = storage.load_case_study(name)
     return templates.TemplateResponse(
-        request, "general.html", _ctx(cfg=cfg, uom_options=_UOM_OPTIONS)
+        request, "general.html",
+        _ctx(cfg=cfg, uom_options=_UOM_OPTIONS,
+             plot_theme_options=_PLOT_THEME_OPTIONS,
+             display_unit_options=_DISPLAY_UNIT_OPTIONS),
     )
 
 

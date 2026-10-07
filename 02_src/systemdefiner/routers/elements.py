@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from systemdefiner import storage
+from element_names import DEFAULT_ELEMENT_LABELS
 from systemdefiner.consistency import _element_key_sites
 from systemdefiner import tc_names
 from systemdefiner.deps import _ctx, templates
@@ -163,7 +164,8 @@ async def elements_form(request: Request, name: str):
     return templates.TemplateResponse(
         request,
         "elements.html",
-        _ctx(cfg=cfg, paths_json=paths_json, elements_json=elements_json),
+        _ctx(cfg=cfg, paths_json=paths_json, elements_json=elements_json,
+             default_labels=DEFAULT_ELEMENT_LABELS),
     )
 
 
@@ -187,11 +189,18 @@ async def elements_save(request: Request, name: str):
         }
     )
     rows: list[tuple[str, str]] = []  # (original name, submitted name)
+    labels: dict[str, str] = {}  # submitted name -> plot label
     for i in row_indices:
         new_name = (form.get(f"element_{i}") or "").strip()
         orig = (form.get(f"element_{i}_orig") or "").strip()
         if new_name:
             rows.append((orig, new_name))
+            label = (form.get(f"element_{i}_label") or "").strip()
+            if label:
+                labels[new_name] = label
+    # Labels travel with their row, so a renamed element keeps its label.
+    # Forms without label fields (scripts, older pages) keep the stored ones.
+    has_labels = any(re.fullmatch(r"element_\d+_label", k) for k in form.keys())
     # Renames are only detectable when the form carries the _orig fields
     # (legacy/scripted posts without them get the old replace-only behavior).
     has_orig = any(re.fullmatch(r"element_\d+_orig", k) for k in form.keys())
@@ -208,6 +217,8 @@ async def elements_save(request: Request, name: str):
             rows = [mat_row] + [(o, n) for o, n in rows if n != "material"]
             elements = [n for _, n in rows]
         cfg.model.elements = elements
+        if has_labels:
+            cfg.model.element_labels = {e: labels[e] for e in elements if e in labels}
 
     rename_map: dict[str, str] = {}
     removed: set[str] = set()

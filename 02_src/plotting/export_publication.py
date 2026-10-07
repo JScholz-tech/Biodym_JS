@@ -32,6 +32,7 @@ DPI_SETTINGS = {
     "web": 150,  # Web/presentations
     "print": 300,  # Print quality
     "publication": 400,  # High-quality publication
+    "jie": 600,  # Springer Nature combination art (colour + text)
 }
 
 # Figure size presets (width, height in inches for print)
@@ -65,6 +66,7 @@ def export_figure(
     timestamp: bool = False,
     overwrite: bool = True,
     verbose: bool = True,
+    layout: str = "jie",
 ) -> List[str]:
     """
     Export a Plotly figure to publication-quality file(s).
@@ -92,6 +94,7 @@ def export_figure(
         - Preset name: 'single_column', 'double_column', 'full_page', 'slide'
         - Tuple of (width, height) in inches: (7.0, 5.0)
         - None: Use figure's current size
+        Ignored with ``layout="jie"``, which sets the JIE column size.
         Defaults to None
     dpi : int, optional
         Custom DPI override. If provided, overrides quality setting
@@ -104,7 +107,12 @@ def export_figure(
         Defaults to False
     overwrite : bool, optional
         If True, overwrites existing files. If False, adds number suffix
-        Defaults to False
+        Defaults to True
+    layout : {"jie", "screen"}, optional
+        "jie" (default) exports a copy restyled to the JIE spec — 174 mm
+        wide, no title, legend below — at least 600 DPI, whatever the
+        on-screen theme (plan 261006 D9). "screen" exports the figure as it
+        is shown. The figure passed in is never modified.
     verbose : bool, optional
         If True, prints export status messages
         Defaults to True
@@ -154,9 +162,23 @@ def export_figure(
         if fmt not in valid_formats:
             raise ValueError(f"Invalid format '{fmt}'. Valid: {valid_formats}")
 
+    if layout not in ("jie", "screen"):
+        raise ValueError(f"Invalid layout '{layout}'. Valid: 'jie', 'screen'")
+
+    # Work on a copy: resizing the caller's figure would also resize the
+    # widget on screen.
+    if layout == "jie":
+        from .themes import apply_jie_layout
+
+        fig = apply_jie_layout(fig)
+    else:
+        fig = go.Figure(fig)
+
     # Determine DPI
     if dpi is None:
         dpi = DPI_SETTINGS.get(quality, DPI_SETTINGS["publication"])
+        if layout == "jie":
+            dpi = max(dpi, DPI_SETTINGS["jie"])
 
     # Calculate scale factor for Plotly (Plotly uses 96 DPI as base)
     scale_factor = dpi / 96.0
@@ -175,8 +197,8 @@ def export_figure(
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         base_filename = f"{filename}_{ts}"
 
-    # Handle figure sizing
-    if size is not None:
+    # Handle figure sizing (the JIE layout fixes the size itself)
+    if size is not None and layout != "jie":
         if isinstance(size, str):
             # Preset size
             if size in PRINT_SIZES:
@@ -192,6 +214,12 @@ def export_figure(
             width_px = int(size[0] * dpi)
             height_px = int(size[1] * dpi)
             fig.update_layout(width=width_px, height=height_px)
+
+    # kaleido >= 1 ignores layout.width/height and falls back to 700x500 px,
+    # so the figure's own size is passed explicitly.
+    _size_px = {
+        k: v for k, v in (("width", fig.layout.width), ("height", fig.layout.height)) if v
+    }
 
     # Export to each format
     exported_files = []
@@ -222,7 +250,7 @@ def export_figure(
             elif fmt == "eps":
                 # EPS: First export to PDF, then convert (kaleido limitation)
                 temp_pdf = output_path / f"{base_filename}_temp.pdf"
-                fig.write_image(str(temp_pdf), scale=scale_factor)
+                fig.write_image(str(temp_pdf), scale=scale_factor, **_size_px)
 
                 # Convert PDF to EPS (requires ghostscript or similar)
                 try:
@@ -244,7 +272,7 @@ def export_figure(
 
             else:
                 # PNG, PDF, SVG (via kaleido)
-                fig.write_image(str(full_path), format=fmt, scale=scale_factor)
+                fig.write_image(str(full_path), format=fmt, scale=scale_factor, **_size_px)
 
             exported_files.append(str(full_path))
 
