@@ -804,6 +804,14 @@ and a plotting theme system. Not formally announced — superseded by v1.2.0.
 
 ---
 
+[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.1
+[1.5.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.0
+[1.4.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.4.1
+[1.4.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.4.0
+[1.3.5]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.3.5
+[1.3.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.3.0
+[1.2.2]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.2.2
 [1.2.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.2.1
 [1.2.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.2.0
 [1.1.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.1.0

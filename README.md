@@ -3,7 +3,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![CI](https://github.com/JScholz-tech/Biodym_JS/actions/workflows/ci.yml/badge.svg)](https://github.com/JScholz-tech/Biodym_JS/actions/workflows/ci.yml)
-[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 
 BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzing bio-based material systems. Built on the [ODYM framework](https://github.com/IndEcol/ODYM), it tracks material flows, stocks, and transformations through time with special features for organic waste management and biomass cascading.
 
@@ -45,7 +44,7 @@ BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzi
 - **Excel-based Configuration** - Pure data input via Excel Systemmanager, no programming required
 - **Interactive Jupyter Notebook** - Step-by-step analysis workflow with guided execution
 - **Process Logic Types** - Splitter, Transformer, DSM, FOMP, LFG, BOM, FlowCap, and more
-- **Stock-Outflow Transfer Coefficients** - Custom ODYM extension for stock-driven flows
+- **Initial Stocks** - Processes can start with a pre-existing stock; how it leaves follows the process logic (DSM lifetimes or age cohorts, FOMP pools)
 
 ### Analysis & Visualization
 - **Interactive Visualizations** - Sankey diagrams, stock plots, and dashboards
@@ -162,9 +161,10 @@ Your Excel file contains several sheets that define your material flow system:
 The BioDYM project follows a clean, organized structure. Top-level folders are
 **number-prefixed to suggest a reading/workflow order** (`01_data` → `02_src` →
 … → `06_framework`); the prefixes are organisational only. Because a digit-prefixed
-folder can't be a Python import package, the source root `02_src/` is added to
-`sys.path` at runtime (by the workflow notebook, the CLI, and the test harness)
-rather than installed as a package — so run BioDYM from the repository root.
+folder can't be a Python import package, `uv sync` installs the packages inside
+`02_src/` in editable mode, and the workflow notebook and the test harness also add
+`02_src/` and the ODYM framework folder to `sys.path` at runtime — so run BioDYM
+from the repository root.
 
 ### Core Application
 - **`02_src/`** - Core application source code
@@ -200,7 +200,7 @@ The repository includes the BioDYM Systemmanager template:
 
 ### Tutorial Studies
 
-14 tutorial studies (T01–T14) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types from a simple first MFA (T01) to the reference manager (T14).
+Tutorial studies T01–T17 and T30–T32 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31) and circular flows (T32). The `BX01`–`BX09` studies re-implement published ODYM tutorials and reference models as benchmarks.
 
 ### Published Case Study
 
@@ -220,8 +220,7 @@ The workflow and the dashboard write each study's results to its own folder,
 | `mc/` | Monte Carlo results and sensitivity (Excel) |
 | `scenarios/` | Scenario results (Excel) |
 | `sankey/` | Sankey exports (HTML, JSON, SankeyMATIC, xlsx) |
-
-Figures saved with a plot's export button still go to the shared `01_data/02_output/figures/`.
+| `figures/` | Figures written by the central figure export (`plotting.export_figures`, dashboard export panel) |
 
 ## 💡 Common Use Cases
 
@@ -354,42 +353,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-*Last updated: July 2026 | Version: 1.3.5*
-
-## BioDYM Extension: Stock-Outflow Transfer Coefficients (TCs)
-
-**Note:** This feature is a custom extension to the ODYM framework, developed specifically for BioDYM. It is **not** part of the standard ODYM release.
-
-### What is it?
-
-This extension allows you to define transfer coefficients (TCs) that control outflows directly from initial stocks of any process. It enables modeling of processes where material is gradually consumed from an initial stock, independent of regular inflows/outflows.
-
-### Why was it added?
-
-Standard ODYM does not provide a built-in mechanism for stock-driven outflows using user-defined TCs. Many real-world systems (e.g., landfills, storage, legacy stocks) require this feature for accurate modeling.
-
-### How does it work?
-
-- You can specify stock-outflow TCs directly in the `2_4_Initial_Stock` sheet of your input Excel file.
-- For each process, you can define:
-  - `Stock_Outflow_TC`: A unique ID for the stock-outflow TC
-  - `Destination_Process`: The process that receives the outflow
-  - `Annual_Consumption_Rate`: The fraction of the initial stock consumed per year (e.g., 0.1 for 10%/year)
-- The BioDYM engine will automatically create flows that consume the initial stock at the specified rate and send it to the destination process.
-
-### Example
-
-| Process_ID | Initial_Stock_material | ... | Stock_Outflow_TC | Destination_Process | Annual_Consumption_Rate |
-|------------|-----------------------|-----|------------------|--------------------|------------------------|
-| 9          | 10000.0               | ... | STC_09_07        | 7                  | 0.1                    |
-
-This will consume 10% of the initial stock of process 9 (Animal bedding) per year and send it to process 7 (Incineration).
-
-### Code Location
-
-- The main logic is implemented in `02_src/engine/solver.py` and `02_src/engine/initial_stock_engine.py`.
-- This function and related logic are clearly marked as BioDYM extensions in the code and documentation.
-
-### Disclaimer
-
-This feature is not part of the official ODYM framework and may not be compatible with future ODYM updates. It is maintained as part of the BioDYM project.
+*Last updated: October 2026 | Version: 1.5.1*

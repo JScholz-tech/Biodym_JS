@@ -77,7 +77,7 @@ def _calculate_lfg_series(
         - "DOCf": float — fraction of DOC that decomposes (≈ 0.5)
         - "F_CH4": float — CH4 vol fraction in landfill gas (≈ 0.5)
         - "OX": float — oxidation factor for cover soil (≈ 0.1)
-        - "phi": float — UNFCCC model correction factor φ (default 1.0)
+        - "phi": float — UNFCCC model correction factor ψ (default 1.0)
     initial_stocks : dict, optional
         {fraction_name: float} initial organic C stocks (Mg C). Defaults to 0.
 
@@ -103,7 +103,7 @@ def _calculate_lfg_series(
     DOCf = float(params.get("DOCf", 0.5))
     F_CH4 = float(params.get("F_CH4", 0.5))
     OX = float(params.get("OX", 0.1))
-    # φ: UNFCCC model correction factor (default 1.0 = no correction).
+    # ψ (code: phi): UNFCCC model correction factor (default 1.0 = no correction).
     # Accounts for model uncertainty in the FOD methodology.
     phi = float(params.get("phi", 1.0))
 
@@ -155,11 +155,11 @@ def _calculate_lfg_series(
             current_stocks[name] = new_stock
 
             # f. Carbon in gas outputs (Mg C, IPCC FOD equation).
-            #    MCF, OX and φ (UNFCCC model correction) apply to the methane
+            #    MCF, OX and ψ (UNFCCC model correction) apply to the methane
             #    pathway. Every unit of decayed carbon that does not leave as
             #    CH4 leaves as CO2: methane oxidised in the cover soil (OX,
             #    IPCC), carbon decomposed aerobically (1 - MCF), and the share
-            #    discounted by φ, which is a reporting discount on the methane
+            #    discounted by ψ, which is a reporting discount on the methane
             #    estimate, not slower decay. Hence CH4_C + CO2_C = decay_C
             #    exactly, and no decayed carbon stays in the landfill stock.
             ch4_c = decay * F_CH4 * MCF * (1.0 - OX) * phi
