@@ -21,6 +21,19 @@
 </div>
 {% endif %}
 
+{% if roles_supported %}
+<div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
+  <strong>Flow roles (optional).</strong>
+  <em>Share</em> is the normal coefficient row. <em>Pure</em> flows carry only the
+  listed elements (and the ones below them; parents are summed — pure TC gives
+  DM = TC). A <em>remainder</em> takes what the other outflows leave and has no
+  coefficients; a process with roles needs exactly one plain <em>Remainder</em>.
+  With roles, share columns must stay <strong>≤ 100 %</strong> instead of
+  summing to 100 %. The engine derives the greyed rows from the actual inflow in
+  every run, scenario and Monte Carlo draw.
+</div>
+{% endif %}
+
 {% if is_input_specific %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Input-specific — one block per inflow.</strong>
@@ -58,6 +71,7 @@
         <thead>
           <tr>
             <th>{{ 'From → To' if is_input_specific else 'Flow' }}</th>
+            {% if roles_supported %}<th>Role</th>{% endif %}
             {% for elem in cfg.model.elements %}
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <th style="{{ 'color:var(--muted);' if disabled else '' }}">
@@ -76,7 +90,7 @@
         <tbody>
           {% if is_input_specific %}
           <tr style="background:var(--bg)">
-            <td colspan="{{ cfg.model.elements | length + 2 if cfg.references else cfg.model.elements | length + 1 }}"
+            <td colspan="{{ cfg.model.elements | length + (2 if cfg.references else 1) + (1 if roles_supported else 0) }}"
                 style="padding-top:.9rem">
               <strong>Inflow {{ g.via_label }}</strong>
               <span class="muted">— {{ g.via_name }}</span>
@@ -85,16 +99,29 @@
           {% endif %}
 
           {% for row in g.rows %}
-          <tr>
+          <tr class="tc-row" data-flow="{{ row.flow.id }}">
             <td>
               <strong>{{ row.flow.id }}</strong><br>
               <span class="muted">{{ row.flow.name }}</span>
             </td>
+            {% if roles_supported %}
+            <td style="min-width:150px">
+              <select name="{{ role_field(row.flow.id) }}" class="role-select" data-flow="{{ row.flow.id }}">
+                {% for key, label in role_labels.items() %}
+                <option value="{{ key }}" {{ 'selected' if row.role == key else '' }}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="{{ pure_field(row.flow.id) }}" class="pure-input"
+                     data-flow="{{ row.flow.id }}" value="{{ row.pure }}"
+                     placeholder="elements, e.g. TC" style="width:130px;margin-top:.25rem">
+            </td>
+            {% endif %}
             {% for elem in cfg.model.elements %}
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <td style="{{ 'background:var(--bg);' if disabled else '' }}">
               <input type="number"
                      name="{{ field_name(row.flow.id, g.via_pid, elem) }}"
+                     data-flow="{{ row.flow.id }}" data-elem="{{ elem }}"
                      class="tc-input"
                      data-group="{{ gidx }}"
                      data-col="{{ loop.index0 }}"
@@ -112,6 +139,7 @@
 
           <tr style="font-weight:600;background:var(--bg)">
             <td>{{ 'Sum for this inflow' if is_input_specific else 'Sum' }}</td>
+            {% if roles_supported %}<td></td>{% endif %}
             {% for elem in cfg.model.elements %}
             {% set disabled = (is_splitter and not loop.first) or (is_transformer and loop.first) %}
             <td>
@@ -150,12 +178,45 @@ function updateSum(group, col) {
     '.sum-display[data-sum-group="' + group + '"][data-sum-col="' + col + '"]');
   if (!span) return;
   span.textContent = total.toFixed(2) + ' %';
-  span.style.color = Math.abs(total - 100.0) < 0.01 ? 'var(--primary)' : 'var(--danger)';
+  // With flow roles a remainder takes the rest: shares must stay <= 100 %.
+  const ok = hasRoles() ? total <= 100.0 + 0.01 : Math.abs(total - 100.0) < 0.01;
+  span.style.color = ok ? 'var(--primary)' : 'var(--danger)';
 }
+
+function hasRoles() {
+  return Array.from(document.querySelectorAll('.role-select')).some(s => s.value !== 'normal');
+}
+
+// Remainder rows have no coefficients; a pure-share row keeps only its pure
+// elements. Disabled inputs are not submitted, and the server drops the rest.
+function applyRole(flow) {
+  const sel = document.querySelector('.role-select[data-flow="' + flow + '"]');
+  if (!sel) return;
+  const pureBox = document.querySelector('.pure-input[data-flow="' + flow + '"]');
+  const pure = (pureBox.value || '').split(',').map(x => x.trim()).filter(Boolean);
+  pureBox.style.display = sel.value.startsWith('pure') ? '' : 'none';
+  document.querySelectorAll('.tc-input[data-flow="' + flow + '"]').forEach(inp => {
+    if (inp.dataset.col === '0') return;  // material: always derived
+    let off = sel.value.endsWith('remainder');
+    if (sel.value === 'pure_share') off = !pure.includes(inp.dataset.elem);
+    inp.disabled = off;
+    inp.style.opacity = off ? '0.4' : '';
+    inp.title = off ? 'derived by the engine' : '';
+  });
+}
+
+document.querySelectorAll('.role-select').forEach(sel => {
+  const flow = sel.dataset.flow;
+  sel.addEventListener('change', () => { applyRole(flow); refreshAll(); });
+  document.querySelector('.pure-input[data-flow="' + flow + '"]')
+    .addEventListener('input', () => { applyRole(flow); refreshAll(); });
+  applyRole(flow);
+});
 
 function refreshAll() {
   const seen = new Set();
-  document.querySelectorAll('.tc-input:not([disabled])').forEach(inp => {
+  document.querySelectorAll('.tc-input').forEach(inp => {
+    if (inp.dataset.col === '0' && inp.disabled) return;
     const key = inp.dataset.group + ':' + inp.dataset.col;
     if (seen.has(key)) return;
     seen.add(key);
@@ -163,7 +224,7 @@ function refreshAll() {
   });
 }
 
-document.querySelectorAll('.tc-input:not([disabled])').forEach(inp => {
+document.querySelectorAll('.tc-input').forEach(inp => {
   inp.addEventListener('input', () => updateSum(inp.dataset.group, inp.dataset.col));
 });
 refreshAll();
