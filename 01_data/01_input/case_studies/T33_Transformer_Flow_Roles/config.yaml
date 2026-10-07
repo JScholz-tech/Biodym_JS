@@ -1,0 +1,225 @@
+schema_version: '1.0'
+name: T33_Transformer_Flow_Roles
+description: "\U0001F4D8 Tutorial T33 — Transformer flow roles (pure and remainder flows)\n\
+  \nA Transformer splits every element with its own coefficient. A rule such as\n\"\
+  only carbon goes to the atmosphere\" then needs DM = TC on the gas flow, and\nper-element\
+  \ coefficients can only fake that for ONE inflow composition. Flow roles\nstate\
+  \ the rule instead of its numbers.\n\nEvery Transformer outflow has two attributes:\n\
+  • Scope — all elements, or PURE in a set S: the flow carries only S and the\n  elements\
+  \ below it; its parents are summed (gas pure in TC → DM = TC).\n• Amount — a SHARE\
+  \ (coefficient × inflow, as usual) or the REMAINDER\n  (inflow minus every other\
+  \ outflow, no coefficients at all).\n\nThe system\nStraw (C/DM 0.45) and a carbon-rich\
+  \ residue (C/DM 0.55) that grows from 0 to\n100 Mg/yr are dried and pyrolysed, so\
+  \ the C/DM reaching both processes rises\nfrom 0.450 to 0.506.\n• Drying: vapour\
+  \ is PURE {WC} with a SHARE of 0.8 — partial drying; the dried\n  biomass is the\
+  \ REMAINDER.\n• Pyrolysis: char is a normal flow (33.6 % of the DM, 48.54 % of the\
+  \ carbon);\n  the gas is PURE {TC} + REMAINDER (all carbon not in the char, nothing\
+  \ else);\n  the REMAINDER (water, non-carbon dry matter) goes to the water & nutrient\n\
+  \  cycle.\n\nLook for\n• Gas: DM = TC in every year, although the inflow composition\
+  \ changes.\n  Hand-fitted coefficients (gas DM = 0.5146 × 0.45) would put more carbon\
+  \ than\n  dry matter on the gas from the first year the residue arrives.\n• Scenario\
+  \ \"Hot pyrolysis\": the char keeps less carbon and less dry\n  matter;\
+  \ the gas takes the carbon difference\
+  \ by itself — no other coefficient is touched.\n• Monte Carlo: only the two char\
+  \ coefficients are drawn. The gas and the\n  remainder follow in every run; the\
+  \ run reports 0 iterations with more TC than DM."
+group: Tutorials
+readonly: true
+model:
+  start_year: 2025
+  end_year: 2125
+  elements:
+  - material
+  - WC
+  - DM
+  - TC
+  unit_of_measurement: Mg
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: true
+  run_fomp_calculation: true
+  run_monte_carlo: true
+  mc_iterations: 100
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 500
+  run_scenario_analysis: true
+  selected_scenarios:
+  - Hot pyrolysis
+  - ''
+  - ''
+  - ''
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+- id: 1
+  name: Drying
+  logic: Transformer
+  stock: No_Stock
+  tc_config: Static
+- id: 2
+  name: Pyrolysis
+  logic: Transformer
+  stock: No_Stock
+  tc_config: Static
+- id: 3
+  name: Soil (biochar)
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 4
+  name: Water & nutrient cycle
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 5
+  name: Atmosphere
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 6
+  name: Residue supply
+  logic: Pass-through
+  stock: No_Stock
+  tc_config: No TC
+flows:
+- id: F_00_01
+  name: Straw (to Drying)
+  from_process: 0
+  to_process: 1
+- id: F_00_06
+  name: Residue (to Residue supply)
+  from_process: 0
+  to_process: 6
+- id: F_06_01
+  name: Residue (to Drying)
+  from_process: 6
+  to_process: 1
+- id: F_01_05
+  name: Vapour (to Atmosphere)
+  from_process: 1
+  to_process: 5
+- id: F_01_02
+  name: Dried biomass (to Pyrolysis)
+  from_process: 1
+  to_process: 2
+- id: F_02_03
+  name: Biochar (to Soil)
+  from_process: 2
+  to_process: 3
+- id: F_02_05
+  name: Pyrolysis gas carbon (to Atmosphere)
+  from_process: 2
+  to_process: 5
+- id: F_02_04
+  name: Condensate and ash (to Water & nutrient cycle)
+  from_process: 2
+  to_process: 4
+transfer_coefficients:
+- process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    WC: 0.8
+  scope: pure
+  pure_elements:
+  - WC
+- process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values: {}
+  amount: remainder
+- process_id: 2
+  flow_id: F_02_03
+  tc_type: static
+  values:
+    WC: 0.0
+    DM: 0.336
+    TC: 0.4854
+- process_id: 2
+  flow_id: F_02_05
+  tc_type: static
+  values: {}
+  scope: pure
+  pure_elements:
+  - TC
+  amount: remainder
+- process_id: 2
+  flow_id: F_02_04
+  tc_type: static
+  values: {}
+  amount: remainder
+element_hierarchy:
+- parent: material
+  children:
+  - WC
+  - DM
+- parent: DM
+  children:
+  - TC
+flow_compositions:
+- flow_id: F_00_01
+  values:
+    material: 1.0
+    WC: 0.3
+    DM: 0.7
+    TC: 0.45
+- flow_id: F_00_06
+  values:
+    material: 1.0
+    WC: 0.1
+    DM: 0.9
+    TC: 0.55
+flow_data:
+- flow_id: F_00_01
+  element: material
+  values:
+    '2025': 100.0
+    '2125': 100.0
+- flow_id: F_00_06
+  element: material
+  values:
+    '2025': 0.0
+    '2125': 100.0
+bom_assembly: []
+scenarios:
+- name: Hot pyrolysis
+  modifications:
+  - parameter_name: TC_E3_02_03
+    parameter_type: TC
+    operation: replace
+    new_value: 0.28
+    start_year: null
+    end_year: null
+  - parameter_name: TC_E4_02_03
+    parameter_type: TC
+    operation: replace
+    new_value: 0.40
+    start_year: null
+    end_year: null
+mc_parameters:
+- parameter_id: TC_E3_02_03
+  enabled: true
+  distribution: triangular
+  min: 0.30
+  mode: 0.336
+  max: 0.372
+  operation: set
+- parameter_id: TC_E4_02_03
+  enabled: true
+  distribution: triangular
+  min: 0.36
+  mode: 0.4854
+  max: 0.52
+  operation: set
+initial_stocks: []
+references: []
