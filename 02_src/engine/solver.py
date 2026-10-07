@@ -30,6 +30,7 @@ import system_setup as _system_setup
 # Import other engine components
 from . import dsm_model
 from . import element_utils as _element_utils
+from . import flow_roles as _flow_roles
 from . import fomp_model
 from . import initial_stock_engine as _initial_stock_engine
 from . import lfg_model
@@ -314,6 +315,54 @@ def _transformer_kernel(inflow_vector, tc_ids, ctx):
     return outflow_vector
 
 
+def _role_process_outflows(mfa_system, process_id, roles, flow_tc_map, dsm_processes, ctx):
+    """All outflows of a Transformer with flow roles, for one solver pass.
+
+    Normal (all-scope share) flows go through the ordinary Transformer kernel
+    and hierarchy pass, so they are bit-identical to a process without roles.
+    Pure and remainder flows are derived from them and the summed inflow by
+    ``flow_roles.derive_role_outflows``. Returns None while the inflows are not
+    ready (same rule as the per-flow path).
+    """
+    input_flows = [
+        f for f in mfa_system.FlowDict.values() if f.P_End == process_id
+    ]
+    if not enhanced_input_validation(input_flows, dsm_processes):
+        return None
+    inflow = sum(f.Values for f in input_flows)
+
+    share, pure_share_tcs = {}, {}
+    for flow_id, role in roles.items():
+        tc_ids = flow_tc_map.get(flow_id) or {}
+        if role.is_normal:
+            if not tc_ids:
+                raise _flow_roles.FlowRoleError(
+                    f"Process {process_id}, flow {flow_id}: a normal (share) flow "
+                    "of a process with flow roles needs transfer coefficients."
+                )
+            vector = _transformer_kernel(inflow, tc_ids, ctx)
+            _derive_hierarchy_inplace(vector, ctx)
+            share[flow_id] = vector
+        elif role.scope == "pure" and role.amount == "share":
+            pure_share_tcs[flow_id] = {
+                member: ctx.params[tc_ids[member]].Values
+                for member in role.pure_elements
+                if member in tc_ids and tc_ids[member] in ctx.params
+            }
+
+    derived = _flow_roles.derive_role_outflows(
+        process_id,
+        inflow,
+        share,
+        roles,
+        list(mfa_system.Elements),
+        ctx.element_hierarchy,
+        pure_share_tcs=pure_share_tcs,
+        years=list(mfa_system.IndexTable.Classification["Time"].Items),
+    )
+    return {**share, **derived}
+
+
 def _derive_hierarchy_inplace(outflow_vector, ctx):
     """Derive exhaustive parents from their children, then material from the top.
 
@@ -477,6 +526,8 @@ def _calculate_tc_driven_flows(
     something_changed = False
     ctx = _build_tc_context(mfa_system, config)
     all_via_rows = _system_setup.via_index(flow_tc_map)
+    flow_roles = getattr(mfa_system, "_flow_roles", None) or {}
+    role_outflows = {}  # process_id -> {flow_id: values}, once per pass
     flow_iter = (
         (
             (name, mfa_system.FlowDict[name])
@@ -497,6 +548,25 @@ def _calculate_tc_driven_flows(
         if kind is None:
             continue
         kernel, input_specific = kind
+
+        # A Transformer with flow roles is computed as a whole: its remainder
+        # flows need every sibling, and its derived flows have no coefficients
+        # the per-flow kernel could use (it would pass missing elements through).
+        process_roles = flow_roles.get(flow.P_Start)
+        if process_roles:
+            if flow.P_Start not in role_outflows:
+                role_outflows[flow.P_Start] = _role_process_outflows(
+                    mfa_system, flow.P_Start, process_roles, flow_tc_map,
+                    dsm_processes, ctx,
+                )
+            outflows = role_outflows[flow.P_Start]
+            if outflows is None:
+                continue
+            old_values = flow.Values.copy()
+            flow.Values = outflows[flow.Name].copy()
+            if _changed(old_values, flow.Values, rtol, atol):
+                something_changed = True
+            continue
 
         tc_ids = flow_tc_map.get(flow.Name)
         via_rows = all_via_rows.get(flow.Name, {}) if input_specific else {}

@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Transformer **flow roles**. Each Transformer outflow gets a *scope* — all
+  elements, or *pure* in a set S (the flow carries only S and the elements below
+  it; its parents are summed, so a gas pure in TC has DM = TC) — and an *amount*
+  — a *share* (coefficient × inflow, as before) or the *remainder* (inflow minus
+  every other outflow, no coefficients). Pure and remainder flows are derived
+  from the actual inflow in every solver pass, so a rule like "only carbon goes
+  to the atmosphere" now holds in scenarios and every Monte Carlo draw, and for
+  any inflow composition — hand-fitted per-element coefficients only matched one
+  composition. YAML: `scope` / `pure_elements` / `amount` on a TC row (omitted
+  when default); engine input sheet `2_5_Flow_Roles`. Setup rejects roles on
+  Splitters and input-specific Transformers, overlapping pure sets, a process
+  without exactly one all-scope remainder, coefficients on a remainder flow and
+  share flows missing an element coefficient. Share coefficients of a role
+  process are never renormalised (loader, MC, health checks); an MC draw whose
+  shares exceed the inflow is redrawn and counted (`role_redraws`). Processes
+  without roles are bit-identical. New tutorial `T33_Transformer_Flow_Roles`
+  (partial drying, pyrolysis with a rising inflow C/DM, scenario, MC) with a
+  closed-form test. SystemDefiner editor support follows.
 - Solver: every solve now checks that no flow carries more of a child element
   than of its parent (e.g. more TC than DM), on **every** node of the element
   hierarchy — including partially tracked ones like DM → {TC}, which the
