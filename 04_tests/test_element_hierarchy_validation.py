@@ -22,6 +22,7 @@ import pytest
 
 from engine.element_utils import (
     build_element_children_map,
+    find_children_exceeding_parent,
     validate_element_hierarchy,
     validate_exhaustive_hierarchy,
 )
@@ -330,3 +331,45 @@ def test_infer_returns_empty_without_composition_data():
 def test_infer_returns_empty_without_hierarchy():
     sheet = _flows_sheet(material=1.0, WC=0.2, DM=0.8)
     assert _infer_exhaustive_elements({"1_1_Definition_Flows": sheet}, {}, ELEMENTS) == set()
+
+
+# --------------------------------------------------------------------------
+# find_children_exceeding_parent — "over" on every node, run on every solve
+# --------------------------------------------------------------------------
+
+def test_over_check_flags_more_carbon_than_dry_matter_on_partial_node():
+    # The Monte Carlo pyrolysis case: DM → {TC} is partially tracked, so the
+    # exhaustive check skips it — but TC > DM on a gas flow is still wrong.
+    system = _make_system([0.25, 0.0, 0.2316, 0.25, 0.25, 0.0])
+    over = find_children_exceeding_parent(system)
+    assert set(over) == {"DM"}
+    (label, year, children, parent), = over["DM"]
+    assert (year, children, parent) == (2025, 0.25, 0.2316)
+    assert validate_exhaustive_hierarchy(system) == {}  # the old blind spot
+
+
+def test_over_check_flags_child_on_parent_of_exactly_zero():
+    # Percentage checks skip a zero parent; carbon on a flow without dry matter
+    # is the clearest violation of all and must not slip through.
+    system = _make_system([0.1, 0.0, 0.0, 0.1, 0.1, 0.0])
+    assert "DM" in find_children_exceeding_parent(system)
+
+
+def test_over_check_silent_on_partial_node_under_allocation():
+    # DM 0.8 with TC 0.4: ash and the rest are untracked — legitimate.
+    system = _make_system([1.0, 0.2, 0.8, 0.4, 0.4, 0.0])
+    assert find_children_exceeding_parent(system) == {}
+
+
+def test_over_check_absorbs_round_off():
+    system = _make_system([1.0, 0.2, 0.8, 0.8 * (1 + 1e-9), 0.8 * (1 + 1e-9), 0.0])
+    assert find_children_exceeding_parent(system) == {}
+
+
+def test_over_check_reports_every_violating_year():
+    system = _make_system([0.3, 0.0, 0.2, 0.3, 0.3, 0.0], years=(2025, 2026, 2027))
+    assert [row[1] for row in find_children_exceeding_parent(system)["DM"]] == [
+        2025,
+        2026,
+        2027,
+    ]

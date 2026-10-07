@@ -924,6 +924,8 @@ def run_mfa_calculation(
     bom_params=None,
     flow_cap_params=None,
     substitution_params=None,
+    *,
+    strict_hierarchy=None,
 ):
     """This function is the iterative solver for the MFA system.
 
@@ -981,6 +983,14 @@ def run_mfa_calculation(
         and optional ``start_year``/``end_year`` (int). Only the material
         column (index 0) is modified; element propagation runs as normal.
         Default None.
+
+    strict_hierarchy : bool or None, optional
+
+        Whether children exceeding their parent element on any flow raises
+        (True) or only warns (False). None follows ``config.SOLVER_STRICT``.
+        The Monte Carlo loop passes False: a raising iteration would be
+        dropped from the results, biasing them silently; it records the count
+        from ``solver_info["hierarchy_over_flow_years"]`` instead.
 
 
 
@@ -1345,5 +1355,41 @@ def run_mfa_calculation(
         print(f"⚠️ {message}")
     else:
         print("✅ Element-hierarchy validation passed")
+
+    # Children exceeding their parent, checked on EVERY node. The check above
+    # skips partially tracked nodes (DM → {TC}) because "children < parent" is
+    # legitimate there — but "children > parent" never is, and it is exactly
+    # what independently sampled DM and TC coefficients on one Transformer
+    # outflow produce (more carbon than dry matter on a gas flow). Every element
+    # still balances on its own, so nothing else catches it.
+    try:
+        over = _element_utils.find_children_exceeding_parent(mfa_system)
+    except Exception as e:
+        over = {}
+        print(f"⚠️ Children-exceed-parent check skipped: {e}")
+    solver_info["hierarchy_over_flow_years"] = sum(len(v) for v in over.values())
+    solver_info["hierarchy_over"] = over
+    if over:
+        detail_lines = []
+        for node, rows in over.items():
+            worst = max(rows, key=lambda r: r[2] - r[3])
+            detail_lines.append(
+                f"  - '{node}': {len(rows)} flow-year(s) where its children exceed it; "
+                f"worst '{worst[0]}' ({worst[1]}): children {worst[2]:.6g} > {node} "
+                f"{worst[3]:.6g}"
+            )
+        message = (
+            "Element-hierarchy violation — child elements carry more mass than their "
+            "parent on some flows:\n"
+            + "\n".join(detail_lines)
+            + "\n  Likely cause: transfer coefficients of one Transformer outflow set or "
+            "sampled independently per element (e.g. TC and DM), so the coupling "
+            "between them is lost."
+        )
+        if strict_hierarchy is None:
+            strict_hierarchy = bool(getattr(config, "SOLVER_STRICT", False))
+        if strict_hierarchy:
+            raise RuntimeError(message)
+        print(f"⚠️ {message}")
 
     return mfa_system, dsm_details, solver_info

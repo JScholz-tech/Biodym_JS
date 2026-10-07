@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Solver: every solve now checks that no flow carries more of a child element
+  than of its parent (e.g. more TC than DM), on **every** node of the element
+  hierarchy — including partially tracked ones like DM → {TC}, which the
+  existing check skips because "less" is legitimate there. "More" never is, and
+  it is what independently set or sampled per-element TCs on one Transformer
+  outflow produce. Every element still balances on its own, so the mass-balance
+  check could not see it. Raises with `solver_strict`, warns otherwise. Monte
+  Carlo never raises (a skipped iteration would bias the results) but records
+  `hierarchy_over_flow_years` per iteration and reports how many iterations are
+  affected. All tutorials and benchmarks pass the check; MC goldens gain the new
+  all-zero column, existing values unchanged.
 - Monte Carlo: FOMP and DSM constants can share one draw (`MC_Flow_Group`,
   "Shared draw" column in the SystemDefiner), as flows already could. Use it
   when two processes model the same thing — e.g. two SOC pools of one soil, split

@@ -1278,12 +1278,19 @@ def _run_single_mc_iteration(
         bom_params=bom_params or {},
         flow_cap_params=flow_cap_params or {},
         substitution_params=substitution_params or {},
+        # Never raise on a hierarchy violation inside the loop: a raising
+        # iteration is skipped, and dropping exactly the inconsistent draws
+        # would bias the results without a trace. Count them instead.
+        strict_hierarchy=False,
     )
 
     # --- 3f. Collect Results ---
     iteration_results = {
         "iteration": iteration_num,
         "converged": bool(solver_info.get("converged", True)),
+        "hierarchy_over_flow_years": int(
+            solver_info.get("hierarchy_over_flow_years", 0)
+        ),
     }
     for param, value in tc_updates.items():
         # Windowed TCs are stored as dicts; record the scalar sample only.
@@ -1851,6 +1858,16 @@ def run_mc_simulation(
             "[MC] WARNING: non-converged iterations are included in the results "
             "(filter on the 'converged' column to exclude them)."
         )
+    n_hierarchy_over = sum(
+        1 for r in results_list if r.get("hierarchy_over_flow_years", 0) > 0
+    )
+    if n_hierarchy_over:
+        print(
+            f"[MC] WARNING: {n_hierarchy_over} of {n_success} iterations have flows "
+            "where child elements exceed their parent (e.g. more TC than DM) — "
+            "see the 'hierarchy_over_flow_years' column. Usually independently "
+            "sampled per-element TCs on one Transformer outflow."
+        )
 
     results_df = pd.DataFrame(results_list)
     results_df.attrs["mc_summary"] = {
@@ -1858,6 +1875,7 @@ def run_mc_simulation(
         "n_success": n_success,
         "n_failed": n_failed,
         "n_nonconverged": n_nonconverged,
+        "n_hierarchy_over": n_hierarchy_over,
         "failed_runs": failed_runs,
         "seed": seed,
         "flows_recorded": record_flows,
