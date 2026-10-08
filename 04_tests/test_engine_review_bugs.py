@@ -127,3 +127,72 @@ def test_fomp_runs_without_water_element(tmp_path):
     mfa = _solve(tmp_path, study)
     residual = _balance_residual(mfa, 1)
     assert np.allclose(residual, 0.0, atol=1e-9)
+
+
+# ── solver: Pass-through with several outflows, zero-inflow processes ────────
+
+def _chain_study(middle_logic="Splitter", second_outflow=True):
+    """Env -> P1 (middle) -> P2 sink [-> P3 sink]."""
+    processes = [
+        {"id": 0, "name": "Env", "logic": "Input"},
+        {"id": 1, "name": "Mid", "logic": middle_logic, "tc_config": "Static"},
+        {"id": 2, "name": "A", "logic": "Output"},
+        {"id": 3, "name": "B", "logic": "Output"},
+    ]
+    flows = [
+        {"id": "F_00_01", "name": "in", "from_process": 0, "to_process": 1},
+        {"id": "F_01_02", "name": "a", "from_process": 1, "to_process": 2},
+    ]
+    tcs = [{"process_id": 1, "flow_id": "F_01_02", "values": {"material": 0.6}}]
+    if second_outflow:
+        flows.append({"id": "F_01_03", "name": "b", "from_process": 1, "to_process": 3})
+        tcs.append({"process_id": 1, "flow_id": "F_01_03", "values": {"material": 0.4}})
+    return {
+        "name": "chain",
+        "model": _model(["material"]),
+        "processes": processes,
+        "flows": flows,
+        "transfer_coefficients": tcs if middle_logic == "Splitter" else [],
+        "flow_compositions": [{"flow_id": "F_00_01", "values": {"material": 1.0}}],
+        "flow_data": [{"flow_id": "F_00_01", "values": {2025: 100.0, 2029: 100.0}}],
+    }
+
+
+def test_pass_through_with_two_outflows_is_refused(tmp_path):
+    """A Pass-through copied its full inflow onto every outflow (mass x2)."""
+    with pytest.raises(ValueError, match="Pass-through"):
+        _solve(tmp_path, _chain_study("Pass-through", second_outflow=True))
+
+
+def test_pass_through_with_one_outflow_forwards_the_inflow(tmp_path):
+    mfa = _solve(tmp_path, _chain_study("Pass-through", second_outflow=False))
+    assert np.allclose(mfa.FlowDict["F_01_02"].Values, mfa.FlowDict["F_00_01"].Values)
+
+
+def test_zero_inflow_clears_stale_outflows(tmp_path):
+    """A TC-driven process whose inflow drops to zero was skipped and kept the
+    outflows of an earlier solve."""
+    from engine import solver
+
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(_chain_study(), sort_keys=False), encoding="utf-8")
+    parts = golden_utils.build_case_study_yaml(str(path))
+    kwargs = dict(
+        flow_tc_map=parts["flow_tc_map"],
+        process_logic_map=parts["process_logic_map"],
+        lfg_params=parts["lfg_params"],
+        bom_params=parts["bom_params"],
+        flow_cap_params=parts["flow_cap_params"],
+        substitution_params=parts["substitution_params"],
+    )
+    args = (parts["dsm_params"], parts["fomp_params"], parts["config_obj"])
+    mfa, _, _ = solver.run_mfa_calculation(parts["mfa_system"], *args, **kwargs)
+    assert mfa.FlowDict["F_01_02"].Values[:, 0].sum() > 0
+
+    mfa, _, _ = solver.run_mfa_calculation(
+        mfa, *args, flow_updates=[("F_00_01", {"value": 0.0, "operation": "set"})],
+        **kwargs,
+    )
+    assert np.allclose(mfa.FlowDict["F_00_01"].Values, 0.0)
+    for fid in ("F_01_02", "F_01_03"):
+        assert np.allclose(mfa.FlowDict[fid].Values, 0.0), fid

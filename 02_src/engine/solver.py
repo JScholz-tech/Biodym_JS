@@ -191,39 +191,6 @@ def calculate_final_balances(mfa_system, dsm_processes=None, fomp_processes=None
     return mfa_system
 
 
-def enhanced_input_validation(input_flows, dsm_processes):
-    """Validates if a process has valid inputs to justify calculation.
-
-    This check is more robust than a simple check for non-zero flows, as it
-    correctly handles cases where a flow exists but has a value of zero for
-    a given time step. It checks if the total sum of all values across all
-    inflows is greater than zero.
-
-    Parameters
-    ----------
-    input_flows : list of odym.Flow
-        A list of all flow objects that are inputs to a specific process.
-    dsm_processes : set
-        A set of all process IDs that are defined as DSM processes.
-
-    Returns
-    -------
-    bool
-        True if the total sum of all inflow values is greater than zero.
-    """
-    if not input_flows:
-        return False
-
-    # Check if the sum of all values in all input flows is greater than zero.
-    # This is a more robust check than np.any() for each flow, as it
-    # correctly handles cases where a flow is valid but has a 0 value.
-    total_inflow_sum = sum(
-        np.sum(f.Values) for f in input_flows if f.Values is not None
-    )
-
-    return total_inflow_sum > 0
-
-
 #: Everything a TC kernel needs that is constant across the whole pass.
 #:
 #: Previously recomputed per flow per solver iteration; the element list and the
@@ -413,9 +380,8 @@ def _warn_missing_via_row(mfa_system, process_id, via, flow_name):
 
     Without a row (and with no aggregate row to fall back on) that inflow
     contributes nothing, so mass entering the process leaves it unaccounted.
-    ``enhanced_input_validation`` cannot catch this — it only checks that *some*
-    inflow is non-zero — and the solver runs the loop up to 30 times, so the
-    warning is deduplicated rather than repeated per iteration.
+    The solver runs the loop up to 30 times, so the warning is deduplicated
+    rather than repeated per iteration.
     """
     seen = getattr(mfa_system, "_missing_via_warned", None)
     if seen is None:
@@ -477,6 +443,21 @@ def _calculate_tc_driven_flows(
     something_changed = False
     ctx = _build_tc_context(mfa_system, config)
     all_via_rows = _system_setup.via_index(flow_tc_map)
+
+    # A Pass-through copies its whole inflow onto its outflow; with two or more
+    # outflows every one of them would carry the full inflow and mass would be
+    # duplicated. There is no split to infer, so refuse instead of guessing.
+    outflow_count = collections.Counter(f.P_Start for f in mfa_system.FlowDict.values())
+    multi_out = sorted(
+        pid for pid, logic in process_logic_map.items()
+        if logic == "Pass-through" and outflow_count.get(pid, 0) > 1
+    )
+    if multi_out:
+        raise ValueError(
+            f"Pass-through process(es) {multi_out} have more than one outflow. "
+            f"A Pass-through forwards its full inflow and cannot split it — "
+            f"use a Splitter (with transfer coefficients) instead."
+        )
     flow_iter = (
         (
             (name, mfa_system.FlowDict[name])
@@ -510,7 +491,10 @@ def _calculate_tc_driven_flows(
         input_flows = [
             f for f in mfa_system.FlowDict.values() if f.P_End == flow.P_Start
         ]
-        if not enhanced_input_validation(input_flows, dsm_processes):
+        # An all-zero inflow is still computed (every kernel maps it to a zero
+        # outflow). Skipping it left the outflows of the previous iteration in
+        # place — stale mass once an upstream flow dropped to zero.
+        if not input_flows:
             continue
 
         old_values = flow.Values.copy()
