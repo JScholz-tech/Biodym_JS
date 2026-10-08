@@ -129,17 +129,6 @@ jupyter lab
 # Update the input_file path in the notebook to point to your Excel or YAML file
 ```
 
-**Experimental: Command Line Interface**
-
-> ⚠️ The CLI (`02_src/main_cli.py`) is **experimental and not fully maintained** in
-> step with the engine — it does not yet support all process-logic types (LFG, BOM,
-> FlowCap) and may produce incomplete results. The **Jupyter notebook is the
-> supported entry point**. Use the CLI only for quick smoke checks:
-
-```bash
-uv run python 02_src/main_cli.py --help
-```
-
 ## 📖 Getting Started
 
 ### Understanding the Excel Input File
@@ -270,7 +259,7 @@ Figures saved with a plot's export button still go to the shared `01_data/02_out
   ```bash
   uv run pytest
   uv run jupyter lab
-  uv run python 02_src/main_cli.py --help
+  uv run biodym
   ```
 
 ### Anaconda Users
@@ -290,7 +279,7 @@ Figures saved with a plot's export button still go to the shared `01_data/02_out
   ```bash
   pytest
   jupyter lab
-  python 02_src/main_cli.py --help
+  python 02_src/systemdefiner/launch.py
   ```
 
 ## 📈 Workflow Overview

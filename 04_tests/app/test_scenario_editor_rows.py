@@ -21,8 +21,6 @@ from systemdefiner import storage
 from systemdefiner.models.config_schema import (
     CaseStudyConfig,
     Flow,
-    MAX_SELECTED_SCENARIOS,
-    McDistribution,
     ModelSettings,
     Process,
     ProcessLogic,

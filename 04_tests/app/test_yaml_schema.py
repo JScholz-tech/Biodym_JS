@@ -2,7 +2,6 @@
 """Unit tests for 02_src/systemdefiner/yaml_schema.py :: model_to_yaml()."""
 from __future__ import annotations
 
-import math
 
 import pandas as pd
 import pytest

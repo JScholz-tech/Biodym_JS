@@ -6,7 +6,6 @@ These tests must ALL PASS before any Phase 1 code changes are merged.
 They guard against the 5 ranked failure modes identified during planning.
 """
 
-import pytest
 import pandas as pd
 
 from data_loader import normalize_column_names, _sanitize_col_name

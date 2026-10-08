@@ -2,9 +2,7 @@
 """Integration tests for all FastAPI routes (app/main.py)."""
 from __future__ import annotations
 
-import io
 
-import pytest
 
 from conftest import make_excel_bytes
 
