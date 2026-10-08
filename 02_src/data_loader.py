@@ -1089,6 +1089,13 @@ def load_dsm_parameters(excel_data, debug_mode=False):
                         comp_entry["lifetime_per_category"] = _json.loads(str(raw_lt))
                     except (ValueError, TypeError):
                         pass
+                # Optional distribution columns (older sheets: Exponential = stationary rate)
+                raw_type = row.get("Lifetime_Type") if "Lifetime_Type" in comp_sheet.columns else None
+                if raw_type is not None and str(raw_type).strip() not in ("", "nan", "None"):
+                    comp_entry["lifetime_type"] = str(raw_type).strip()
+                raw_std = row.get("Lifetime_StdDev") if "Lifetime_StdDev" in comp_sheet.columns else None
+                if raw_std is not None and not pd.isna(raw_std):
+                    comp_entry["lifetime_std"] = float(raw_std)
                 dsm_params[pid].setdefault("components", []).append(comp_entry)
         else:
             print(f"--> WARNING: '3_1_DSM_Components' sheet missing required columns: {required_cols - set(comp_sheet.columns)}")
@@ -2564,7 +2571,10 @@ def load_dsm_from_yaml(yaml_path: str) -> dict:
                 "mean_lifetime": float(comp.get("mean_lifetime") or 0.0),
                 "sparepart_outflow": str(comp.get("sparepart_outflow") or ""),
                 "sparepart_inflow": str(comp.get("sparepart_inflow") or ""),
+                "lifetime_type": str(comp.get("lifetime_type") or "Exponential"),
             }
+            if comp.get("lifetime_std") is not None:
+                entry["lifetime_std"] = float(comp["lifetime_std"])
             if cat_lt_by_elem.get(entry["element"]):
                 entry["lifetime_per_category"] = cat_lt_by_elem[entry["element"]]
             components.append(entry)
@@ -3124,6 +3134,8 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
                         "SpareOutflow_ID": comp.get("sparepart_outflow", ""),
                         "SpareInflow_ID": comp.get("sparepart_inflow", ""),
                         "Lifetime_Per_Category": _json.dumps(cat_lts) if cat_lts else None,
+                        "Lifetime_Type": comp.get("lifetime_type") or "Exponential",
+                        "Lifetime_StdDev": comp.get("lifetime_std"),
                     }
                 )
     result["3_1_Definition_DSM"] = (

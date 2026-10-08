@@ -105,6 +105,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time paths) instead of "confidence", and show "n = … iterations, seed …".
 
 ### Changed
+- **DSM_Component: component replacement per product cohort (renewal process)
+  instead of a stationary rate. Results of every DSM_Component study change.**
+  Before, a component was replaced at the rate stock / mean lifetime from the
+  first year on. A benchmark against the exact renewal process showed that this
+  overestimates replacements also in a stable stock — the first component comes
+  with the product and the last one is not replaced: +10–25 % for cartridge-type
+  parts, +36–70 % for parts that live half as long as the product or longer.
+  Now every product cohort carries its own renewal: no replacement in the
+  purchase year, replacements follow the component's lifetime distribution and
+  stop when the product leaves. New per-component fields `lifetime_type`
+  (Exponential — the default —, Fixed, Normal, LogNormal, Weibull) and
+  `lifetime_std` (SystemDefiner: "Distribution" and "Std" columns in the
+  component table). Exponential keeps the former constant rate, but applies it to
+  the products in use during the year: in T15 the replacements start one year
+  later (5 × min(n, 10) Mg/yr instead of 5 × min(n+1, 10)) and reach the same
+  50 Mg/yr; with a Fixed 2-year cartridge 40 Mg/yr (4 per printer). A replacement
+  keeps the composition of its own product cohort. A pre-existing (initial) stock
+  keeps the stationary rate (its age structure is unknown). Tutorial T15 text and
+  golden updated.
 - **Solver: default cap 500 passes instead of 30.** Strong recycling loops
   (above ~80 % recycled) did not converge within 30 passes and bioDYM only
   warned — a benchmark on 300 random loop networks found errors up to 26 %. Every

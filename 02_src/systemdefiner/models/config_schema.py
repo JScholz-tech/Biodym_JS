@@ -137,6 +137,9 @@ class DsmComponentItem(BaseModel):
     mean_lifetime: float
     sparepart_outflow: str  # flow ID: worn parts → WEEE / recycling
     sparepart_inflow: str   # flow ID: new parts ← storage
+    # Component lifetime distribution; Exponential (memoryless) = constant rate 1/mean.
+    lifetime_type: Literal["Exponential", "Fixed", "Normal", "LogNormal", "Weibull"] = "Exponential"
+    lifetime_std: Optional[float] = None  # needed by Normal / LogNormal / Weibull
 
 
 class DsmParams(_Referenced):

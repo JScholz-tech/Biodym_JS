@@ -247,15 +247,17 @@
 
         <h4 style="margin:1.25rem 0 0.5rem">Component Renewal Rates</h4>
         <p class="muted" style="margin:0 0 0.75rem;font-size:0.88rem">
-          Each row defines one replaceable component. Annual renewal rate = 1 / mean lifetime.
-          Select the element this component tracks, its mean replacement interval (yr),
-          and the worn-part outflow / new-part inflow flows.
+          Each row defines one replaceable component. Every product arrives with a new component;
+          it is replaced each time it wears out, following its own lifetime distribution, until the
+          product leaves. <em>Exponential</em> (default) = constant rate 1 / mean lifetime;
+          Fixed / Normal / LogNormal / Weibull give fewer replacements per product (the first
+          component comes with the product). Std (yr) is needed for Normal, LogNormal and Weibull.
         </p>
         <div style="overflow-x:auto">
         <table id="edit-dsm-comp-table" style="width:100%;margin-bottom:0.5rem;font-size:0.88rem">
           <thead>
             <tr>
-              <th>Element</th><th>Mean lifetime (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
+              <th>Element</th><th>Mean lifetime (yr)</th><th>Distribution</th><th>Std (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
             </tr>
           </thead>
           <tbody id="edit-dsm-comp-body">
@@ -270,6 +272,14 @@
                 </select>
               </td>
               <td><input type="number" name="dsm_comp_{{ loop.index0 }}_mean_lifetime" value="{{ comp.mean_lifetime }}" step="any" min="0" style="width:90px"></td>
+              <td>
+                <select name="dsm_comp_{{ loop.index0 }}_lifetime_type" style="width:120px">
+                  {% for t in ["Exponential", "Fixed", "Normal", "LogNormal", "Weibull"] %}
+                  <option value="{{ t }}" {% if (comp.lifetime_type or "Exponential") == t %}selected{% endif %}>{{ t }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input type="number" name="dsm_comp_{{ loop.index0 }}_lifetime_std" value="{{ comp.lifetime_std if comp.lifetime_std is not none else '' }}" step="any" min="0" style="width:80px"></td>
               <td>
                 <select name="dsm_comp_{{ loop.index0 }}_sparepart_outflow" style="width:200px">
                   <option value="">— none —</option>
@@ -815,6 +825,8 @@ function addDsmComp() {
   tr.innerHTML = `
     <td><select name="dsm_comp_${i}_element" style="width:160px">${elemOpts}</select></td>
     <td><input type="number" name="dsm_comp_${i}_mean_lifetime" value="5" step="any" min="0" style="width:90px"></td>
+    <td><select name="dsm_comp_${i}_lifetime_type" style="width:120px">${['Exponential','Fixed','Normal','LogNormal','Weibull'].map(t => `<option value="${t}">${t}</option>`).join('')}</select></td>
+    <td><input type="number" name="dsm_comp_${i}_lifetime_std" value="" step="any" min="0" style="width:80px"></td>
     <td><select name="dsm_comp_${i}_sparepart_outflow" style="width:200px">${_dsmCompFlowOptions('')}</select></td>
     <td><select name="dsm_comp_${i}_sparepart_inflow"  style="width:200px">${_dsmCompFlowOptions('')}</select></td>
     <td><button type="button" class="btn btn-danger btn-sm"
@@ -824,7 +836,7 @@ function addDsmComp() {
 }
 function reindexDsmComps() {
   document.querySelectorAll('#edit-dsm-comp-body tr').forEach((tr, i) => {
-    ['element','mean_lifetime','sparepart_outflow','sparepart_inflow'].forEach(f => {
+    ['element','mean_lifetime','lifetime_type','lifetime_std','sparepart_outflow','sparepart_inflow'].forEach(f => {
       const inp = tr.querySelector(`[name$="_${f}"]`);
       if (inp) inp.name = `dsm_comp_${i}_${f}`;
     });
