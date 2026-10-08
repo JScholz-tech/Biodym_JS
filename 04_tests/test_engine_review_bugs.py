@@ -449,3 +449,46 @@ def test_mc_add_or_set_on_empty_years_keeps_the_composition(tmp_path, op):
     assert np.allclose(v[:2, 0], 50.0)
     assert np.allclose(v[:2, 1], 15.0) and np.allclose(v[:2, 2], 35.0)
     assert np.allclose(v[:, 1] + v[:, 2], v[:, 0])
+
+
+# ── LFG: DOC-derived carbon vs the TC actually entering ──────────────────────
+
+def _lfg_study(tc_fraction):
+    return {
+        "name": "lfg",
+        "model": _model(["material", "WC", "DM", "TC"]),
+        "processes": [
+            {"id": 0, "name": "Env", "logic": "Input"},
+            {"id": 1, "name": "Landfill", "logic": "LFG", "stock": "Stock",
+             "tc_config": "No TC",
+             "lfg": {
+                 "mcf": 1.0, "doc_f": 0.5, "f_ch4": 0.5, "ox": 0.1, "phi": 1.0,
+                 "outflow_ch4_id": "F_01_00", "outflow_co2_id": "F_01_00_2",
+                 "outflow_leachate_id": "F_01_00_3",
+                 "fractions": [{"name": "Paper", "k_j": 0.06, "doc_j": 0.4,
+                                "f_input_j": 1.0, "f_ash_j": 0.05}],
+             }},
+        ],
+        "flows": [
+            {"id": "F_00_01", "name": "waste", "from_process": 0, "to_process": 1},
+            {"id": "F_01_00", "name": "ch4", "from_process": 1, "to_process": 0},
+            {"id": "F_01_00_2", "name": "co2", "from_process": 1, "to_process": 0},
+            {"id": "F_01_00_3", "name": "leachate", "from_process": 1, "to_process": 0},
+        ],
+        "element_hierarchy": [
+            {"parent": "material", "children": ["WC", "DM"]},
+            {"parent": "DM", "children": ["TC"]},
+        ],
+        "flow_compositions": [{"flow_id": "F_00_01", "values": {
+            "material": 1.0, "WC": 0.2, "DM": 0.8, "TC": tc_fraction}}],
+        "flow_data": [{"flow_id": "F_00_01", "values": {2025: 100.0, 2029: 100.0}}],
+    }
+
+
+@pytest.mark.parametrize("tc_fraction, warns", [(0.01, True), (0.5, False)])
+def test_lfg_warns_when_doc_carbon_exceeds_tc_inflow(tmp_path, capsys, tc_fraction, warns):
+    """Gas carbon comes from DOC_j x DOCf, not from the TC flow. DOC carbon here
+    is 100 x 0.4 x 0.5 = 20 Mg C/yr; a TC inflow below that cannot supply it."""
+    _solve(tmp_path, _lfg_study(tc_fraction))
+    out = capsys.readouterr().out
+    assert ("exceeds the TC entering" in out) is warns
