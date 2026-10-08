@@ -375,6 +375,61 @@ _TC_LOGIC_KIND = {
 }
 
 
+def _fill_elements_from_composition(mfa_system, flow_name, rows):
+    """Derive the element columns of ``rows`` from the flow's material value.
+
+    Used when an MC 'add'/'set' gives material to a year that had none, so
+    there is no existing composition to scale. Preferred source: the flow's
+    parent-relative content-fraction parameters ``{element}_{flow}``, applied
+    parents-first (same cascade as system_setup.apply_scenario). Fallback: the
+    flow's own mean composition over years that carry material. Without
+    either, the elements stay 0 and a warning says so.
+    """
+    flow = mfa_system.FlowDict[flow_name]
+    values = flow.Values
+    elements = mfa_system.Elements
+    hierarchy = getattr(mfa_system, "_element_hierarchy", {}) or {}
+    parent_of = {
+        info.get("name"): info.get("parent")
+        for info in hierarchy.values()
+        if info.get("name") and info.get("parent")
+    }
+
+    def _depth(name):
+        depth, parent = 0, parent_of.get(name)
+        while parent is not None and parent != "material" and depth <= len(elements):
+            depth, parent = depth + 1, parent_of.get(parent)
+        return depth
+
+    params = mfa_system.ParameterDict
+    if any(f"{e}_{flow_name}" in params for e in elements[1:]):
+        index = {e: i for i, e in enumerate(elements)}
+        for name in sorted(elements[1:], key=_depth):
+            param = params.get(f"{name}_{flow_name}")
+            if param is None:
+                continue
+            fraction = np.broadcast_to(
+                np.asarray(param.Values, dtype=float), (values.shape[0],)
+            )[rows]
+            parent = parent_of.get(name)
+            base_idx = index[parent] if parent and parent != "material" and parent in index else 0
+            values[rows, index[name]] = values[rows, base_idx] * fraction
+        return
+
+    carrying = values[:, 0] > 0
+    carrying[rows] = False
+    if carrying.any():
+        mean_fraction = values[carrying, 1:].sum(axis=0) / values[carrying, 0].sum()
+        values[np.ix_(rows, np.arange(1, values.shape[1]))] = (
+            values[rows, :1] * mean_fraction
+        )
+        return
+    print(
+        f"  WARNING: MC flow update on '{flow_name}' added material to years "
+        f"without any composition; its element columns stay 0."
+    )
+
+
 def _warn_missing_via_row(mfa_system, process_id, via, flow_name):
     """Report an inflow with no transfer coefficients, once per system.
 
@@ -1045,20 +1100,21 @@ def run_mfa_calculation(
             n_elem = flow_vals.shape[1]
             if op == "multiply":
                 flow_vals[mask, :] *= val
-            elif op == "add":
+            elif op in ("add", "set"):
                 old_mat = flow_vals[mask, 0].copy()
-                flow_vals[mask, 0] += val
+                if op == "add":
+                    flow_vals[mask, 0] += val
+                else:
+                    flow_vals[mask, 0] = val
                 if n_elem > 1:
                     ratio = np.where(old_mat > 0, flow_vals[mask, 0] / old_mat, 1.0)
                     for e in range(1, n_elem):
                         flow_vals[mask, e] *= ratio
-            elif op == "set":
-                old_mat = flow_vals[mask, 0].copy()
-                flow_vals[mask, 0] = val
-                if n_elem > 1:
-                    ratio = np.where(old_mat > 0, flow_vals[mask, 0] / old_mat, 1.0)
-                    for e in range(1, n_elem):
-                        flow_vals[mask, e] *= ratio
+                    # Years with no material before have no composition to
+                    # scale: the elements stayed 0 while material became > 0.
+                    rows = np.flatnonzero(mask)[old_mat <= 0]
+                    if rows.size:
+                        _fill_elements_from_composition(mfa_system, flow_name, rows)
 
     if lfg_params is None:
         lfg_params = {}

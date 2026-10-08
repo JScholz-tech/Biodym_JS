@@ -412,3 +412,40 @@ def test_substitution_passenger_listed_before_its_passenger_parent(tmp_path):
     assert consumed[:, tc].sum() > 0
     # TOC is all of TC in the supply, so it is consumed in the same amount.
     assert np.allclose(consumed[:, toc], consumed[:, tc])
+
+
+# ── MC flow updates: 'add'/'set' on a flow that had no material ──────────────
+
+@pytest.mark.parametrize("op", ["set", "add"])
+def test_mc_add_or_set_on_empty_years_keeps_the_composition(tmp_path, op):
+    """'add'/'set' scaled the elements by new/old material; with old material
+    0 the elements stayed 0, so material no longer equalled WC + DM."""
+    from engine import solver
+
+    study = {
+        "name": "mc_set",
+        "model": _model(["material", "WC", "DM"]),
+        "processes": [
+            {"id": 0, "name": "Env", "logic": "Input"},
+            {"id": 1, "name": "Sink", "logic": "Output"},
+        ],
+        "flows": [{"id": "F_00_01", "name": "in", "from_process": 0, "to_process": 1}],
+        "element_hierarchy": [{"parent": "material", "children": ["WC", "DM"]}],
+        "flow_compositions": [{"flow_id": "F_00_01",
+                               "values": {"material": 1.0, "WC": 0.3, "DM": 0.7}}],
+        "flow_data": [{"flow_id": "F_00_01",
+                       "values": {2025: 0.0, 2026: 0.0, 2027: 100.0, 2029: 100.0}}],
+    }
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(study, sort_keys=False), encoding="utf-8")
+    parts = golden_utils.build_case_study_yaml(str(path))
+    mfa, _, _ = solver.run_mfa_calculation(
+        parts["mfa_system"], parts["dsm_params"], parts["fomp_params"], parts["config_obj"],
+        flow_tc_map=parts["flow_tc_map"], process_logic_map=parts["process_logic_map"],
+        flow_updates=[("F_00_01", {"value": 50.0, "operation": op,
+                                   "start_year": 2025, "end_year": 2026})],
+    )
+    v = mfa.FlowDict["F_00_01"].Values
+    assert np.allclose(v[:2, 0], 50.0)
+    assert np.allclose(v[:2, 1], 15.0) and np.allclose(v[:2, 2], 35.0)
+    assert np.allclose(v[:, 1] + v[:, 2], v[:, 0])
