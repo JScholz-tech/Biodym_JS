@@ -207,7 +207,6 @@ def run_paired_mc_analysis(
         )
 
     n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)
-    tc_info_map = _mc.build_tc_info_map(mfa_system_configured, flow_tc_map)
 
     print("\n" + "=" * 60)
     print("🎲 MONTE CARLO × SCENARIOS (paired)")
@@ -298,7 +297,6 @@ def run_paired_mc_analysis(
                     config_obj,
                     flow_tc_map,
                     process_logic_map,
-                    tc_info_map,
                     lfg_params=lfg_params,
                     bom_params=bom_params,
                     flow_cap_params=flow_cap_params,
