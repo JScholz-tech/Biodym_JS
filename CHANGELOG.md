@@ -80,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   palette, legend and MC notes; `plot-check` skill for the visual review.
 
 ### Fixed
+- Monte Carlo: a TC row whose ID names no transfer coefficient of the model was
+  drawn, written to the results as a `_sample` column and **never applied**, with
+  no warning — typically the legacy form `TC_02_01` in a model whose TCs are
+  element-prefixed (`TC_E1_02_01`). The pre-flight check now stops with an error
+  that names the row and suggests the matching ID. Studies that carry such rows
+  had no uncertainty on those TCs.
 - The sensitivity tornado did not react to its dropdowns under Voilà: it now
   draws a new figure per selection instead of updating a `FigureWidget` in
   place. The heatmap labels flow-group and two-member aliases (`(+1)`) and

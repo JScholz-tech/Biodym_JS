@@ -480,6 +480,11 @@ def preflight_validate(
         if iss is not None:
             context.append(iss)
 
+    issues += mc_validation.unknown_tc_issues(
+        [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
+        [k for k in getattr(mfa_system, "ParameterDict", {}) if str(k).startswith("TC_")],
+    )
+
     logic = process_logic_map or {}
     self_normalising = {
         pid for pid, lg in logic.items() if str(lg) in ("DSM", "DSM_Component")
