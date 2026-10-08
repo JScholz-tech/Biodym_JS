@@ -291,3 +291,72 @@ def test_dsm_outflow_tcs_summing_to_zero_keep_the_mass(tmp_path):
     assert np.allclose(_balance_residual(mfa, 1), 0.0, atol=1e-6)
     out = mfa.FlowDict["F_01_02"].Values + mfa.FlowDict["F_01_03"].Values
     assert out[:, 0].sum() > 0
+
+
+# ── BOM_Assembler: targets share the inflow; parent-relative fallback ────────
+
+def _bom_study(n_targets):
+    fr = {"WC": 0.5, "DM": 0.5, "TC": 0.5}
+    targets = [f"F_01_0{2 + i}" for i in range(n_targets)]
+    residue = f"F_01_0{2 + n_targets}"
+    return {
+        "name": "bom",
+        "model": _model(["material", "WC", "DM", "TC"]),
+        "processes": [
+            {"id": 0, "name": "Env", "logic": "Input"},
+            {"id": 1, "name": "Assembly", "logic": "BOM_Assembler", "tc_config": "Static"},
+        ] + [
+            {"id": 2 + i, "name": f"Sink{i}", "logic": "Output"}
+            for i in range(n_targets + 1)
+        ],
+        "flows": [{"id": "F_00_01", "name": "in", "from_process": 0, "to_process": 1}]
+        + [
+            {"id": fid, "name": f"out{i}", "from_process": 1, "to_process": 2 + i}
+            for i, fid in enumerate(targets + [residue])
+        ],
+        "element_hierarchy": [
+            {"parent": "material", "children": ["DM", "WC"]},
+            {"parent": "DM", "children": ["TC"]},
+        ],
+        "flow_compositions": [{"flow_id": "F_00_01", "values": {
+            "material": 1.0, "WC": 0.5, "DM": 0.5, "TC": 0.5}}],
+        "flow_data": [{"flow_id": "F_00_01", "values": {2025: 100.0, 2029: 100.0}}],
+        "bom_assembly": [{
+            "process_id": 1,
+            "flows": [
+                {"flow_id": fid, "output_flow_type": "target_Product", "fractions": fr}
+                for fid in targets
+            ] + [{"flow_id": residue, "output_flow_type": "Unused_Material", "fractions": {}}],
+        }],
+    }
+
+
+def test_bom_targets_do_not_claim_the_same_mass(tmp_path):
+    """Every target was sized against the full inflow: two targets with the
+    inflow's own composition each took all of it (output 2x inflow)."""
+    mfa = _solve(tmp_path, _bom_study(n_targets=2))
+    assert np.allclose(_balance_residual(mfa, 1), 0.0, atol=1e-9)
+    first, second = (mfa.FlowDict[f].Values[:, 0] for f in ("F_01_02", "F_01_03"))
+    assert np.allclose(first, 100.0)
+    assert np.allclose(second, 0.0)
+
+
+def test_bom_child_of_a_zero_parent_stays_zero():
+    """A child's fraction is parent-relative. With the parent at 0 it was read
+    as a fraction of material instead."""
+    from engine.bom_assembler import _compute_absolute_bom_fractions_ts
+
+    elements = ["material", "WC", "DM", "TC"]
+    hierarchy = {
+        1: {"name": "WC", "parent": "material"},
+        2: {"name": "DM", "parent": "material"},
+        3: {"name": "TC", "parent": "DM"},
+    }
+    bom = np.array([[1.0, 1.0, 0.0, 0.5]])
+    abs_bom = _compute_absolute_bom_fractions_ts(bom, elements, hierarchy)
+    assert abs_bom[0, 3] == 0.0
+    # Elements outside the hierarchy still use their value directly.
+    abs_flat = _compute_absolute_bom_fractions_ts(
+        np.array([[1.0, 0.3, 0.7, 0.2]]), elements, {1: {"name": "WC", "parent": "material"}}
+    )
+    assert np.allclose(abs_flat[0], [1.0, 0.3, 0.7, 0.2])

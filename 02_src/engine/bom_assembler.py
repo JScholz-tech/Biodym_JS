@@ -287,11 +287,17 @@ def calculate_bom_assembly(
 
             old_values = mfa_system.FlowDict[fid].Values.copy()
 
+            # Targets are filled in configuration order, each from what the
+            # earlier ones left. Sizing every target against the full inflow
+            # let two targets claim the same mass (output up to 2x inflow),
+            # which the residue clip at 0 below then hid.
+            remaining = np.maximum(available - total_primary, 0.0)
+
             if tc_cfg == "No TC" or (
                 not target_cfg["tc_ids"] and not target_cfg.get("tc_values")
             ):
-                # No composition constraint: target gets everything available
-                primary = available.copy()
+                # No composition constraint: target gets everything left
+                primary = remaining.copy()
             else:
                 bom_ts = _read_bom_fractions_ts(
                     target_cfg["tc_ids"],
@@ -305,7 +311,7 @@ def calculate_bom_assembly(
                     bom_ts, elements, element_hierarchy
                 )
                 max_assemblable = _find_limiting_factor(
-                    available, abs_bom_ts, n_time, n_elem
+                    remaining, abs_bom_ts, n_time, n_elem
                 )
                 primary = _build_primary_vector(
                     max_assemblable, abs_bom_ts, n_time, n_elem
@@ -407,6 +413,7 @@ def _compute_absolute_bom_fractions_ts(bom_ts, elements, element_hierarchy):
     elem_idx = {e: i for i, e in enumerate(elements)}
 
     # Multiple passes to handle arbitrary hierarchy depth
+    covered = set()
     for _ in range(n_elem):
         for _eid, info in element_hierarchy.items():
             elem = info.get("name")
@@ -416,9 +423,14 @@ def _compute_absolute_bom_fractions_ts(bom_ts, elements, element_hierarchy):
             e_i = elem_idx[elem]
             p_i = elem_idx[parent]
             abs_bom[:, e_i] = abs_bom[:, p_i] * bom_ts[:, e_i]
+            covered.add(e_i)
 
-    # Fallback: elements not covered by hierarchy use their bom_ts value directly
+    # Fallback: elements NOT in the hierarchy use their bom_ts value directly.
+    # A child whose parent fraction is 0 (or missing) stays 0 — its value is
+    # parent-relative and must not be read as a fraction of material.
     for i in range(1, n_elem):
+        if i in covered:
+            continue
         mask = (abs_bom[:, i] == 0) & (bom_ts[:, i] > 0)
         abs_bom[mask, i] = bom_ts[mask, i]
 
