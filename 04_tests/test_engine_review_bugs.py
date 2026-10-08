@@ -196,3 +196,98 @@ def test_zero_inflow_clears_stale_outflows(tmp_path):
     assert np.allclose(mfa.FlowDict["F_00_01"].Values, 0.0)
     for fid in ("F_01_02", "F_01_03"):
         assert np.allclose(mfa.FlowDict[fid].Values, 0.0), fid
+
+
+# ── DSM: initial stock across categories, zero outflow TCs ───────────────────
+
+def _cat(name, split, mean=None, std=None, kind="Normal", shape=None, scale=None):
+    return {
+        "name": name, "inflow_split": split, "lifetime_type": kind,
+        "lifetime_mean": mean, "lifetime_std": std,
+        "lifetime_shape": shape, "lifetime_scale": scale,
+    }
+
+
+def _dsm_study(categories, stock="Stock_with_InitialStock_Cohort", tcs=(1.0,),
+               inflow=0.0):
+    out_ids = [f"F_01_0{2 + i}" for i in range(len(tcs))]
+    initial = {
+        "process_id": 1, "material_quantity": 1000.0,
+        "composition": {"material": 1.0},
+    }
+    if stock == "Stock_with_InitialStock_Cohort":
+        initial.update({
+            "cohort_age_distribution_type": "Uniform",
+            "cohort_max_age": 10,
+        })
+    return {
+        "name": "dsm_cats",
+        "model": {**_model(["material"], run_dsm_calculation=True),
+                  "end_year": 2044},
+        "processes": [
+            {"id": 0, "name": "Env", "logic": "Input"},
+            {"id": 1, "name": "Use", "logic": "DSM", "stock": stock,
+             "tc_config": "Static",
+             "dsm": {"categories": categories, "components": []}},
+        ] + [
+            {"id": 2 + i, "name": f"Sink{i}", "logic": "Output"}
+            for i in range(len(tcs))
+        ],
+        "flows": [{"id": "F_00_01", "name": "in", "from_process": 0, "to_process": 1}]
+        + [
+            {"id": fid, "name": f"out{i}", "from_process": 1, "to_process": 2 + i}
+            for i, fid in enumerate(out_ids)
+        ],
+        "transfer_coefficients": [
+            {"process_id": 1, "flow_id": fid, "values": {"material": tc}}
+            for fid, tc in zip(out_ids, tcs)
+        ],
+        "flow_compositions": [{"flow_id": "F_00_01", "values": {"material": 1.0}}],
+        "flow_data": [{"flow_id": "F_00_01", "values": {2025: inflow, 2044: inflow}}],
+        "initial_stocks": [initial],
+    }
+
+
+def _dsm_stock(tmp_path, name, categories, **kw):
+    d = tmp_path / name
+    d.mkdir()
+    return _solve(d, _dsm_study(categories, **kw)).StockDict["S_1"].Values[:, 0]
+
+
+@pytest.mark.parametrize("stock", [
+    "Stock_with_InitialStock_Cohort", "Stock_with_InitialStock_Decay",
+])
+def test_initial_stock_uses_every_lifetime_category(tmp_path, stock):
+    """The cohort path used only category 0. Both initial-stock methods must
+    split the stock over the categories by inflow_split, like new inflow."""
+    short = _cat("short", 1.0, mean=5.0, std=1.0)
+    long_ = _cat("long", 1.0, mean=30.0, std=5.0)
+    s_short = _dsm_stock(tmp_path, "s", [short], stock=stock)
+    s_long = _dsm_stock(tmp_path, "l", [long_], stock=stock)
+    s_mix = _dsm_stock(
+        tmp_path, "m", [{**short, "inflow_split": 0.3}, {**long_, "inflow_split": 0.7}],
+        stock=stock,
+    )
+    # Decay normalises the combined survival by its age-0 value (formulas
+    # §3.3.1), not each category by its own: equal to ~1e-5 relative.
+    assert np.allclose(s_mix, 0.3 * s_short + 0.7 * s_long, rtol=1e-4, atol=1e-6)
+
+
+def test_decay_initial_stock_with_weibull_shape_scale_decays(tmp_path):
+    """Guard: a Weibull category given only by shape and scale (no mean in
+    the config) must still decay the initial stock."""
+    weibull = _cat("w", 1.0, kind="Weibull", shape=2.5, scale=8.0)
+    s = _dsm_stock(tmp_path, "w", [weibull], stock="Stock_with_InitialStock_Decay")
+    assert s[-1] < 0.01 * 1000.0
+
+
+def test_dsm_outflow_tcs_summing_to_zero_keep_the_mass(tmp_path):
+    """All outflow TCs at 0: the outflow was multiplied by 0 and vanished while
+    the stock still dropped."""
+    mfa = _solve(
+        tmp_path,
+        _dsm_study([_cat("c", 1.0, mean=5.0, std=1.0)], tcs=(0.0, 0.0), inflow=10.0),
+    )
+    assert np.allclose(_balance_residual(mfa, 1), 0.0, atol=1e-6)
+    out = mfa.FlowDict["F_01_02"].Values + mfa.FlowDict["F_01_03"].Values
+    assert out[:, 0].sum() > 0
