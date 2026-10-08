@@ -360,3 +360,55 @@ def test_bom_child_of_a_zero_parent_stays_zero():
         np.array([[1.0, 0.3, 0.7, 0.2]]), elements, {1: {"name": "WC", "parent": "material"}}
     )
     assert np.allclose(abs_flat[0], [1.0, 0.3, 0.7, 0.2])
+
+
+# ── Input_Substitution: passenger order, lagged supply without a stock ───────
+
+def _substitution_study(elements, hierarchy, composition, lag_years=0):
+    """T17 shape: P0 Input_Substitution, P1 Splitter returning half as supply."""
+    return {
+        "name": "subst",
+        "model": _model(elements),
+        "processes": [
+            {"id": 0, "name": "Env", "logic": "Input_Substitution", "stock": "No_Stock",
+             "input_substitution": {
+                 "supply_flow_ids": ["F_01_00"], "consumed_flow_id": "F_00_01_2",
+                 "residual_flow_id": "F_00_01", "lag_years": lag_years,
+             }},
+            {"id": 1, "name": "Use", "logic": "Splitter", "tc_config": "Static"},
+            {"id": 2, "name": "Sink", "logic": "Output", "stock": "Stock"},
+        ],
+        "flows": [
+            {"id": "F_00_01", "name": "virgin", "from_process": 0, "to_process": 1},
+            {"id": "F_00_01_2", "name": "secondary", "from_process": 0, "to_process": 1},
+            {"id": "F_01_02", "name": "out", "from_process": 1, "to_process": 2},
+            {"id": "F_01_00", "name": "return", "from_process": 1, "to_process": 0},
+        ],
+        "transfer_coefficients": [
+            {"process_id": 1, "flow_id": "F_01_02", "values": {"material": 0.5}},
+            {"process_id": 1, "flow_id": "F_01_00", "values": {"material": 0.5}},
+        ],
+        "element_hierarchy": hierarchy,
+        "flow_compositions": [{"flow_id": "F_00_01", "values": composition}],
+        "flow_data": [{"flow_id": "F_00_01", "values": {2025: 100.0, 2029: 100.0}}],
+    }
+
+
+def test_substitution_passenger_listed_before_its_passenger_parent(tmp_path):
+    """TOC (passenger) listed before its parent TC (also a passenger) read TC's
+    consumed values while they were still 0, so no TOC was ever consumed."""
+    study = _substitution_study(
+        elements=["material", "WC", "DM", "TOC", "TC"],
+        hierarchy=[
+            {"parent": "material", "children": ["DM", "WC"]},
+            {"parent": "DM", "children": ["TC"]},
+            {"parent": "TC", "children": ["TOC"]},
+        ],
+        composition={"material": 1.0, "WC": 0.3, "DM": 0.7, "TC": 0.5, "TOC": 1.0},
+    )
+    mfa = _solve(tmp_path, study)
+    consumed = mfa.FlowDict["F_00_01_2"].Values
+    toc, tc = mfa.Elements.index("TOC"), mfa.Elements.index("TC")
+    assert consumed[:, tc].sum() > 0
+    # TOC is all of TC in the supply, so it is consumed in the same amount.
+    assert np.allclose(consumed[:, toc], consumed[:, tc])
