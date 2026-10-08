@@ -551,6 +551,78 @@ class TestLogicChangeCleanup:
         assert cfg.flow_compositions == []
         assert _errors(cfg) == []
 
+    @staticmethod
+    def _substitution_study(name):
+        """P1 Input_Substitution (pid != 0): residual F_01_02 carries the demand
+        series, consumed F_01_02_2 the substituted share, supply F_02_01 returns."""
+        from systemdefiner.models.config_schema import InputSubstitutionParams
+
+        return CaseStudyConfig(
+            name=name,
+            processes=[
+                Process(id=0, name="Boundary", logic=ProcessLogic.input),
+                Process(
+                    id=1,
+                    name="Sub",
+                    logic=ProcessLogic.input_substitution,
+                    input_substitution=InputSubstitutionParams(
+                        supply_flow_ids=["F_02_01"],
+                        consumed_flow_id="F_01_02_2",
+                        residual_flow_id="F_01_02",
+                    ),
+                ),
+                Process(id=2, name="Use", logic=ProcessLogic.splitter, tc_config=TCConfig.static),
+            ],
+            flows=[
+                Flow(id="F_01_02", name="virgin", from_process=1, to_process=2),
+                Flow(id="F_01_02_2", name="substituted", from_process=1, to_process=2),
+                Flow(id="F_02_01", name="return", from_process=2, to_process=1),
+                Flow(id="F_02_00", name="loss", from_process=2, to_process=0),
+            ],
+            flow_data=[
+                FlowDataEntry(flow_id="F_01_02", values={2025: 100.0}),
+                FlowDataEntry(flow_id="F_01_02_2", values={2025: 5.0}),
+            ],
+            flow_compositions=[
+                FlowComposition(flow_id="F_01_02", values={"material": 1.0}),
+                FlowComposition(flow_id="F_01_02_2", values={"material": 1.0}),
+            ],
+        )
+
+    _IS_FORM = {
+        "name": "Sub",
+        "logic": "Input_Substitution",
+        "stock": "No_Stock",
+        "input_substitution_consumed_flow_id": "F_01_02_2",
+        "input_substitution_supply_0": "F_02_01",
+        "input_substitution_residual_flow_id": "F_01_02",
+    }
+
+    def test_resaving_input_substitution_keeps_its_demand_series(self, client):
+        """Review 2026-10-07 #8: the 'logic left Input' purge treated
+        Input_Substitution as non-input and deleted the demand series on its
+        residual outflow on every save."""
+        storage.save_case_study(self._substitution_study("is_resave"))
+        client.post("/is_resave/processes/1/edit", data=self._IS_FORM)
+        cfg = storage.load_case_study("is_resave")
+        # The demand series on the residual flow survives; a series on the
+        # consumed flow is stranded (the Input Data editor never offers it).
+        assert [fd.flow_id for fd in cfg.flow_data] == ["F_01_02"]
+        # Every Input_Substitution outflow keeps its composition.
+        assert sorted(fc.flow_id for fc in cfg.flow_compositions) == [
+            "F_01_02", "F_01_02_2",
+        ]
+
+    def test_logic_change_away_from_input_substitution_drops_its_data(self, client):
+        storage.save_case_study(self._substitution_study("is_leave"))
+        client.post(
+            "/is_leave/processes/1/edit",
+            data={"name": "Sub", "logic": "Splitter", "stock": "No_Stock"},
+        )
+        cfg = storage.load_case_study("is_leave")
+        assert cfg.flow_data == []
+        assert cfg.flow_compositions == []
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Excel re-import merge semantics (Finding 10)
