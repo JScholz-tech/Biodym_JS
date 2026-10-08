@@ -251,7 +251,7 @@ def _initial_stock_params(mfa_system, process_id, dm_idx, cc_idx, wc_idx):
     configs = getattr(mfa_system, "_process_initial_stock_configs", {}) or {}
     share = float((configs.get(process_id) or {}).get("labile_share", 0.0) or 0.0)
     dm, tc = float(vec[dm_idx]), float(vec[cc_idx])
-    if vec[wc_idx] > 0:
+    if wc_idx is not None and vec[wc_idx] > 0:
         print(
             f"⚠️  FOMP (process {process_id}): the initial stock carries "
             f"{vec[wc_idx]:.1f} Mg water (WC). FOMP pools hold dry matter only — "
@@ -312,11 +312,13 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     try:
         material_idx = mfa_system.Elements.index("material")
         dm_idx = mfa_system.Elements.index("DM")
-        wc_idx = mfa_system.Elements.index("WC")
     except ValueError as e:
         raise ValueError(
             f"❌ FOMP Error: MFA system is missing a required element: {e}"
         )
+    # WC is optional (the solver's pre-check requires only DM and TC/CC): without
+    # it there is simply no water to bypass to the environmental outflow.
+    wc_idx = mfa_system.Elements.index("WC") if "WC" in mfa_system.Elements else None
     # Accept "TC" (new hierarchy) or "CC" (legacy) as the carbon element
     _tc_name = get_carbon_element_name(mfa_system.Elements)
     if _tc_name is None:
@@ -330,13 +332,28 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     total_inflow_values = (
         sum(inflows) if inflows else np.zeros((num_years, num_elements))
     )
-    dm_inflow_series = total_inflow_values[:, dm_idx]
+    # Ash_content and TIC are inert (§3.4.6): they never enter the decaying
+    # pools and are added to the stock as cumulative sums further below. The
+    # pools therefore receive only the decomposable dry matter (DM - Ash - TIC)
+    # and only the organic carbon (TC - TIC). Feeding them the full DM/TC made
+    # ash and TIC decay into the outflows AND accumulate in the stock — counted
+    # twice, with a broken process balance.
+    ash_idx = mfa_system.Elements.index("Ash_content") if "Ash_content" in mfa_system.Elements else None
+    tic_idx = mfa_system.Elements.index("TIC") if "TIC" in mfa_system.Elements else None
+    inert_dm = np.zeros(num_years)
+    if ash_idx is not None:
+        inert_dm = inert_dm + total_inflow_values[:, ash_idx]
+    tic_inflow = (
+        total_inflow_values[:, tic_idx] if tic_idx is not None else np.zeros(num_years)
+    )
+    inert_dm = inert_dm + tic_inflow
+    dm_inflow_series = np.maximum(total_inflow_values[:, dm_idx] - inert_dm, 0.0)
 
     # Compute per-year carbon-to-dry-matter ratio directly from inflow data.
     # Using a time-series (not a time-average) correctly propagates vintage carbon
     # fractions when feedstock composition changes over time — the same motivation
     # as the DSM cohort-matrix weighting fix.
-    cc_inflow_series = total_inflow_values[:, cc_idx]
+    cc_inflow_series = np.maximum(total_inflow_values[:, cc_idx] - tic_inflow, 0.0)
     with np.errstate(divide="ignore", invalid="ignore"):
         cc_dm_series = np.where(
             dm_inflow_series > 0, cc_inflow_series / dm_inflow_series, 0.0
@@ -468,9 +485,10 @@ def calculate_fomp(mfa_system, fomp_params_config, input_flow_composition):
     environmental_outflow_values = np.zeros_like(total_inflow_values)
     environmental_outflow_values[:, material_idx] += outflow_env_mass
     environmental_outflow_values[:, dm_idx] += outflow_env_mass
-    input_water_mass = total_inflow_values[:, wc_idx]
-    environmental_outflow_values[:, material_idx] += input_water_mass
-    environmental_outflow_values[:, wc_idx] += input_water_mass
+    if wc_idx is not None:
+        input_water_mass = total_inflow_values[:, wc_idx]
+        environmental_outflow_values[:, material_idx] += input_water_mass
+        environmental_outflow_values[:, wc_idx] += input_water_mass
 
     # Set TOC sub-element on the carbon outflow.
     # Decomposed organic carbon is entirely from organic oxidation: all emitted TC

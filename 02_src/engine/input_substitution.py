@@ -60,6 +60,11 @@ with ``lag_years=1``, a flow returned in year t only offsets demand in year
 t+1, not the same year. This also structurally removes any same-year
 self-referential dependency between a process's own return-supply and its
 own residual — a lagged supply term can never affect its own year's demand.
+Input_Substitution is a boundary logic (utils.BOUNDARY_PROCESS_LOGICS): supply
+entering it leaves the system and consumed material re-enters it, so a lag only
+shifts that timing. Supply of the last ``lag_years`` years, which would offset
+demand after the horizon, stays outside the system; with ``Stock`` it shows up
+as stock still in transit at the end of the run.
 
 Design: see 07_AI_Coding_Assistance/260720_Plan_InputSubstitution.md.
 
@@ -382,6 +387,20 @@ def calculate_input_substitution(
             i for i in range(num_elements)
             if i not in driven_idx and (mat_idx is None or i != mat_idx)
         ]
+
+        # A passenger reads its parent's just-computed values, so parents must
+        # come first. Element-list order is not guaranteed to be depth order:
+        # a passenger listed before its passenger parent read a parent that
+        # was still all zero.
+        def _depth(i):
+            depth, name = 0, elements[i]
+            while True:
+                parent = (hierarchy_map.get(name, {}) or {}).get("parent")
+                if not parent or parent == name or depth > num_elements:
+                    return depth
+                depth, name = depth + 1, parent
+
+        passenger_idx.sort(key=_depth)
 
         if not hasattr(boundary_flow, "_is_derivation_logged"):
             boundary_flow._is_derivation_logged = True

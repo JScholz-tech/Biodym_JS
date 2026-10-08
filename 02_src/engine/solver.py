@@ -191,39 +191,6 @@ def calculate_final_balances(mfa_system, dsm_processes=None, fomp_processes=None
     return mfa_system
 
 
-def enhanced_input_validation(input_flows, dsm_processes):
-    """Validates if a process has valid inputs to justify calculation.
-
-    This check is more robust than a simple check for non-zero flows, as it
-    correctly handles cases where a flow exists but has a value of zero for
-    a given time step. It checks if the total sum of all values across all
-    inflows is greater than zero.
-
-    Parameters
-    ----------
-    input_flows : list of odym.Flow
-        A list of all flow objects that are inputs to a specific process.
-    dsm_processes : set
-        A set of all process IDs that are defined as DSM processes.
-
-    Returns
-    -------
-    bool
-        True if the total sum of all inflow values is greater than zero.
-    """
-    if not input_flows:
-        return False
-
-    # Check if the sum of all values in all input flows is greater than zero.
-    # This is a more robust check than np.any() for each flow, as it
-    # correctly handles cases where a flow is valid but has a 0 value.
-    total_inflow_sum = sum(
-        np.sum(f.Values) for f in input_flows if f.Values is not None
-    )
-
-    return total_inflow_sum > 0
-
-
 #: Everything a TC kernel needs that is constant across the whole pass.
 #:
 #: Previously recomputed per flow per solver iteration; the element list and the
@@ -408,14 +375,68 @@ _TC_LOGIC_KIND = {
 }
 
 
+def _fill_elements_from_composition(mfa_system, flow_name, rows):
+    """Derive the element columns of ``rows`` from the flow's material value.
+
+    Used when an MC 'add'/'set' gives material to a year that had none, so
+    there is no existing composition to scale. Preferred source: the flow's
+    parent-relative content-fraction parameters ``{element}_{flow}``, applied
+    parents-first (same cascade as system_setup.apply_scenario). Fallback: the
+    flow's own mean composition over years that carry material. Without
+    either, the elements stay 0 and a warning says so.
+    """
+    flow = mfa_system.FlowDict[flow_name]
+    values = flow.Values
+    elements = mfa_system.Elements
+    hierarchy = getattr(mfa_system, "_element_hierarchy", {}) or {}
+    parent_of = {
+        info.get("name"): info.get("parent")
+        for info in hierarchy.values()
+        if info.get("name") and info.get("parent")
+    }
+
+    def _depth(name):
+        depth, parent = 0, parent_of.get(name)
+        while parent is not None and parent != "material" and depth <= len(elements):
+            depth, parent = depth + 1, parent_of.get(parent)
+        return depth
+
+    params = mfa_system.ParameterDict
+    if any(f"{e}_{flow_name}" in params for e in elements[1:]):
+        index = {e: i for i, e in enumerate(elements)}
+        for name in sorted(elements[1:], key=_depth):
+            param = params.get(f"{name}_{flow_name}")
+            if param is None:
+                continue
+            fraction = np.broadcast_to(
+                np.asarray(param.Values, dtype=float), (values.shape[0],)
+            )[rows]
+            parent = parent_of.get(name)
+            base_idx = index[parent] if parent and parent != "material" and parent in index else 0
+            values[rows, index[name]] = values[rows, base_idx] * fraction
+        return
+
+    carrying = values[:, 0] > 0
+    carrying[rows] = False
+    if carrying.any():
+        mean_fraction = values[carrying, 1:].sum(axis=0) / values[carrying, 0].sum()
+        values[np.ix_(rows, np.arange(1, values.shape[1]))] = (
+            values[rows, :1] * mean_fraction
+        )
+        return
+    print(
+        f"  WARNING: MC flow update on '{flow_name}' added material to years "
+        f"without any composition; its element columns stay 0."
+    )
+
+
 def _warn_missing_via_row(mfa_system, process_id, via, flow_name):
     """Report an inflow with no transfer coefficients, once per system.
 
     Without a row (and with no aggregate row to fall back on) that inflow
     contributes nothing, so mass entering the process leaves it unaccounted.
-    ``enhanced_input_validation`` cannot catch this — it only checks that *some*
-    inflow is non-zero — and the solver runs the loop up to 30 times, so the
-    warning is deduplicated rather than repeated per iteration.
+    The solver runs the loop up to 30 times, so the warning is deduplicated
+    rather than repeated per iteration.
     """
     seen = getattr(mfa_system, "_missing_via_warned", None)
     if seen is None:
@@ -477,6 +498,21 @@ def _calculate_tc_driven_flows(
     something_changed = False
     ctx = _build_tc_context(mfa_system, config)
     all_via_rows = _system_setup.via_index(flow_tc_map)
+
+    # A Pass-through copies its whole inflow onto its outflow; with two or more
+    # outflows every one of them would carry the full inflow and mass would be
+    # duplicated. There is no split to infer, so refuse instead of guessing.
+    outflow_count = collections.Counter(f.P_Start for f in mfa_system.FlowDict.values())
+    multi_out = sorted(
+        pid for pid, logic in process_logic_map.items()
+        if logic == "Pass-through" and outflow_count.get(pid, 0) > 1
+    )
+    if multi_out:
+        raise ValueError(
+            f"Pass-through process(es) {multi_out} have more than one outflow. "
+            f"A Pass-through forwards its full inflow and cannot split it — "
+            f"use a Splitter (with transfer coefficients) instead."
+        )
     flow_iter = (
         (
             (name, mfa_system.FlowDict[name])
@@ -510,7 +546,10 @@ def _calculate_tc_driven_flows(
         input_flows = [
             f for f in mfa_system.FlowDict.values() if f.P_End == flow.P_Start
         ]
-        if not enhanced_input_validation(input_flows, dsm_processes):
+        # An all-zero inflow is still computed (every kernel maps it to a zero
+        # outflow). Skipping it left the outflows of the previous iteration in
+        # place — stale mass once an upstream flow dropped to zero.
+        if not input_flows:
             continue
 
         old_values = flow.Values.copy()
@@ -1061,20 +1100,21 @@ def run_mfa_calculation(
             n_elem = flow_vals.shape[1]
             if op == "multiply":
                 flow_vals[mask, :] *= val
-            elif op == "add":
+            elif op in ("add", "set"):
                 old_mat = flow_vals[mask, 0].copy()
-                flow_vals[mask, 0] += val
+                if op == "add":
+                    flow_vals[mask, 0] += val
+                else:
+                    flow_vals[mask, 0] = val
                 if n_elem > 1:
                     ratio = np.where(old_mat > 0, flow_vals[mask, 0] / old_mat, 1.0)
                     for e in range(1, n_elem):
                         flow_vals[mask, e] *= ratio
-            elif op == "set":
-                old_mat = flow_vals[mask, 0].copy()
-                flow_vals[mask, 0] = val
-                if n_elem > 1:
-                    ratio = np.where(old_mat > 0, flow_vals[mask, 0] / old_mat, 1.0)
-                    for e in range(1, n_elem):
-                        flow_vals[mask, e] *= ratio
+                    # Years with no material before have no composition to
+                    # scale: the elements stayed 0 while material became > 0.
+                    rows = np.flatnonzero(mask)[old_mat <= 0]
+                    if rows.size:
+                        _fill_elements_from_composition(mfa_system, flow_name, rows)
 
     if lfg_params is None:
         lfg_params = {}

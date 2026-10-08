@@ -178,8 +178,6 @@ def test_missing_inflow_row_warns(tmp_path):
     """An inflow with no row of its own (and no aggregate fallback) is reported.
 
     Silence here would mean mass entering the process and never leaving it.
-    ``enhanced_input_validation`` cannot catch it: it only checks that *some*
-    inflow is non-zero.
     """
     import shutil
 

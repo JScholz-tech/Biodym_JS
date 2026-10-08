@@ -243,6 +243,32 @@ def calculate_lfg(mfa_system, lfg_params_config):
         total_inflow_values[:, wc_idx] if wc_idx is not None else np.zeros(num_years)
     )
 
+    # --- Guard: DOC-derived carbon must not exceed the carbon entering ---
+    # The FOD model takes its degradable carbon from the DOC parameters
+    # (IPCC), not from the TC flow; if they disagree, more carbon can leave as
+    # gas than ever entered and the process's TC stock goes negative. Warn
+    # once per process instead of silently producing it.
+    if tc_idx is not None:
+        doc_share = float(lfg_excel_params.get("DOCf", 0.5)) * sum(
+            float(f.get("f_input_j", 0.0)) * float(f.get("DOC_j", 0.0))
+            for f in lfg_excel_params.get("fractions", [])
+        )
+        doc_carbon = waste_inflow_series * doc_share
+        tc_in = total_inflow_values[:, tc_idx]
+        excess = doc_carbon > tc_in * (1.0 + 1e-9) + 1e-12
+        warned = getattr(mfa_system, "_lfg_doc_warned", set())
+        if excess.any() and process_id not in warned:
+            years = mfa_system.IndexTable.Classification["Time"].Items
+            first = int(np.argmax(excess))
+            print(
+                f"  WARNING: LFG process {process_id}: degradable carbon from the "
+                f"DOC parameters ({doc_carbon[first]:.3g} Mg C in {years[first]}) "
+                f"exceeds the TC entering ({tc_in[first]:.3g} Mg C) in "
+                f"{int(excess.sum())} year(s); the TC stock will go negative. "
+                f"Check DOC_j / DOCf / f_input_j against the inflow composition."
+            )
+            mfa_system._lfg_doc_warned = warned | {process_id}
+
     # --- Run pure calculation ---
     results = _calculate_lfg_series(
         waste_inflow_series, wc_inflow_series, lfg_excel_params
