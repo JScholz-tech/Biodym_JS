@@ -19,13 +19,15 @@ extension (`.xlsm`/`.xlsx` → Excel, `.yaml`/`.yml` → YAML).
   README.md      ← this file
   template/      ← blank Excel Systemmanager template (the Excel-format reference)
   case_studies/  ← SystemDefiner working directory
-    T01_…/       ← tutorial studies (names starting "T0")            [tracked]
+    T01_…/       ← tutorial studies (T01_…, T30_…) + BX benchmarks     [tracked]
     <your study>/← your own studies                                  [not tracked]
   <other files>  ← your own working inputs                           [not tracked]
 ```
 
-Only `template/`, this `README.md`, and **tutorial studies** are committed to git.
-Tutorials are ordinary SystemDefiner studies named `T0…` (e.g. `T01_First_MFA`)
+Only `template/`, this `README.md`, the **tutorial studies** and the **BX benchmark
+studies** are committed to git. Tutorials are ordinary SystemDefiner studies named
+`T##_…` (e.g. `T01_First_MFA`; variants such as `T02b_…` are tracked by explicit
+`.gitignore` exceptions)
 that live in `case_studies/` so they appear in the app directly — a fresh clone
 opens the SystemDefiner with the tutorials already in the list. Everything else
 under `01_data/01_input/` (your other studies, working `.xlsm` files) is local and
@@ -55,7 +57,8 @@ One workbook; each sheet defines part of the system:
 | `5_1_Scenario_Manager` | scenario modifications |
 
 **Process logics:** `Input`, `Output`, `Pass-through`, `Splitter`, `Transformer`,
-`DSM`, `FOMP`, `LFG`, `BOM_Assembler`, `FlowCap`.
+`Splitter_InputSpecific`, `Transformer_InputSpecific`, `DSM`, `DSM_Component`, `FOMP`,
+`LFG`, `BOM_Assembler`, `FlowCap`, `Input_Substitution`.
 **TC ID convention:** every element uses `TC_E{n}_{from:02d}_{to:02d}` — `E1` = material,
 `E2` = WC, `E3` = DM, … (process IDs are 0-based; `P0` is the system boundary).
 
@@ -92,7 +95,8 @@ references:           # Zotero-linked citations
 
 The SystemDefiner's YAML→engine bridge (`data_loader.yaml_to_excel_dataframes`)
 maps every section above onto the corresponding Excel sheet, so a YAML config and
-the equivalent workbook produce identical results.
+the equivalent workbook produce identical results — except for features that exist
+only in YAML (`Input_Substitution` has no Excel sheet).
 
 ---
 

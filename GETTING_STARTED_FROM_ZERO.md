@@ -278,8 +278,9 @@ A previous run is still going. Find that terminal and press `Ctrl+C`, or just cl
 all terminals and start fresh.
 
 **I edited a `.py` file in `02_src/` but the notebook didn't change**
-Restart the notebook's kernel: **Kernel → Restart Kernel and Run All Cells**.
-BioDYM does not auto-reload changed code.
+The workflow notebook auto-reloads edited modules (`%autoreload 2`) when the next
+cell runs. If a change still doesn't show — e.g. in the dashboard, or after editing
+a class definition — restart the kernel: **Kernel → Restart Kernel and Run All Cells**.
 
 **`git` is not recognized**
 You ran a `git` command before installing Git, or didn't restart VS Code afterward.

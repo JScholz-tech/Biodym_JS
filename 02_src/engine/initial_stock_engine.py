@@ -15,6 +15,20 @@ the balance  inflow - outflow = S[t] - S[t-1]  holds in every year with
 S[-1] = initial stock.
 
 This is a BioDYM extension to the ODYM framework.
+
+Mathematical notation (see bioDYM_mathematical_formulas.md §3.1, §3.3.1):
+  Paper symbol      Code variable
+  S_p^{e,0}    ←→  mfa_system._opening_stocks[p][e]  (read via opening_stock())
+  S_0          ←→  config["initial_stock_values"]["Initial_Stock_material"]
+  S_p^e(t)     ←→  mfa_system.StockDict[f"S_{p}"].Values[t, e]
+  A_max        ←→  config["cohort_max_age"]
+  μ_age        ←→  config["cohort_mean_age"]
+  σ_age        ←→  config["cohort_std_age"]
+  λ_age        ←→  config["cohort_decay_constant"]
+  (α_L)        ←→  config["labile_share"]  (labile share of a FOMP opening
+                    stock — the opening-stock analogue of the inflow split α_L)
+The element fractions ``Initial_Stock_{e}[%]`` are relative to the material
+quantity (S_p^{e,0} = S_0 · fraction), not parent-relative like φ_f^e.
 """
 
 import numpy as np

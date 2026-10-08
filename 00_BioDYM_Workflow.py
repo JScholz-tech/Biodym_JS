@@ -42,8 +42,8 @@
 # 1. **Setup and Data Loading** — environment, input file, system configuration
 # 2. **Calculation & Mass Balance** — run the MFA and verify mass conservation
 # 3. **Visualization** — Sankey, stocks, flows, and process dynamics
-# 4. **Scenario & Uncertainty Manager** — scenario comparison & Monte Carlo
-# 5. **Data Export** — KPI dashboard, results, and Sankey exports
+# 4. **Scenario & Uncertainty Manager** — scenario comparison, Monte Carlo, sensitivity
+# 5. **Data Export** — KPI dashboard, results, Sankey, parameter overview, figures, run manifest
 #
 # ---
 #
@@ -54,8 +54,8 @@
 # 1. **Setup and Data Loading** - Prepare environment and load input data
 # 2. **Calculation & Mass Balance** - Execute MFA analysis and verify mass conservation
 # 3. **Visualization** - Comprehensive analysis and exploration
-# 4. **Scenario & Uncertainty Analysis** - Compare scenarios and run Monte Carlo simulations
-# 5. **Data Export** - Save results and generate documentation
+# 4. **Scenario & Uncertainty Analysis** - Compare scenarios, run Monte Carlo simulations and sensitivity analysis
+# 5. **Data Export** - Save results, figures and the run manifest
 #
 # ---
 #
@@ -196,7 +196,7 @@ else:
 # config produced by the bioDYM SystemDefiner (.yaml / .yml).
 #
 # Excel mode:  input_file = "01_data/01_input/myfile.xlsm"
-# YAML mode:   input_file = "case_studies/my_study/config.yaml"
+# YAML mode:   input_file = "01_data/01_input/case_studies/my_study/config.yaml"
 #              (Excel path is read from model.input_file inside the YAML)
 #
 # The default below is the bundled template — a complete, runnable example, so a
@@ -214,7 +214,7 @@ excel_file_override = None  # e.g. "01_data/01_input/myfile.xlsm"
 # Optional: combine an Excel-based run with a separate YAML from the web app.
 # Set automatically below when input_file is a YAML. Set manually when you
 # want to use YAML scenarios/MC alongside an Excel-defined system.
-yaml_config_file = None  # e.g. "case_studies/my_study/config.yaml"
+yaml_config_file = None  # e.g. "01_data/01_input/case_studies/my_study/config.yaml"
 
 # --- detect whether input_file is YAML or Excel and configure accordingly ---
 _yaml_only_mode = False
@@ -427,10 +427,11 @@ plotting.plot_dynamic_process_balance(
 # ## 2.4 System Flow Diagram (Graphviz)
 #
 # A static node-link overview of the system, laid out Sankey-style.
-# Skipped automatically if the optional `graphviz` library isn't installed.
+# Needs the Graphviz `dot` program on the PATH (the Python package is installed
+# with BioDYM); skipped with a warning if it is missing.
 
 try:
-    # Local import: graphviz is an optional dependency.
+    # Local import: rendering needs the external Graphviz `dot` binary.
     from plotting.graphviz_flow_charts import plot_graphviz_flow_chart_sankey_style
 
     processes_data = all_excel_data["2_1_Definition_Processes"]
@@ -718,7 +719,7 @@ else:
     paired_scenario_stats = None
     print(
         f"{Icons.INFO} No scenario requested Monte Carlo "
-        f"(set 'Run MC' on a scenario in the Scenario Manager)."
+        f"(tick 'Paired MC' on a scenario in the SystemDefiner's Calculation page)."
     )
 
 # ## 4.2 Monte Carlo Analysis
@@ -1007,7 +1008,7 @@ kpi_dashboard.generate_kpi_dashboard(
     mfa_results_baseline, process_logic_map, kpi_output_path
 )
 
-print(format_step(Icons.EXPORT, "5.2", "Exporting baseline results..."))
+print(format_step(Icons.EXPORT, "5.1", "Exporting baseline results..."))
 output_file = config.output_file(study_name, "results", "results_baseline.xlsx")
 utils.export_results_to_excel(
     mfa_results_baseline, output_file, input_file_path=input_file
@@ -1018,7 +1019,7 @@ print(format_success(f"Baseline results exported to: {output_file}"))
 #
 # Export the Sankey diagram in four formats for use in external tools.
 #
-# > **Element layers:** Each element (material, WC, DM, CC) produces a separate
+# > **Element layers:** Each element (material, WC, DM, TC, …) produces a separate
 # > Sankey file — Sankey tools display one flow layer at a time. All elements are
 # > exported by default; restrict via `export_elements` in the config block below.
 #

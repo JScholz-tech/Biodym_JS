@@ -55,12 +55,12 @@ def _canon_lifetime_type(name, default="Normal"):
 
 
 def _weibull_shape_scale_from_mean_std(mean, std):
-    """Derive Weibull shape k and scale λ from distribution mean and std.
+    """Derive Weibull shape κ (code: k) and scale λ from distribution mean and std.
 
     Solves Γ(1+2/k)/Γ(1+1/k)² - 1 = (std/mean)² numerically via brentq,
     then computes λ = mean / Γ(1+1/k).
 
-    Returns (k=0, λ=mean) on failure — caller should fall back to Fixed lifetime.
+    Returns (κ=0, λ=mean) on failure — caller should fall back to Fixed lifetime.
     """
     if mean <= 0:
         return 0.0, 0.0
