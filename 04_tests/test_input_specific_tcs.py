@@ -687,7 +687,9 @@ def test_ordinary_editor_field_names_are_unchanged(client):
     html = client.get("/T02_Splitting_a_flow/tcs/1").text
     assert 'name="tc_F_01_02_material"' in html
     assert "__via" not in html
-    assert "Inflow" not in html
+    # The per-inflow block header; "Inflow" alone also occurs in the logic
+    # glossary embedded in every page (Transformer_InflowCompositionBased).
+    assert "<strong>Inflow " not in html
 
 
 def test_ordinary_editor_still_saves():

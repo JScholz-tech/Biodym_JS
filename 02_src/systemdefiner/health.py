@@ -144,6 +144,8 @@ def _model_health(cfg) -> list[dict]:
     tc_pids_with_data = {
         tc.process_id for tc in cfg.transfer_coefficients
         if tc.time_series or tc.values  # has actual data, not just an empty stub
+        # a flow role is a definition too: a remainder flow has no numbers
+        or tc.scope != "all" or tc.amount != "share"
     }
     for p in cfg.processes:
         if p.logic in _tc_elig and p.tc_config != TCConfig.no_tc:

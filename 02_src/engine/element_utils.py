@@ -13,6 +13,7 @@ Mathematical notation (see bioDYM_mathematical_formulas.md §1.1, §2.3, §6.2):
     ch(e)          ←→  build_element_children_map(...)[e]
     ρ_f^e(t)       ←→  per-node residual in validate_element_hierarchy()
     exhaustive(e)  ←→  inferred node completeness in validate_exhaustive_hierarchy()
+    Σ ch(e) > e    ←→  find_children_exceeding_parent() ("over", every node)
 """
 
 import numpy as np
@@ -512,5 +513,80 @@ def validate_exhaustive_hierarchy(mfa_system, tolerance=0.1):
 
         if deviating:
             violations[parent_name] = deviating
+
+    return violations
+
+
+def find_children_exceeding_parent(mfa_system, rtol=1e-4, atol_scale=1e-9):
+    """Flag flows where the children of a node carry more mass than the node.
+
+    The "over" half of `validate_element_hierarchy`, made safe to run on every
+    solve. "Under" is legitimate on a partially tracked node (DM → {TC} with ash,
+    H and O not modelled), which is why the solver only checks nodes declared
+    exhaustive. "Over" is never legitimate: a flow cannot carry more carbon than
+    dry matter, whatever else the dry matter contains. That gap let a Transformer
+    whose DM and TC coefficients were sampled independently in Monte Carlo send
+    more carbon than dry matter to the atmosphere without any check noticing —
+    every element balances on its own, so `Consistency_Check` passes too.
+
+    Unlike the percentage checks, a parent of exactly zero is *not* skipped:
+    TC > 0 on a flow with DM = 0 is the clearest case of all.
+
+    For every node e with ch(e) != {}, every flow f and year t:
+
+        excess = Σ_{e' ∈ ch(e)} F_f^{e'}(t) - F_f^e(t)
+
+    is reported when ``excess > rtol * |F_f^e(t)| + atol``, where ``atol`` is
+    ``atol_scale`` times the largest absolute value on that flow (so round-off
+    on a large flow is not mistaken for a violation, and a tiny flow is still
+    checked).
+
+    Returns
+    -------
+    dict
+        ``{node_name: [(flow_label, year, children_sum, parent_value), ...]}``.
+        Empty when no flow anywhere has children exceeding their parent.
+    """
+    elements = list(mfa_system.Elements)
+    element_hierarchy = getattr(mfa_system, "_element_hierarchy", None)
+    if not element_hierarchy:
+        return {}
+
+    children_map = build_element_children_map(element_hierarchy, elements)
+    if not children_map:
+        return {}
+
+    flow_labels = flow_display_labels(mfa_system)
+    years = list(mfa_system.IndexTable.Classification["Time"].Items)
+
+    violations = {}
+    for parent_name, child_names in children_map.items():
+        if parent_name not in elements:
+            continue
+        parent_idx = elements.index(parent_name)
+        child_idx = [elements.index(c) for c in child_names]
+
+        exceeding = []
+        for flow_id, flow in mfa_system.FlowDict.items():
+            values = flow.Values
+            parent_values = values[:, parent_idx]
+            children_sum = values[:, child_idx].sum(axis=1)
+            atol = atol_scale * float(np.max(np.abs(values))) if values.size else 0.0
+            excess = children_sum - parent_values
+            bad = excess > rtol * np.abs(parent_values) + atol
+            if not np.any(bad):
+                continue
+            flow_label = flow_labels[flow_id]
+            for year_idx in np.flatnonzero(bad):
+                exceeding.append(
+                    (
+                        flow_label,
+                        years[year_idx],
+                        float(children_sum[year_idx]),
+                        float(parent_values[year_idx]),
+                    )
+                )
+        if exceeding:
+            violations[parent_name] = exceeding
 
     return violations

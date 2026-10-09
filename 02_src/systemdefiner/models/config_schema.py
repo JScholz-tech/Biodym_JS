@@ -52,6 +52,7 @@ class ProcessLogic(str, Enum):
     input_substitution = "Input_Substitution"
     splitter_input_specific = "Splitter_InputSpecific"
     transformer_input_specific = "Transformer_InputSpecific"
+    transformer_inflow_composition = "Transformer_InflowCompositionBased"
 
 
 #: Logics whose outflows are driven by transfer coefficients.
@@ -68,8 +69,14 @@ TC_ELIGIBLE_LOGICS = frozenset(
         ProcessLogic.dsm_component,
         ProcessLogic.splitter_input_specific,
         ProcessLogic.transformer_input_specific,
+        ProcessLogic.transformer_inflow_composition,
     }
 )
+
+#: Logics whose outflows carry flow roles (pure / remainder, see
+#: engine/flow_roles.py): outflows defined by a rule on the inflow composition
+#: rather than by fixed per-element coefficients alone.
+FLOW_ROLE_LOGICS = frozenset({ProcessLogic.transformer_inflow_composition})
 
 #: TC-driven logics that route *material* and carry composition along, as
 #: opposed to the Transformer family which applies a coefficient per element.
@@ -267,6 +274,13 @@ class TransferCoefficient(_Referenced):
     logic (see ``INPUT_SPECIFIC_LOGICS``) it names the *inflow* this coefficient
     applies to, so the process carries one row per (inflow, outflow) pair and
     each inflow's row sums to 1.
+
+    ``scope`` / ``pure_elements`` / ``amount`` are the flow role (Transformer
+    only, see ``engine/flow_roles.py``). The default — scope ``all``, amount
+    ``share`` — is an ordinary coefficient row. A *pure* flow carries only the
+    named elements and everything below them; a *remainder* flow takes what the
+    other outflows leave, so it has no coefficients of its own. A pure-share
+    flow keeps one coefficient per pure element in ``values``.
     """
 
     process_id: int
@@ -275,6 +289,9 @@ class TransferCoefficient(_Referenced):
     values: dict[str, float] = {}  # static: element -> fraction
     time_series: list[DynamicTCPoint] = []  # dynamic: linearly interpolated
     inflow_id: str = ""  # blank => aggregate TC over all inflows
+    scope: Literal["all", "pure"] = "all"  # flow role: which elements
+    pure_elements: list[str] = []  # scope "pure": the element set S
+    amount: Literal["share", "remainder"] = "share"  # flow role: how much
 
 
 #: Plot layouts and display units offered by the editor (plan 261006 D1/D2).

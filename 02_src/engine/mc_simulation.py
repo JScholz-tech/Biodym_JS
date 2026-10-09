@@ -368,6 +368,9 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
         issues += mc_validation.tc_coverage_issues(
             [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
             _outflows_by_process(mfa_system),
+            # Role processes are never normalised: their remainder flow takes
+            # what the drawn shares leave, so a partial group is intended.
+            skip_processes=set(getattr(mfa_system, "_flow_roles", None) or {}),
             process_names={p.ID: p.Name for p in mfa_system.ProcessList},
         )
         mc_validation.raise_if_errors(issues)
@@ -488,7 +491,7 @@ def preflight_validate(
     logic = process_logic_map or {}
     self_normalising = {
         pid for pid, lg in logic.items() if str(lg) in ("DSM", "DSM_Component")
-    }
+    } | set(getattr(mfa_system, "_flow_roles", None) or {})
     context += mc_validation.tc_coverage_issues(
         [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
         _outflows_by_process(mfa_system),
@@ -814,6 +817,82 @@ def _group_tc_params(uncertainty_params):
     return tc_groups
 
 
+def _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id):
+    """Σ of one element's share coefficients of a role process, per year.
+
+    Sampled values come from ``tc_updates``, all others from the system's
+    parameters (every coefficient of a role process belongs to a share flow —
+    remainder flows have none).
+    """
+    total = 0.0
+    for name, param in mfa_system.ParameterDict.items():
+        if not name.startswith("TC_"):
+            continue
+        key = _parse_tc_group_key(name)
+        if key is None or key[0] != elem_prefix or key[1] != process_id or key[2] is not None:
+            continue
+        value = tc_updates.get(name, param.Values)
+        if isinstance(value, dict):
+            value = value.get("value")
+        total = total + np.asarray(value, dtype=float)
+    return np.atleast_1d(total)
+
+
+def _redraw_infeasible_role_tcs(
+    tc_updates, mfa_system, uncertainty_params, rng=None, max_retries=100, stats=None
+):
+    """Redraws sampled TCs of a role process whose shares exceed the inflow.
+
+    The share coefficients of a Transformer with flow roles are absolute
+    fractions of one inflow; the remainder flow takes the rest. A draw where
+    they sum to more than 1 for an element is physically impossible (it would
+    leave a negative remainder). It is redrawn — the sampled TCs of that
+    process and element only — up to ``max_retries`` times. Every redraw is
+    counted in ``stats["role_redraws"][process_id]``: rejection trims the
+    tails of the input distributions, so it has to stay visible.
+
+    The material coefficient (E1) is skipped: material is derived.
+
+    Raises
+    ------
+    ValueError
+        When no feasible draw is found.
+    """
+    role_processes = set(getattr(mfa_system, "_flow_roles", None) or {})
+    if not role_processes or not uncertainty_params:
+        return
+    groups = {}
+    for tc_name in tc_updates:
+        if not tc_name.startswith("TC_"):
+            continue
+        base = uncertainty_params.get(tc_name, {}).get("tc_id", tc_name)
+        key = _parse_tc_group_key(base)
+        if key is None or key[1] not in role_processes or key[0] in (None, "E1"):
+            continue
+        groups.setdefault((key[0], key[1]), []).append(tc_name)
+
+    for (elem_prefix, process_id), names in groups.items():
+        attempts = 0
+        while np.any(
+            _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id) > 1.0 + 1e-12
+        ):
+            if attempts >= max_retries:
+                raise ValueError(
+                    f"Process {process_id} (flow roles), element {elem_prefix}: no "
+                    f"draw with share coefficients summing to ≤ 1 found in "
+                    f"{max_retries} attempts — the sampled ranges of {names} leave "
+                    "no room for the remainder flow."
+                )
+            redraw = sample_parameters(
+                {n: uncertainty_params[n] for n in names}, rng=rng
+            )
+            tc_updates.update(redraw)
+            attempts += 1
+        if attempts and stats is not None:
+            redraws = stats.setdefault("role_redraws", {})
+            redraws[process_id] = redraws.get(process_id, 0) + attempts
+
+
 def normalize_tc_updates(
     tc_updates, mfa_system, uncertainty_params=None, max_retries=100, rng=None
 ):
@@ -862,7 +941,11 @@ def normalize_tc_updates(
         window = (defn.get("start_year"), defn.get("end_year"))
         tc_groups.setdefault((*base_key, window), {})[tc_name] = value
 
+    role_processes = set(getattr(mfa_system, "_flow_roles", None) or {})
     for (elem_prefix, process_id, via, window), group in tc_groups.items():
+        if process_id in role_processes:
+            # A remainder flow takes what these leave: never scale them to 1.
+            continue  # feasibility (Σ ≤ 1) is enforced by _redraw_infeasible_role_tcs
         if len(group) < 2:
             continue  # Single TC — nothing to normalize
 
@@ -1173,6 +1256,12 @@ def _run_single_mc_iteration(
         uncertainty_params=uncertainty_params,
         rng=norm_rng,
     )
+    # Transformers with flow roles are not normalised; their share coefficients
+    # only have to leave a non-negative remainder.
+    role_stats = {}
+    _redraw_infeasible_role_tcs(
+        tc_updates, mfa_system_setup, uncertainty_params, rng=norm_rng, stats=role_stats
+    )
 
     # --- 3d2. Upgrade year-windowed TC entries to dict format (after normalization) ---
     for param_name in list(tc_updates.keys()):
@@ -1236,13 +1325,25 @@ def _run_single_mc_iteration(
         bom_params=bom_params or {},
         flow_cap_params=flow_cap_params or {},
         substitution_params=substitution_params or {},
+        # Never raise on a hierarchy violation inside the loop: a raising
+        # iteration is skipped, and dropping exactly the inconsistent draws
+        # would bias the results without a trace. Count them instead.
+        strict_hierarchy=False,
     )
 
     # --- 3f. Collect Results ---
     iteration_results = {
         "iteration": iteration_num,
         "converged": bool(solver_info.get("converged", True)),
+        "hierarchy_over_flow_years": int(
+            solver_info.get("hierarchy_over_flow_years", 0)
+        ),
     }
+    if getattr(mfa_system_setup, "_flow_roles", None):
+        # Only for studies with flow roles, so no other results change shape.
+        iteration_results["role_redraws"] = int(
+            sum(role_stats.get("role_redraws", {}).values())
+        )
     for param, value in tc_updates.items():
         # Windowed TCs are stored as dicts; record the scalar sample only.
         iteration_results[f"{param}_sample"] = (
@@ -1805,6 +1906,23 @@ def run_mc_simulation(
             "[MC] WARNING: non-converged iterations are included in the results "
             "(filter on the 'converged' column to exclude them)."
         )
+    n_hierarchy_over = sum(
+        1 for r in results_list if r.get("hierarchy_over_flow_years", 0) > 0
+    )
+    n_role_redraws = sum(r.get("role_redraws", 0) for r in results_list)
+    if n_role_redraws:
+        print(
+            f"[MC] Flow roles: {n_role_redraws} draw(s) redrawn because share "
+            "coefficients exceeded the inflow — the sampled distributions are "
+            "truncated there (see the 'role_redraws' column)."
+        )
+    if n_hierarchy_over:
+        print(
+            f"[MC] WARNING: {n_hierarchy_over} of {n_success} iterations have flows "
+            "where child elements exceed their parent (e.g. more TC than DM) — "
+            "see the 'hierarchy_over_flow_years' column. Usually independently "
+            "sampled per-element TCs on one Transformer outflow."
+        )
 
     results_df = pd.DataFrame(results_list)
     results_df.attrs["mc_summary"] = {
@@ -1812,6 +1930,8 @@ def run_mc_simulation(
         "n_success": n_success,
         "n_failed": n_failed,
         "n_nonconverged": n_nonconverged,
+        "n_hierarchy_over": n_hierarchy_over,
+        "n_role_redraws": n_role_redraws,
         "failed_runs": failed_runs,
         "seed": seed,
         "flows_recorded": record_flows,

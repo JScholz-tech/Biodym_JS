@@ -943,6 +943,7 @@ _KNOWN_PROCESS_LOGICS = (
     "Input_Substitution",
     "Splitter_InputSpecific",
     "Transformer_InputSpecific",
+    "Transformer_InflowCompositionBased",
 )
 _LOGIC_LOOKUP = {logic.lower(): logic for logic in _KNOWN_PROCESS_LOGICS}
 
@@ -1147,6 +1148,86 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
     return flow_tc_map, process_logic_map
 
 
+#: The process logic whose outflows carry flow roles (engine/flow_roles.py).
+ROLE_LOGIC = "Transformer_InflowCompositionBased"
+
+
+def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map):
+    """Validated flow roles: ``{process_id: {flow_id: FlowRole}}``.
+
+    Every outflow of a ``Transformer_InflowCompositionBased`` process is listed —
+    undeclared ones as normal share flows — so the solver never has to guess.
+    Roles belong to that logic alone: a regular Transformer keeps its plain
+    per-element coefficients (summing to 1), a Splitter keeps the inflow
+    composition by definition.
+    """
+    # Lazy: engine imports this module, so a top-level import would be circular.
+    from engine.flow_roles import FlowRole, FlowRoleError, has_roles, validate_process_roles
+
+    declared = data_loader.load_flow_roles(all_excel_data)
+    role_pids = {
+        pid for pid, logic in process_logic_map.items() if logic == ROLE_LOGIC
+    }
+    roles = {}
+    for pid in sorted(set(declared) | role_pids):
+        by_flow = declared.get(pid, {})
+        logic = process_logic_map.get(pid)
+        if logic != ROLE_LOGIC:
+            raise FlowRoleError(
+                f"Process {pid} ({logic}) declares flow roles (pure / remainder "
+                f"outflows), which only the logic {ROLE_LOGIC} has. Switch the "
+                f"process to {ROLE_LOGIC}, or remove the roles."
+            )
+        if not has_roles(by_flow):
+            raise FlowRoleError(
+                f"Process {pid} ({ROLE_LOGIC}) has no remainder outflow. Mark the "
+                "outflow that takes what the others leave as 'remainder' — or use a "
+                "regular Transformer if every coefficient is a fixed share."
+            )
+        outflows = [f.Name for f in mfa_system.FlowDict.values() if f.P_Start == pid]
+        unknown = sorted(set(by_flow) - set(outflows))
+        if unknown:
+            raise FlowRoleError(
+                f"Process {pid}: flow roles name {unknown}, which are not outflows of "
+                f"this process (outflows: {outflows})."
+            )
+        process_roles = {
+            fid: FlowRole.from_spec(by_flow.get(fid)) for fid in outflows
+        }
+        validate_process_roles(
+            pid, process_roles, mfa_system.Elements, mfa_system._element_hierarchy
+        )
+        for fid, role in process_roles.items():
+            own_tcs = sorted(e for e in (flow_tc_map.get(fid) or {}) if e != "material")
+            if role.is_normal:
+                # The Transformer kernel passes an element without a TC through
+                # in full — next to a remainder flow that double-counts it.
+                missing = [
+                    e for e in mfa_system.Elements if e != "material" and e not in own_tcs
+                ]
+                if missing:
+                    raise FlowRoleError(
+                        f"Process {pid}, flow {fid}: a share flow of a process with "
+                        f"flow roles needs a coefficient for every element; missing "
+                        f"{missing} (enter 0 where the flow carries none)."
+                    )
+            if role.amount == "remainder" and own_tcs:
+                raise FlowRoleError(
+                    f"Process {pid}, flow {fid}: a remainder flow takes what the other "
+                    f"outflows leave, but it also has coefficients for {own_tcs}. "
+                    "Delete them."
+                )
+            if role.scope == "pure" and role.amount == "share":
+                extra = sorted(set(own_tcs) - set(role.pure_elements))
+                if extra:
+                    raise FlowRoleError(
+                        f"Process {pid}, flow {fid}: pure in {list(role.pure_elements)}, "
+                        f"but it also has coefficients for {extra}. Delete them."
+                    )
+        roles[pid] = process_roles
+    return roles
+
+
 def define_flows_and_parameters(mfa_system, all_excel_data, debug_mode=False):
     """Orchestrates the definition of flows and all model parameters.
 
@@ -1280,6 +1361,12 @@ def define_flows_and_parameters(mfa_system, all_excel_data, debug_mode=False):
     # receive the system (scenario_engine.check_mass_balance) tell boundary
     # processes such as Input_Substitution from internal ones.
     mfa_system._process_logic_map = process_logic_map
+
+    # Transformer flow roles (pure / remainder outflows), validated once here so
+    # a bad declaration fails at setup, not deep inside the solver loop.
+    mfa_system._flow_roles = _build_flow_roles(
+        mfa_system, all_excel_data, flow_tc_map, process_logic_map
+    )
 
     # ODYM compliance: Check system consistency with error handling
     try:

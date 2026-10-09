@@ -391,6 +391,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if p.logic not in SPLITTERISH_LOGICS and p.logic not in (
             ProcessLogic.transformer,
             ProcessLogic.transformer_input_specific,
+            ProcessLogic.transformer_inflow_composition,
         ):
             continue
         proc_tcs = [
@@ -400,6 +401,22 @@ def check_config_consistency(cfg) -> list[dict]:
         ]
         if not proc_tcs:
             continue  # "no TCs defined" is _model_health's warning
+        if any(
+            tc.scope != "all" or tc.amount != "share"
+            for tc in cfg.transfer_coefficients
+            if tc.process_id == p.id
+        ):
+            # Flow roles: a remainder flow takes what the shares leave, so the
+            # shares must stay ≤ 1 per element, not equal it.
+            for elem in elements[1:]:
+                total = sum(tc.values.get(elem, 0.0) for tc in proc_tcs)
+                if total > 1.0 + 1e-9:
+                    warn(
+                        f"P{p.id} {p.name}: share TCs for '{elem}' sum to "
+                        f"{total:.4f} — more than the process receives, so its "
+                        f"remainder flow would turn negative."
+                    )
+            continue
         validate_elements = (
             elements[:1] if p.logic in SPLITTERISH_LOGICS else elements[1:]
         )
@@ -938,7 +955,11 @@ _COMPOSITION_PRESERVING = SPLITTERISH_LOGICS | {
     ProcessLogic.flowcap,
     ProcessLogic.output,
 }
-_TRANSFORMERS = (ProcessLogic.transformer, ProcessLogic.transformer_input_specific)
+_TRANSFORMERS = (
+    ProcessLogic.transformer,
+    ProcessLogic.transformer_input_specific,
+    ProcessLogic.transformer_inflow_composition,
+)
 
 
 def _tc_ratio_range(tc, child, parent, years):
@@ -1279,6 +1300,9 @@ def mc_parameter_issues(cfg) -> list[dict]:
         skip_processes={
             p.id for p in cfg.processes
             if p.logic in (ProcessLogic.dsm, ProcessLogic.dsm_component)
+        } | {  # flow roles: a remainder flow absorbs the drawn shares
+            t.process_id for t in cfg.transfer_coefficients
+            if t.scope != "all" or t.amount != "share"
         },
         process_names={p.id: p.name for p in cfg.processes},
     ))

@@ -91,6 +91,8 @@
           <span class="tag" title="Engine uses material TC only; element composition is inherited from inflow">material only</span>
           {% elif p.logic.value == "Transformer" %}
           <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per element">per element</span>
+          {% elif p.logic.value == "Transformer_InflowCompositionBased" %}
+          <span class="tag" style="background:var(--primary);color:#fff" title="Share, pure and remainder outflows derived from the inflow composition">rule-based</span>
           {% else %}
           <span class="muted">—</span>
           {% endif %}

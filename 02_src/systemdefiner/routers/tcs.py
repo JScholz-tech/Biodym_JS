@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from systemdefiner import storage
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
+    FLOW_ROLE_LOGICS,
     INPUT_SPECIFIC_LOGICS,
     SPLITTERISH_LOGICS,
     TC_ELIGIBLE_LOGICS,
@@ -34,7 +35,11 @@ router = APIRouter()
 #: The Transformer family: a coefficient per element, rather than one for
 #: material with the composition carried along.
 _TRANSFORMER_LOGICS = frozenset(
-    {ProcessLogic.transformer, ProcessLogic.transformer_input_specific}
+    {
+        ProcessLogic.transformer,
+        ProcessLogic.transformer_input_specific,
+        ProcessLogic.transformer_inflow_composition,
+    }
 )
 
 
@@ -60,6 +65,53 @@ def _tc_refs_field(flow_id: str, via_pid) -> str:
     if via_pid is None:
         return f"refs_{flow_id}"
     return f"refs_{flow_id}__via{via_pid}"
+
+
+#: Flow-role choices of the static editor: label key -> (scope, amount).
+#: See engine/flow_roles.py. Transformer only, aggregate (not input-specific).
+ROLE_CHOICES = {
+    "normal": ("all", "share"),
+    "pure_share": ("pure", "share"),
+    "pure_remainder": ("pure", "remainder"),
+    "remainder": ("all", "remainder"),
+}
+ROLE_LABELS = {
+    "normal": "Share (normal)",
+    "pure_share": "Pure + share",
+    "pure_remainder": "Pure + remainder",
+    "remainder": "Remainder",
+}
+
+
+def _role_field(flow_id: str) -> str:
+    return f"role_{flow_id}"
+
+
+def _pure_field(flow_id: str) -> str:
+    return f"pure_{flow_id}"
+
+
+def _role_key(tc) -> str:
+    """The editor's role choice for a stored TC row (None -> normal)."""
+    if tc is None:
+        return "normal"
+    for key, (scope, amount) in ROLE_CHOICES.items():
+        if (tc.scope, tc.amount) == (scope, amount):
+            return key
+    return "normal"
+
+
+def _roles_supported(process) -> bool:
+    return process.logic in FLOW_ROLE_LOGICS
+
+
+def _hierarchy_dict(cfg) -> dict:
+    """``{id: {"name", "parent"}}`` — the engine's hierarchy shape, from the rules."""
+    out = {0: {"name": "material", "parent": None}}
+    for rule in cfg.element_hierarchy:
+        for child in rule.children:
+            out[len(out)] = {"name": child, "parent": rule.parent}
+    return out
 
 
 def _tc_groups(cfg, process, pid):
@@ -107,6 +159,8 @@ def _tc_rows(cfg, process, pid, outgoing_flows):
                     "flow": flow,
                     "tc_values": tc.values if tc else {},
                     "refs": tc.refs if tc else [],
+                    "role": _role_key(tc),
+                    "pure": ", ".join(tc.pure_elements) if tc else "",
                 }
             )
         g["rows"] = rows
@@ -257,6 +311,10 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                 is_transformer=is_transformer,
                 field_name=_tc_field,
                 refs_field_name=_tc_refs_field,
+                roles_supported=_roles_supported(process),
+                role_labels=ROLE_LABELS,
+                role_field=_role_field,
+                pure_field=_pure_field,
                 is_input_specific=process.logic in INPUT_SPECIFIC_LOGICS,
             ),
         )
@@ -290,6 +348,10 @@ async def tc_save(request: Request, name: str, pid: int):
         )
 
     outgoing_flows = [f for f in cfg.flows if f.from_process == pid]
+    # Flow roles are not edited by the dynamic table; keep them across a save.
+    prior_roles = {
+        tc.flow_id: tc for tc in cfg.transfer_coefficients if tc.process_id == pid
+    }
     cfg.transfer_coefficients = [
         tc for tc in cfg.transfer_coefficients if tc.process_id != pid
     ]
@@ -356,6 +418,11 @@ async def tc_save(request: Request, name: str, pid: int):
                     tc_type="dynamic",
                     time_series=points,
                     refs=refs,
+                    scope=getattr(prior_roles.get(flow.id), "scope", "all"),
+                    pure_elements=list(
+                        getattr(prior_roles.get(flow.id), "pure_elements", []) or []
+                    ),
+                    amount=getattr(prior_roles.get(flow.id), "amount", "share"),
                 )
             )
 
@@ -372,7 +439,8 @@ async def tc_save(request: Request, name: str, pid: int):
             sorted(set.intersection(*year_sets)) if year_sets and all(year_sets) else []
         )
         errors = []
-        for year in common_years:
+        has_roles = process.logic in FLOW_ROLE_LOGICS
+        for year in ([] if has_roles else common_years):  # roles: shares <= 1, checked by the engine
             for elem in validate_elements:
                 total = sum(
                     next(
@@ -418,7 +486,10 @@ async def tc_save(request: Request, name: str, pid: int):
             )
 
         # Parse and save expected inflow composition (Transformer only)
-        if process.logic == ProcessLogic.transformer:
+        if process.logic in (
+            ProcessLogic.transformer,
+            ProcessLogic.transformer_inflow_composition,
+        ):
             check_comp: dict = {}
             for key in form.keys():
                 if key.startswith("check_comp_"):
@@ -454,6 +525,7 @@ async def tc_save(request: Request, name: str, pid: int):
             ),
         )
 
+    roles_here = _roles_supported(process)
     saved = []
     for g in groups:
         for flow in outgoing_flows:
@@ -469,6 +541,22 @@ async def tc_save(request: Request, name: str, pid: int):
                 for c in form.getlist(_tc_refs_field(flow.id, g["via_pid"]))
                 if c.strip()
             ]
+            scope, amount, pure = "all", "share", []
+            if roles_here:
+                role = form.get(_role_field(flow.id), "normal")
+                scope, amount = ROLE_CHOICES.get(role, ROLE_CHOICES["normal"])
+                if scope == "pure":
+                    pure = [
+                        p.strip()
+                        for p in (form.get(_pure_field(flow.id), "") or "").split(",")
+                        if p.strip()
+                    ]
+                # A remainder flow has no numbers; a pure-share flow keeps one
+                # coefficient per pure element and nothing else.
+                if amount == "remainder":
+                    values = {}
+                elif scope == "pure":
+                    values = {e: v for e, v in values.items() if e in pure}
             saved.append(
                 TransferCoefficient(
                     process_id=pid,
@@ -477,22 +565,52 @@ async def tc_save(request: Request, name: str, pid: int):
                     tc_type="static",
                     refs=refs,
                     values=values,
+                    scope=scope,
+                    pure_elements=pure,
+                    amount=amount,
                 )
             )
 
-    # Splitter/DSM validate the material column; Transformer validates the
-    # non-material elements (the engine derives material = sum of WC+DM).
-    # For an input-specific process the invariant is per inflow row: each
-    # inflow must be fully routed on its own, and a shortfall in one row cannot
-    # be paid for by a surplus in another.
-    validate_elements = elements[:1] if is_splitter else elements[1:]
-    for g in groups:
-        row = [tc for tc in saved if tc.inflow_id == g["via_id"]]
-        for elem in validate_elements:
-            total = sum(tc.values.get(elem, 0.0) for tc in row)
-            if abs(total - 1.0) > 1e-6:
-                where = f" (inflow {g['via_id']})" if is_input_specific else ""
-                errors.append(f"{elem}{where}: sum = {total:.4f} (must be 1.0)")
+    has_roles = roles_here  # the rule-based logic always validates as roles
+    if has_roles:
+        # Flow roles: the remainder flow takes what the shares leave, so the
+        # shares must stay <= 1 per element; the declaration itself is checked
+        # by the engine's own rules.
+        from engine.flow_roles import FlowRole, FlowRoleError, validate_process_roles
+
+        for elem in elements[1:]:
+            total = sum(tc.values.get(elem, 0.0) for tc in saved)
+            if total > 1.0 + 1e-6:
+                errors.append(
+                    f"{elem}: share TCs sum to {total:.4f} — more than the "
+                    f"process receives (must be ≤ 1.0 with a remainder flow)"
+                )
+        try:
+            validate_process_roles(
+                pid,
+                {
+                    tc.flow_id: FlowRole(tc.scope, tuple(tc.pure_elements), tc.amount)
+                    for tc in saved
+                },
+                elements,
+                _hierarchy_dict(cfg),
+            )
+        except FlowRoleError as exc:
+            errors.append(str(exc))
+    else:
+        # Splitter/DSM validate the material column; Transformer validates the
+        # non-material elements (the engine derives material = sum of WC+DM).
+        # For an input-specific process the invariant is per inflow row: each
+        # inflow must be fully routed on its own, and a shortfall in one row
+        # cannot be paid for by a surplus in another.
+        validate_elements = elements[:1] if is_splitter else elements[1:]
+        for g in groups:
+            row = [tc for tc in saved if tc.inflow_id == g["via_id"]]
+            for elem in validate_elements:
+                total = sum(tc.values.get(elem, 0.0) for tc in row)
+                if abs(total - 1.0) > 1e-6:
+                    where = f" (inflow {g['via_id']})" if is_input_specific else ""
+                    errors.append(f"{elem}{where}: sum = {total:.4f} (must be 1.0)")
 
     if errors:
         # Re-render with what the user typed, not with what was stored.
@@ -503,6 +621,8 @@ async def tc_save(request: Request, name: str, pid: int):
                     "flow": f,
                     "tc_values": by_key[(f.id, g["via_id"])].values,
                     "refs": by_key[(f.id, g["via_id"])].refs,
+                    "role": _role_key(by_key[(f.id, g["via_id"])]),
+                    "pure": ", ".join(by_key[(f.id, g["via_id"])].pure_elements),
                 }
                 for f in outgoing_flows
             ]
@@ -518,6 +638,10 @@ async def tc_save(request: Request, name: str, pid: int):
                 is_transformer=process.logic in _TRANSFORMER_LOGICS,
                 field_name=_tc_field,
                 refs_field_name=_tc_refs_field,
+                roles_supported=_roles_supported(process),
+                role_labels=ROLE_LABELS,
+                role_field=_role_field,
+                pure_field=_pure_field,
                 is_input_specific=is_input_specific,
             ),
             status_code=422,

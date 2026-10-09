@@ -152,6 +152,15 @@ def save_case_study(config: CaseStudyConfig) -> None:
     path = _config_path(config.name)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = config.model_dump(mode="json")
+    # Flow roles are rare; an ordinary TC row stays as it was written before
+    # roles existed instead of growing three default keys on every save.
+    for tc in data.get("transfer_coefficients", []):
+        if tc.get("scope") == "all":
+            tc.pop("scope")
+        if not tc.get("pure_elements"):
+            tc.pop("pure_elements", None)
+        if tc.get("amount") == "share":
+            tc.pop("amount")
     text = yaml.dump(
         data, default_flow_style=False, allow_unicode=True, sort_keys=False
     )

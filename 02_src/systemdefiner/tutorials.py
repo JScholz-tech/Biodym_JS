@@ -28,6 +28,7 @@ TOPICS: list[tuple[str, list[str]]] = [
     ("Routing and special process logics", [
         "T09_FlowCap", "T10_BOM_Manufacturing", "T16_Complex_Flow_Composition",
         "T17_Input_Substitution", "T31_Input_Specific_TCs", "T32_Circular_Flows",
+        "T33_Transformer_Flow_Roles",
     ]),
     ("Provenance", [
         "T14_References",

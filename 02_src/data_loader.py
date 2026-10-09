@@ -548,6 +548,40 @@ def validate_unified_configuration(excel_data):
     print("--> Unified configuration validation completed.")
 
 
+#: Columns of the ``2_5_Flow_Roles`` sheet (one row per non-ordinary outflow).
+FLOW_ROLE_COLUMNS = ["Process_ID", "Flow_ID", "Scope", "Pure_Elements", "Amount"]
+
+
+def load_flow_roles(all_excel_data):
+    """Reads the Transformer flow roles from the ``2_5_Flow_Roles`` sheet.
+
+    Returns
+    -------
+    dict
+        ``{process_id: {flow_id: {"scope", "pure_elements", "amount"}}}`` —
+        only processes that declare a role. Empty when the sheet is absent,
+        so every input file written before roles existed loads unchanged.
+    """
+    sheet = (all_excel_data or {}).get("2_5_Flow_Roles")
+    if sheet is None or sheet.empty:
+        return {}
+    def _text(value, default):
+        return default if value is None or pd.isna(value) or not str(value).strip() else (
+            str(value).strip().lower()
+        )
+
+    roles = {}
+    for _, row in sheet.dropna(subset=["Process_ID", "Flow_ID"]).iterrows():
+        pure = row.get("Pure_Elements")
+        pure = [] if pd.isna(pure) else [p.strip() for p in str(pure).split(",") if p.strip()]
+        roles.setdefault(int(row["Process_ID"]), {})[str(row["Flow_ID"]).strip()] = {
+            "scope": _text(row.get("Scope"), "all"),
+            "pure_elements": pure,
+            "amount": _text(row.get("Amount"), "share"),
+        }
+    return roles
+
+
 def normalize_dynamic_tcs_by_process(
     tc_params, all_excel_data, elements, debug_mode=False
 ):
@@ -632,8 +666,14 @@ def normalize_dynamic_tcs_by_process(
 
     # Normalize TCs for each process and element
     normalization_count = 0
+    # A process with flow roles has a remainder flow that takes what the share
+    # coefficients leave: they must NOT sum to 1, so scaling them would empty
+    # the remainder. The engine checks "≤ 1" per year instead.
+    role_processes = set(load_flow_roles(all_excel_data))
 
     for (process_id, _via), element_tcs in process_element_tcs.items():
+        if process_id in role_processes:
+            continue
         for element, tc_names in element_tcs.items():
             if len(tc_names) <= 1:
                 continue  # Single TC doesn't need normalization
@@ -789,6 +829,7 @@ def load_tc_parameters(all_excel_data, elements, time_vector, debug_mode=False):
             "DSM_Component",
             "Splitter_InputSpecific",
             "Transformer_InputSpecific",
+            "Transformer_InflowCompositionBased",
         ]:
             if tc_config in ["Static", "Dynamic"]:
                 process_tc_types[int(process_id)] = tc_config
@@ -3002,6 +3043,26 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
     result["2_3_dynamic_TCs"] = (
         pd.DataFrame(dyn_rows) if dyn_rows else pd.DataFrame(columns=_dyn_cols)
     )
+
+    # ── 2_5_Flow_Roles ───────────────────────────────────────────────────────
+    # Only rows that are not ordinary coefficients (see engine/flow_roles.py).
+    # A remainder flow has no coefficients, so it appears here and nowhere else.
+    role_rows = []
+    for tc in tcs:
+        scope = str(tc.get("scope") or "all").strip().lower()
+        amount = str(tc.get("amount") or "share").strip().lower()
+        if scope == "all" and amount == "share":
+            continue
+        role_rows.append(
+            {
+                "Process_ID": tc.get("process_id"),
+                "Flow_ID": tc.get("flow_id", ""),
+                "Scope": scope,
+                "Pure_Elements": ", ".join(tc.get("pure_elements") or []),
+                "Amount": amount,
+            }
+        )
+    result["2_5_Flow_Roles"] = pd.DataFrame(role_rows, columns=FLOW_ROLE_COLUMNS)
 
     # ── 1_2_Data_Flows ───────────────────────────────────────────────────────
     result["1_2_Data_Flows"] = load_flow_data_df_from_yaml(yaml_path)
