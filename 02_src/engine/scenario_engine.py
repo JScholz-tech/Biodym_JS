@@ -207,7 +207,6 @@ def run_paired_mc_analysis(
         )
 
     n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)
-    tc_info_map = _mc.build_tc_info_map(mfa_system_configured, flow_tc_map)
 
     print("\n" + "=" * 60)
     print("🎲 MONTE CARLO × SCENARIOS (paired)")
@@ -231,6 +230,13 @@ def run_paired_mc_analysis(
                 f"  '{name}': {len(names)} background MC parameter(s) superseded "
                 f"by its own modifications ({', '.join(sorted(names))})"
             )
+
+    # Same resolution as _run_single_scenario: callers rarely pass the
+    # initial-stock configs; the configured system carries them.
+    if initial_stock_configs is None:
+        initial_stock_configs = getattr(
+            mfa_system_configured, "_process_initial_stock_configs", None
+        )
 
     systems = ["baseline"] + participating
     rows: Dict[str, list] = {key: [] for key in systems}
@@ -260,7 +266,7 @@ def run_paired_mc_analysis(
                         from engine import flow_cap as _fc
 
                         _fc.register_cap_parameters(system, flow_cap_params)
-                    system, dsm_i, fomp_i, _is_i = system_setup.apply_scenario(
+                    system, dsm_i, fomp_i, is_i = system_setup.apply_scenario(
                         system,
                         defs,
                         key,
@@ -268,6 +274,14 @@ def run_paired_mc_analysis(
                         fomp_params=fomp_params,
                         initial_stock_configs=initial_stock_configs,
                     )
+                    # Register the scenario's initial stocks, as the
+                    # deterministic path does — otherwise an 'IS' modification
+                    # is computed and dropped, and the scenario keeps the
+                    # baseline opening stock.
+                    if is_i:
+                        from . import initial_stock_engine as _ise
+
+                        _ise.apply_initial_stock_values(system, is_i)
                     params = {
                         n: d
                         for n, d in uncertainty_params.items()
@@ -283,7 +297,6 @@ def run_paired_mc_analysis(
                     config_obj,
                     flow_tc_map,
                     process_logic_map,
-                    tc_info_map,
                     lfg_params=lfg_params,
                     bom_params=bom_params,
                     flow_cap_params=flow_cap_params,

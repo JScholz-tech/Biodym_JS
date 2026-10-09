@@ -4,8 +4,7 @@ Top-level folders are number-prefixed (``02_src``, ``06_framework``) for workflo
 ordering, but a digit-prefixed directory cannot be a Python import package. So the
 source root and the ODYM / bioDYM-add-on framework module directories are added to
 ``sys.path`` at runtime instead. These helpers centralise that logic so it is not
-duplicated across the workflow notebook, ``main.py``, ``main_cli.py``, and the test
-``conftest.py``.
+duplicated between the workflow notebook and the test ``conftest.py``.
 """
 
 import os

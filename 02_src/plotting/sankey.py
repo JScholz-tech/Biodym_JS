@@ -3,7 +3,6 @@
 Simplified Sankey Diagram Plotting Module for BioDYM.
 
 Pure automatic positioning using Plotly's built-in layout engine.
-For manual positioning control, use enhanced_sankey.py instead.
 
 Key features:
 - Interactive single-element Sankey diagrams with year/process/flow filtering
@@ -28,7 +27,7 @@ from ipywidgets import (
     SelectMultiple,
     interactive,
 )
-from .registry import display, register as _register_figure
+from .registry import display
 from .themes import element_label, finalize_figure, reference_year
 from typing import Optional
 
@@ -359,7 +358,6 @@ def plot_interactive_sankey(
     """Display an interactive Sankey diagram for MFA results.
 
     Uses Plotly's automatic node positioning exclusively.
-    For manual positioning control, use enhanced_sankey module instead.
 
     Parameters
     ----------
@@ -551,7 +549,7 @@ def plot_interactive_sankey(
     )
     legend_widget = _create_sankey_legend(element_items, color_manager)
 
-    # Layout widgets (matches enhanced_sankey structure)
+    # Layout widgets
     ui = VBox(
         [
             HBox([year_slider, element_dropdown]),
@@ -571,7 +569,7 @@ def plot_interactive_sankey(
         min_flow_value=threshold_slider,
     )
 
-    # Display (matches enhanced_sankey: VBox with controls and figure)
+    # Display: VBox with controls and figure
     display(VBox([ui, fig]))
 
     # Initial draw - explicitly trigger update with default values

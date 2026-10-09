@@ -27,9 +27,8 @@ except ImportError:
     )
     if odym_path not in sys.path:
         sys.path.insert(0, odym_path)
-    import ODYM_Classes as msc  # type: ignore
 
-from data_loader import normalize_dynamic_tcs_by_process, load_tc_parameters
+from data_loader import load_tc_parameters
 
 
 @pytest.fixture

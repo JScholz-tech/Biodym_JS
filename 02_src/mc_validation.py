@@ -469,6 +469,37 @@ def multiply_baseline_issue(name: str, defn: Mapping, baseline_known: bool) -> O
     )
 
 
+def unknown_tc_issues(
+    tc_rows: Iterable[tuple[str, Mapping]], known_ids: Iterable[str]
+) -> list[MCIssue]:
+    """Error for a TC row whose ID names no transfer coefficient of the model.
+
+    Such a row is drawn and recorded as a ``_sample`` column but never applied
+    (the solver skips update keys it does not know), so the run silently has no
+    uncertainty on that TC. Typical cause: the legacy ``TC_ff_tt`` form in a
+    model whose TCs are element-prefixed (``TC_E1_ff_tt``).
+    """
+    known = {str(k) for k in known_ids}
+    issues: list[MCIssue] = []
+    seen: set = set()
+    for key, defn in tc_rows:
+        real = base_name(key, defn)
+        parsed = parse_tc_name(real)
+        if parsed is None or real in known or real in seen:
+            continue
+        seen.add(real)
+        _, frm, to, via = parsed
+        tail = f"_{frm:02d}_{to:02d}" + (f"_via{via}" if via is not None else "")
+        near = sorted(k for k in known if re.fullmatch(r"TC_(E\d+_)?" + re.escape(tail[1:]), k))
+        hint = f" Did you mean {', '.join(near)}?" if near else ""
+        issues.append(MCIssue(
+            "error", real, "", None,
+            f"matches no transfer coefficient of the model, so it would be drawn "
+            f"but never applied.{hint}",
+        ))
+    return issues
+
+
 def tc_coverage_issues(
     tc_rows: Iterable[tuple[str, Mapping]],
     outflows: Mapping[int, list],

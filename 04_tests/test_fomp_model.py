@@ -8,7 +8,6 @@ calculation functions to ensure their numerical and scientific correctness.
 
 import sys
 import os
-import pytest
 import numpy as np
 import copy
 

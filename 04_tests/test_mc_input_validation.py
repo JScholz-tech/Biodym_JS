@@ -320,7 +320,8 @@ def _three_way_system():
     flows = {"F_01_02": _flow(1, 2), "F_01_03": _flow(1, 3), "F_01_04": _flow(1, 4),
              "F_00_01": _flow(0, 1)}
     procs = [SimpleNamespace(ID=i, Name=f"Proc{i}") for i in range(5)]
-    return SimpleNamespace(FlowDict=flows, ProcessList=procs, ParameterDict={})
+    tcs = {f"TC_E1_01_0{k}": SimpleNamespace(Values=0.3) for k in (2, 3, 4)}
+    return SimpleNamespace(FlowDict=flows, ProcessList=procs, ParameterDict=tcs)
 
 
 def test_partial_nway_coverage_warns_at_preflight(capsys):
@@ -407,3 +408,37 @@ def test_tutorials_pass_mc_validation(study, capsys):
         parts["process_logic_map"],
     )
     assert issues == [], [i.message for i in issues]
+
+
+# ── 6. TC row that names no TC of the model ──────────────────────────────────
+
+
+def _system_with_tcs(*tc_ids):
+    sysm = _three_way_system()
+    sysm.ParameterDict = {t: SimpleNamespace(Values=0.3) for t in tc_ids}
+    return sysm
+
+
+def test_unknown_tc_id_raises_at_preflight():
+    """A legacy-format ID (TC_01_02) when the model's TCs are element-prefixed
+    (TC_E1_01_02) used to be drawn, recorded and never applied — silently."""
+    uparams = {"TC_01_02": {"distribution": "normal", "mean": 0.3, "std": 0.05}}
+    sysm = _system_with_tcs("TC_E1_01_02", "TC_E1_01_03", "TC_E1_01_04")
+    with pytest.raises(ValueError) as exc:
+        preflight_validate(uparams, sysm, {}, {}, {1: "Transformer"})
+    msg = str(exc.value)
+    assert "TC_01_02" in msg and "matches no transfer coefficient" in msg
+    assert "TC_E1_01_02" in msg  # the likely intended ID is suggested
+
+
+def test_known_tc_ids_pass_the_existence_check(capsys):
+    ids = ("TC_E1_01_02", "TC_E1_01_03", "TC_E1_01_04")
+    uparams = {t: {"distribution": "normal", "mean": 0.3, "std": 0.05} for t in ids}
+    preflight_validate(uparams, _system_with_tcs(*ids), {}, {}, {1: "Transformer"})
+
+
+def test_windowed_tc_key_is_checked_by_its_real_id():
+    uparams = {"TC_E1_01_09::1": {"distribution": "normal", "mean": 0.3, "std": 0.05,
+                                  "tc_id": "TC_E1_01_09", "start_year": 2030}}
+    with pytest.raises(ValueError, match="TC_E1_01_09"):
+        preflight_validate(uparams, _system_with_tcs("TC_E1_01_02"), {}, {}, {1: "Transformer"})

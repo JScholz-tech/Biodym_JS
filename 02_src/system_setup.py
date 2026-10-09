@@ -21,7 +21,6 @@ odym_path = os.path.join(
 if odym_path not in sys.path:
     sys.path.insert(0, odym_path)
 
-# These are imported by main.py and are available in this namespace
 import ODYM_Classes as msc  # noqa: E402
 import data_loader  # noqa: E402
 

@@ -483,6 +483,11 @@ def preflight_validate(
         if iss is not None:
             context.append(iss)
 
+    issues += mc_validation.unknown_tc_issues(
+        [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
+        [k for k in getattr(mfa_system, "ParameterDict", {}) if str(k).startswith("TC_")],
+    )
+
     logic = process_logic_map or {}
     self_normalising = {
         pid for pid, lg in logic.items() if str(lg) in ("DSM", "DSM_Component")
@@ -1071,35 +1076,6 @@ def _enforce_physical_bounds(
     return sampled_params
 
 
-def build_tc_info_map(mfa_system_setup, input_data):
-    """Map each TC parameter name to its process and its sibling TCs.
-
-    Used to propagate a sampled splitter TC to its siblings before
-    normalisation. Extracted from ``run_mc_simulation`` so the paired
-    MC-within-scenarios path builds the map the same way rather than
-    reimplementing it.
-    """
-    tc_info_map = {}
-    static_tc_defs = input_data.get("2_2_static_TCs")
-    if static_tc_defs is None:
-        return tc_info_map
-    for _, row in static_tc_defs.iterrows():
-        process_id = row.get("Process_ID")
-        if pd.isna(process_id):
-            continue
-        all_tcs = [
-            row.get(f"TC_{elem}_ID")
-            for elem in mfa_system_setup.Elements
-            if f"TC_{elem}_ID" in row and pd.notna(row.get(f"TC_{elem}_ID"))
-        ]
-        for tc_name in all_tcs:
-            tc_info_map[tc_name] = {
-                "process_id": int(process_id),
-                "sibling_tcs": all_tcs,
-            }
-    return tc_info_map
-
-
 def _enforce_physical_bounds_one(param_name, defn, value, rng, max_retries=100):
     """Bounds enforcement for a single parameter — the per-parameter core.
 
@@ -1148,7 +1124,6 @@ def _run_single_mc_iteration(
     config,
     flow_tc_map,
     process_logic_map,
-    tc_info_map,
     rng=None,
     lfg_params=None,
     bom_params=None,
@@ -1181,8 +1156,6 @@ def _run_single_mc_iteration(
         A map from Flow_IDs to their TC_IDs.
     process_logic_map : dict
         A map from Process_IDs to their logic.
-    tc_info_map : dict
-        A map containing information about TC relationships.
     lfg_params, bom_params, flow_cap_params, substitution_params : dict, optional
         Module configuration dicts passed through to the solver unmodified
         (not sampled), so these process logic types stay active during MC.
@@ -1265,21 +1238,6 @@ def _run_single_mc_iteration(
         if "end_year" in defn:
             entry["end_year"] = defn["end_year"]
         flow_updates.append((flow_id, entry))
-
-    # --- 3c. Propagate Splitter Uncertainty ---
-    for param_name, sample_value in sampled_params.items():
-        # Resolve the real TC name: windowed TCs carry a ::N-suffixed key but
-        # tc_info_map is keyed by the base TC id.
-        base_name = uncertainty_params.get(param_name, {}).get("tc_id", param_name)
-        if base_name in tc_info_map:
-            info = tc_info_map[base_name]
-            process_id = info["process_id"]
-            logic = process_logic_map.get(process_id)
-
-            if logic == "Splitter":
-                # For a splitter, apply the sampled value to all sibling TCs
-                for sibling_tc in info["sibling_tcs"]:
-                    tc_updates[sibling_tc] = sample_value
 
     # --- 3d. Normalize TCs per process to maintain mass balance ---
     # Pass uncertainty_params to enable rejection sampling with bounds checking.
@@ -1897,9 +1855,6 @@ def run_mc_simulation(
             "P<p>_DSM_..., P<p>_decay_... or P<p>_Inflow_fraction_f..."
         )
 
-    # --- 2. Build maps for efficient lookup ---
-    tc_info_map = build_tc_info_map(mfa_system_setup, input_data)
-
     # --- 3. Main Simulation Loop ---
     results_list = []
     failed_runs = []
@@ -1922,7 +1877,6 @@ def run_mc_simulation(
                 config,
                 flow_tc_map,
                 process_logic_map,
-                tc_info_map,
                 rng=rng,
                 lfg_params=lfg_params,
                 bom_params=bom_params,

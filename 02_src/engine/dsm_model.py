@@ -15,11 +15,19 @@ Mathematical notation (see bioDYM_mathematical_formulas.md §3.2-3.3):
     o_c[t,t0]     ←→  o_c   (ODYM cohort outflow matrix)
     comp[t0,e]    ←→  comp  (vintage element composition)
     sf(t)         ←→  compute_sf()[:,0]   (initial-stock survival, Method A)
+
+DSM_Component (component renewal per product cohort):
+    μ_c, σ_c      ←→  component["mean_lifetime"], component["lifetime_std"]
+    S_p(u)        ←→  _survival_at(lt_dict, u)   (product survival at real age u)
+    m_c(u)        ←→  renewal density in _component_renewal_weights
+    w_c(a)        ←→  _component_renewal_weights(...)[a]
+    R_c(t)        ←→  replacement_mass = Σ_i Σ_t0 I_i,t0,c · w_i,c(t - t0)
 """
 
 import numpy as np
-import scipy.special
 import scipy.optimize
+import scipy.special
+import scipy.stats
 import dynamic_stock_model as dsm
 from .element_utils import recalculate_hierarchical_elements
 from .initial_stock_engine import opening_stock as _opening_stock
@@ -47,12 +55,12 @@ def _canon_lifetime_type(name, default="Normal"):
 
 
 def _weibull_shape_scale_from_mean_std(mean, std):
-    """Derive Weibull shape k and scale λ from distribution mean and std.
+    """Derive Weibull shape κ (code: k) and scale λ from distribution mean and std.
 
     Solves Γ(1+2/k)/Γ(1+1/k)² - 1 = (std/mean)² numerically via brentq,
     then computes λ = mean / Γ(1+1/k).
 
-    Returns (k=0, λ=mean) on failure — caller should fall back to Fixed lifetime.
+    Returns (κ=0, λ=mean) on failure — caller should fall back to Fixed lifetime.
     """
     if mean <= 0:
         return 0.0, 0.0
@@ -159,6 +167,41 @@ def _build_category_lt_dict(params, i):
         "Mean": np.array([mean_lifetimes[i]]),
         "StdDev": np.array([std_dev]),
     }
+
+
+def _category_weights(params):
+    """``[(i, weight)]`` for the DSM categories that have a usable lifetime.
+
+    A category is usable with a mean lifetime, or as a Weibull given by shape
+    and scale alone (its mean is then legitimately empty). Weights are the
+    ``inflow_split`` values renormalised over the usable categories, so an
+    initial stock is split across categories exactly like new inflow.
+    """
+    lt = params.get("lifetimes", {}) or {}
+    inflow_split = params.get("inflow_split", [1.0]) or [1.0]
+
+    def _at(values, i):
+        if isinstance(values, (list, tuple, np.ndarray)):
+            return values[i] if i < len(values) else None
+        return values
+
+    def _given(value):
+        return value is not None and not (
+            isinstance(value, float) and np.isnan(value)
+        )
+
+    usable = []
+    for i, split in enumerate(inflow_split):
+        mean_i = _at(lt.get("Mean"), i)
+        weibull = _canon_lifetime_type(_at(lt.get("Type"), i)) == "Weibull"
+        if _given(mean_i) or (
+            weibull and _given(_at(lt.get("Shape"), i)) and _given(_at(lt.get("Scale"), i))
+        ):
+            usable.append((i, float(split)))
+    total = sum(w for _, w in usable)
+    if total <= 0:
+        return []
+    return [(i, w / total) for i, w in usable]
 
 
 def _calculate_outflow_from_inflows(total_inflow_values, params, time_vector):
@@ -290,25 +333,20 @@ def _calculate_outflow_from_initial_stock(
     if np.sum(initial_stock_vector) <= 0:
         return decaying_stock_ts, outflow_from_initial_stock_ts
 
-    inflow_split = params.get("inflow_split", [1.0]) or [1.0]
-    mean_lifetimes = params.get("lifetimes", {}).get("Mean", [])
-
-    # Weighted survival function across categories (skip categories whose
-    # mean lifetime is undefined — their split weight is redistributed).
+    # Weighted survival function across categories (categories without a
+    # usable lifetime are skipped and their split weight is redistributed —
+    # a Weibull given by shape/scale alone IS usable, see _category_weights).
     # One year longer than the run: the cohort is one year old at the end of
     # the first simulation year.
     ages = np.arange(num_years + 1)
     sf_combined = np.zeros(num_years + 1)
     total_weight = 0.0
-    for i, split in enumerate(inflow_split):
-        mean_i = mean_lifetimes[i] if i < len(mean_lifetimes) else None
-        if mean_i is None or np.isnan(float(mean_i)):
-            continue
+    for i, weight in _category_weights(params):
         lt_dict = _build_category_lt_dict(params, i)
         dsm_instance = dsm.DynamicStockModel(t=ages, lt=lt_dict)
         sf = dsm_instance.compute_sf()  # (T, T): sf[m, n] = survival at age m-n
-        sf_combined += float(split) * sf[:, 0]
-        total_weight += float(split)
+        sf_combined += weight * sf[:, 0]
+        total_weight += weight
 
     if total_weight <= 0 or sf_combined[0] <= 0:
         # No usable lifetime — stock persists unchanged (no decay information)
@@ -405,91 +443,43 @@ def _calculate_outflow_from_initial_stock_cohort(
     t_extended = np.arange(n_extended)
     first = max_age + 1
 
-    # Build a normalised single-category lt_dict for ODYM.
-    # params["lifetimes"]["Type"] comes from _parse_parameter_based_dsm as a list
-    # (e.g. ["Normal"]).  ODYM's __init__ tiles all keys EXCEPT "Type", so passing
-    # a list as Type means lt["Type"] == "Normal" is always False → sf stays zeros
-    # → NaN via 0/0 in compute_evolution_initialstock.  Extract the first element.
-    lt_raw = params.get("lifetimes", {})
-    type_raw = lt_raw.get("Type", "Normal")
-    lt_type = (type_raw[0] if isinstance(type_raw, list) else type_raw) or "Normal"
-    lt_type = _canon_lifetime_type(lt_type)
-
-    lt_means = lt_raw.get("Mean", [0.0])
-    lt_stds = lt_raw.get("StdDev", [0.0])
-    lt_shapes = lt_raw.get("Shape", [None])
-    lt_scales = lt_raw.get("Scale", [None])
-    mean_val = float(lt_means[0]) if lt_means and lt_means[0] is not None else 0.0
-    std_val = float(lt_stds[0]) if lt_stds and lt_stds[0] is not None else 0.0
-
-    if lt_type == "Weibull":
-        shape_val = lt_shapes[0] if lt_shapes and lt_shapes[0] is not None else None
-        scale_val = lt_scales[0] if lt_scales and lt_scales[0] is not None else None
-        if shape_val is not None and scale_val is not None:
-            lt_dict = {
-                "Type": "Weibull",
-                "Shape": np.array([float(shape_val)]),
-                "Scale": np.array([float(scale_val)]),
-            }
-        else:
-            k, lam = _weibull_shape_scale_from_mean_std(mean_val, std_val)
-            lt_dict = {
-                "Type": "Weibull",
-                "Shape": np.array([k]),
-                "Scale": np.array([lam]),
-            }
-    elif std_val == 0 or lt_type == "Fixed":
-        lt_dict = {"Type": "Fixed", "Mean": np.array([mean_val])}
-    else:
-        odym_std = (
-            _odym_lognormal_stddev(mean_val, std_val)
-            if lt_type == "LogNormal"
-            else std_val
-        )
-        lt_dict = {
-            "Type": lt_type,
-            "Mean": np.array([mean_val]),
-            "StdDev": np.array([odym_std]),
-        }
-
-    if lt_dict["Type"] == "Weibull":
-        print(
-            f"  -> Cohort lt_dict: Type=Weibull, "
-            f"Shape(k)={lt_dict['Shape'][0]:.4f}, Scale(lambda)={lt_dict['Scale'][0]:.4f}"
-        )
-    else:
-        _mean_v = lt_dict.get("Mean", [None])[0]
-        # the user's StdDev (for LogNormal, lt_dict holds ODYM's converted value)
-        _std_v = std_val if "StdDev" in lt_dict else None
-        _mean_s = f"{_mean_v:.1f}" if _mean_v is not None else "N/A"
-        _std_s = f"{_std_v:.1f}" if _std_v is not None else "N/A"
-        print(
-            f"  -> Cohort lt_dict: Type={lt_dict['Type']}, Mean={_mean_s}, StdDev={_std_s}"
-        )
-
+    # One ODYM run per lifetime category, the initial stock split by the
+    # category weights (inflow_split) — the same split and the same lifetime
+    # dicts (_build_category_lt_dict) as the inflow and Decay paths. This path
+    # used to build its own lifetime from category 0 only: other categories
+    # were ignored, and a failed Weibull moment match reached ODYM as shape 0.
     stock_ts = np.zeros((num_years, num_elements))
     outflow_ts = np.zeros((num_years, num_elements))
 
-    for elem_idx in range(num_elements):
-        dsm_obj = DynamicStockModel(t=t_extended, lt=lt_dict)
-        initial_stock_elem = initial_stock_cohort_matrix[:, elem_idx]
+    weights = _category_weights(params)
+    if not weights:
+        print("  -> WARNING: no DSM category has a usable lifetime; "
+              "the cohort initial stock persists unchanged.")
+        stock_ts[:, :] = initial_stock_cohort_matrix.sum(axis=0)
+        return stock_ts, outflow_ts
 
-        dsm_obj.compute_evolution_initialstock(
-            InitialStock=initial_stock_elem, SwitchTime=max_age
-        )
-        # compute_evolution_initialstock pre-fills o_c with zeros, so
-        # compute_o_c_from_s_c() would be a no-op.  Instead derive outflow
-        # directly from the stock derivative: o[t] = max(0, s[t-1] - s[t]).
-        dsm_obj.compute_stock_total()
-        s_full = dsm_obj.s  # length = n_extended
+    for cat_idx, weight in weights:
+        lt_dict = _build_category_lt_dict(params, cat_idx)
+        for elem_idx in range(num_elements):
+            dsm_obj = DynamicStockModel(t=t_extended, lt=lt_dict)
+            initial_stock_elem = initial_stock_cohort_matrix[:, elem_idx] * weight
 
-        stock_ts[:, elem_idx] = s_full[first:]
+            dsm_obj.compute_evolution_initialstock(
+                InitialStock=initial_stock_elem, SwitchTime=max_age
+            )
+            # compute_evolution_initialstock pre-fills o_c with zeros, so
+            # compute_o_c_from_s_c() would be a no-op.  Instead derive outflow
+            # directly from the stock derivative: o[t] = max(0, s[t-1] - s[t]).
+            dsm_obj.compute_stock_total()
+            s_full = dsm_obj.s  # length = n_extended
 
-        # Outflow = non-negative stock decrease per year; the first run year
-        # is measured against the switch-year stock (= the initial stock).
-        o_full = np.zeros(n_extended)
-        o_full[1:] = np.maximum(0.0, s_full[:-1] - s_full[1:])
-        outflow_ts[:, elem_idx] = o_full[first:]
+            stock_ts[:, elem_idx] += s_full[first:]
+
+            # Outflow = non-negative stock decrease per year; the first run year
+            # is measured against the switch-year stock (= the initial stock).
+            o_full = np.zeros(n_extended)
+            o_full[1:] = np.maximum(0.0, s_full[:-1] - s_full[1:])
+            outflow_ts[:, elem_idx] += o_full[first:]
 
     if stock_ts[:, 0].max() > 0:
         print(
@@ -590,6 +580,20 @@ def _distribute_and_assign_outflows(
 
     tc_array = np.vstack(tc_values)  # (num_flows, num_years)
     tc_sums = tc_array.sum(axis=0)  # (num_years,)
+    # A year in which every outflow TC is 0 cannot route the stock's outflow
+    # anywhere; normalising it to all-zero made that mass vanish (the stock
+    # still dropped). Fall back to the equal split used when no TC is
+    # defined, and say so.
+    zero_years = tc_sums == 0
+    if zero_years.any() and len(outflow_flows) > 0:
+        years = np.asarray(mfa_system.IndexTable.Classification["Time"].Items)
+        print(
+            f"  -> WARNING: DSM process {process_id}: outflow TCs sum to 0 in "
+            f"{int(zero_years.sum())} year(s) (first {years[zero_years][0]}); "
+            f"the outflow is split equally across {len(outflow_flows)} flow(s) there."
+        )
+        tc_array[:, zero_years] = 1.0 / len(outflow_flows)
+        tc_sums = tc_array.sum(axis=0)
     tc_sums = np.where(tc_sums == 0, 1.0, tc_sums)
     normalized_tcs = tc_array / tc_sums  # (num_flows, num_years)
 
@@ -646,6 +650,147 @@ def _distribute_and_assign_outflows(
     print(f"Total outflow assigned to flows (material): {total_assigned:.2f}")
 
 
+#: Component lifetime distributions for DSM_Component. "Exponential" (the
+#: default) is memoryless and reproduces the stationary rate 1/μ_j.
+COMPONENT_LIFETIME_TYPES = ("Exponential", "Fixed", "Normal", "LogNormal", "Weibull")
+
+_RENEWAL_CACHE: dict = {}
+_RENEWAL_CACHE_MAX = 256
+
+
+def _survival_at(lt_dict, ages):
+    """ODYM's survival function of ``lt_dict`` evaluated at real-valued ages.
+
+    ``DynamicStockModel.compute_sf`` evaluates the same formulas at integer
+    ages only; component renewal needs the product survival inside each year.
+    The parameterisation mirrors ODYM's (``lt_dict`` is what bioDYM hands to
+    ODYM, LogNormal StdDev already converted), so both agree at integer ages.
+    """
+    a = np.asarray(ages, dtype=float)
+    kind = lt_dict["Type"]
+    if kind == "Fixed":
+        return (a < float(np.ravel(lt_dict["Mean"])[0])).astype(float)
+    if kind == "Weibull":
+        shape = float(np.ravel(lt_dict["Shape"])[0])
+        if shape == 0:
+            return np.zeros_like(a)
+        return scipy.stats.weibull_min.sf(
+            a, c=shape, loc=0, scale=float(np.ravel(lt_dict["Scale"])[0])
+        )
+    mean = float(np.ravel(lt_dict["Mean"])[0])
+    std = float(np.ravel(lt_dict["StdDev"])[0])
+    if mean == 0:
+        return np.zeros_like(a)
+    if kind == "Normal":
+        return scipy.stats.norm.sf(a, loc=mean, scale=std)
+    if kind == "FoldedNormal":
+        return scipy.stats.foldnorm.sf(a, mean / std, 0, scale=std)
+    if kind == "LogNormal":
+        ratio = 1 + mean * mean / (std * std)
+        return scipy.stats.lognorm.sf(
+            a, s=np.sqrt(np.log(ratio)), loc=0, scale=mean / np.sqrt(ratio)
+        )
+    raise ValueError(f"unknown product lifetime type {kind!r}")
+
+
+def _component_cdf(kind, mean, std, x):
+    """CDF of a component lifetime (textbook mean and standard deviation)."""
+    if kind == "Normal":
+        return scipy.stats.norm.cdf(x, loc=mean, scale=std)
+    if kind == "LogNormal":
+        ratio = 1 + std * std / (mean * mean)
+        return scipy.stats.lognorm.cdf(x, s=np.sqrt(np.log(ratio)), scale=mean / np.sqrt(ratio))
+    if kind == "Weibull":
+        k, lam = _weibull_shape_scale_from_mean_std(mean, std)
+        if k <= 0:
+            raise ValueError(f"Weibull moment matching failed for mean={mean}, std={std}")
+        return scipy.stats.weibull_min.cdf(x, c=k, scale=lam)
+    raise ValueError(f"no CDF for component lifetime type {kind!r}")
+
+
+def _component_renewal_weights(lt_dict, kind, mean, std, n_years):
+    """Expected component replacements per unit component mass, by product age year.
+
+    A product installed at the end of year c carries a new component. The
+    component fails with its own lifetime distribution and is replaced at once
+    (a renewal process); replacements stop when the product leaves. ``w[a]`` is
+    the expected number of replacements while the product is in its a-th year
+    of use (ages a-1 to a), weighted by the product survival; ``w[0] = 0``.
+
+        R_j(t) = Σ_c I_c,j · w(t - c)
+
+    Exponential: renewal rate 1/μ at every age (memoryless), w(a) = ∫ S_p du / μ.
+    Fixed: replacements at exact multiples of μ. Normal, LogNormal, Weibull:
+    renewal equation m = g + g * m on a sub-annual grid (at least 100 steps per
+    year and 50 steps per mean component lifetime). Cached per argument set.
+    """
+    key = (
+        repr(sorted((k, np.ravel(v).tolist()) for k, v in lt_dict.items())),
+        kind, float(mean), None if std is None else float(std), int(n_years),
+    )
+    hit = _RENEWAL_CACHE.get(key)
+    if hit is not None:
+        return hit
+
+    w = np.zeros(n_years)
+    span = n_years - 1  # product age years 1 .. n_years-1 can occur within the run
+    if span > 0:
+        if kind == "Exponential":
+            spy = 100
+            u = (np.arange(span * spy) + 0.5) / spy  # mid-step ages
+            w[1:] = _survival_at(lt_dict, u).reshape(span, spy).sum(axis=1) / spy / mean
+        elif kind == "Fixed":
+            k = 1
+            while k * mean <= span:
+                age = k * mean
+                w[int(np.ceil(age - 1e-9))] += float(_survival_at(lt_dict, [age])[0])
+                k += 1
+        else:
+            spy = int(max(100, np.ceil(50.0 / mean)))
+            n = span * spy
+            # Centred discretisation: g[k] = P(lifetime in [(k-½)dt, (k+½)dt)), booked at
+            # age k·dt (a failure is not shifted to the end of its step; error O(dt²)).
+            cdf = _component_cdf(kind, mean, std, (np.arange(n + 1) + 0.5) / spy)
+            g = np.empty(n + 1)
+            g[0] = cdf[0]  # includes any mass at ages <= 0
+            g[1:] = np.diff(cdf)
+            # Renewal density m[k] (expected renewals at age k·dt). Age 0 holds the
+            # installation plus failures within the first half step: m_0 = 1/(1 - g_0);
+            # for k >= 1: m_k = (g_k m_0 + Σ_{j=1}^{k-1} g_j m_{k-j}) / (1 - g_0).
+            m = np.zeros(n + 1)
+            scale = 1.0 / (1.0 - g[0])
+            m[0] = scale
+            for k in range(1, n + 1):
+                m[k] = (g[k] * m[0] + g[1:k] @ m[k - 1:0:-1]) * scale
+            # Product survival averaged over each step (a Fixed product lifetime falls
+            # on a step boundary, so the point value would be off by half a step).
+            half = (np.arange(n + 1) + 0.5) / spy
+            surv = _survival_at(lt_dict, half)
+            w[1:] = (m[1:] * 0.5 * (surv[:-1] + surv[1:])).reshape(span, spy).sum(axis=1)
+
+    if len(_RENEWAL_CACHE) >= _RENEWAL_CACHE_MAX:
+        _RENEWAL_CACHE.clear()
+    _RENEWAL_CACHE[key] = w
+    return w
+
+
+def _component_lifetime(comp, cat_name=None):
+    """``(kind, mean, std)`` of a component, with an optional per-category mean.
+
+    A per-category mean keeps the component's coefficient of variation. A
+    distribution that needs a standard deviation but has none degrades to Fixed.
+    """
+    kind = comp.get("lifetime_type") or "Exponential"
+    base_mean = float(comp.get("mean_lifetime", 0.0))
+    std = comp.get("lifetime_std")
+    mean = float((comp.get("lifetime_per_category") or {}).get(cat_name, base_mean))
+    if std is not None and base_mean > 0:
+        std = float(std) * mean / base_mean
+    if kind in ("Normal", "LogNormal", "Weibull") and not std:
+        kind = "Fixed"
+    return kind, mean, std
+
+
 def _ancestors_in_hierarchy(element_name, element_hierarchy):
     """Return the set of element names on the path from element_name to the root.
 
@@ -671,9 +816,18 @@ def calculate_dynamic_stock_component(
     """DSM with element-level component renewal flows (DSM_Component logic).
 
     Runs the standard product-level DSM first, then overlays replacement flows
-    for each listed component using the stationary renewal approximation:
+    for each listed component. Every product cohort carries its own renewal
+    process (see ``_component_renewal_weights``):
 
-        replacement[t] = (1 / mean_lifetime_j) × stock_material[t] × fraction_j[t]
+        R_j(t) = Σ_i Σ_c I_i,c,j · w_i,j(t - c)
+
+    I_i,c,j is the component's mass in the inflow of category i in year c (so a
+    replacement keeps its cohort's composition), w the expected replacements in
+    each year of a product's life: none in the installation year, none after the
+    product has left. With the default Exponential component lifetime this is
+    the stationary rate 1/μ_j applied to the products in use during the year.
+    A pre-existing (initial) stock has no known age structure and keeps the
+    stationary rate S_j,0(t) / μ_j.
 
     Two flows are written per component:
     - sparepart_outflow: worn parts → downstream (WEEE / recycling)
@@ -716,18 +870,16 @@ def calculate_dynamic_stock_component(
     num_years = mfa_system.StockDict[f"S_{process_id}"].Values.shape[0]
     element_hierarchy = getattr(mfa_system, "_element_hierarchy", {})
 
-    stock_material = mfa_system.StockDict[f"S_{process_id}"].Values[:, 0]
-
-    # Pull per-category stock breakdown from dsm_details
+    params = dsm_params_config[process_id]
     _det = dsm_details.get(process_id, {})
-    inflow_stocks_by_cat = _det.get("inflow_stock_ts_by_cat", [])
-    cat_names = _det.get("category_names", [])
+    total_inflow = _det.get("total_inflow")
     initial_stock_ts = _det.get("initial_stock_ts")  # (T, N_elem) or None
+    cat_names = params.get("category_names") or []
+    splits = params.get("inflow_split", [1.0]) or [1.0]
 
     for comp in component_params:
         element_name = comp.get("element", "")
         mean_lifetime = comp.get("mean_lifetime", 0.0)
-        lifetime_per_cat = comp.get("lifetime_per_category", {})
         outflow_id = comp.get("sparepart_outflow", "")
         inflow_id = comp.get("sparepart_inflow", "")
 
@@ -737,28 +889,31 @@ def calculate_dynamic_stock_component(
         if mean_lifetime <= 0:
             print(f"  -> WARNING DSM_Component P{process_id}: mean_lifetime must be > 0 for '{element_name}'. Skipping.")
             continue
+        kind = comp.get("lifetime_type") or "Exponential"
+        if kind not in COMPONENT_LIFETIME_TYPES:
+            raise ValueError(
+                f"DSM_Component P{process_id} '{element_name}': lifetime_type {kind!r} "
+                f"is not one of {', '.join(COMPONENT_LIFETIME_TYPES)}"
+            )
 
         elem_idx = elements.index(element_name)
-        stock_elem = mfa_system.StockDict[f"S_{process_id}"].Values[:, elem_idx]
 
-        # Fraction of material that is this element (time-varying, from stock composition)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            fraction_j = np.where(stock_material > 0, stock_elem / stock_material, 0.0)
-
-        # Per-category replacement rate: Σ_i (cat_stock_i / μ_i_j)
-        # Falls back to simple total-stock formula when no category data available.
-        if lifetime_per_cat and cat_names and inflow_stocks_by_cat:
-            rate_sum = np.zeros(num_years)
-            for ci, cat_name in enumerate(cat_names):
-                cat_lt = lifetime_per_cat.get(cat_name, mean_lifetime)
-                if cat_lt > 0 and ci < len(inflow_stocks_by_cat):
-                    rate_sum += inflow_stocks_by_cat[ci][:, 0] / cat_lt
-            # Initial stock (pre-existing at t=0) uses the component's fallback lifetime
-            if initial_stock_ts is not None and mean_lifetime > 0:
-                rate_sum += initial_stock_ts[:, 0] / mean_lifetime
-            replacement_mass = rate_sum * fraction_j
-        else:
-            replacement_mass = (1.0 / mean_lifetime) * stock_material * fraction_j  # (T,)
+        # Renewal per product cohort and category: R_j(t) = Σ_i Σ_c I_i,c,j · w_i(t - c)
+        replacement_mass = np.zeros(num_years)
+        if total_inflow is not None:
+            for ci, split in enumerate(splits):
+                cat_name = cat_names[ci] if ci < len(cat_names) else None
+                c_kind, c_mean, c_std = _component_lifetime(comp, cat_name)
+                if c_mean <= 0:
+                    continue
+                w = _component_renewal_weights(
+                    _build_category_lt_dict(params, ci), c_kind, c_mean, c_std, num_years
+                )
+                cohort_mass = total_inflow[:, elem_idx] * float(split)
+                replacement_mass += np.convolve(cohort_mass, w)[:num_years]
+        # Pre-existing stock: age structure unknown, stationary rate S_j,0(t) / μ_j
+        if initial_stock_ts is not None:
+            replacement_mass += initial_stock_ts[:, elem_idx] / float(mean_lifetime)
 
         # Build replacement flow: material root + element itself + all ancestor elements.
         # Multiple components may share a flow ID; += accumulates their contributions.
@@ -784,8 +939,8 @@ def calculate_dynamic_stock_component(
         else:
             print(f"  -> WARNING DSM_Component P{process_id}: inflow '{inflow_id}' not in FlowDict. Skipping.")
 
-        _avg_rate = float(np.mean(replacement_mass)) if np.any(stock_material > 0) else 0.0
-        _mode = "per-category" if (lifetime_per_cat and cat_names) else "total-stock"
+        _avg_rate = float(np.mean(replacement_mass))
+        _mode = kind + (" per-category" if comp.get("lifetime_per_category") else "")
         print(
             f"  -> DSM_Component P{process_id} '{element_name}' [{_mode}]: "
             f"avg_r={_avg_rate:.3f}/yr, total replacement={float(np.sum(replacement_mass)):.1f}"
@@ -1009,6 +1164,7 @@ def calculate_dynamic_stock(
     dsm_details_results = {
         process_id: {
             "initial_stock_ts": decaying_stock_ts,
+            "total_inflow": np.array(total_inflow_values, dtype=float),
             "inflow_stock_ts_by_cat": stock_from_inflows_by_cat,
             "category_names": params.get("category_names", []),
             "mean_lifetimes": params.get("lifetimes", {}).get("Mean", []),

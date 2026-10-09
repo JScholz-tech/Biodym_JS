@@ -311,12 +311,16 @@ def _parse_dsm_component(form) -> DsmParams:
         mean_lt = _f(f"dsm_comp_{i}_mean_lifetime")
         outflow = _s(f"dsm_comp_{i}_sparepart_outflow")
         inflow  = _s(f"dsm_comp_{i}_sparepart_inflow")
+        lt_type = _s(f"dsm_comp_{i}_lifetime_type") or "Exponential"
+        lt_std = _f(f"dsm_comp_{i}_lifetime_std")
         if elem and mean_lt:
             components.append(DsmComponentItem(
                 element=elem,
                 mean_lifetime=mean_lt,
                 sparepart_outflow=outflow,
                 sparepart_inflow=inflow,
+                lifetime_type=lt_type,
+                lifetime_std=lt_std if lt_type in ("Normal", "LogNormal", "Weibull") else None,
             ))
 
     refs = [v for v in form.getlist("dsm_refs") if v]

@@ -9,13 +9,12 @@ Uses publication standards with shiny colors and standardized export.
 import numpy as np
 import plotly.graph_objects as go
 from ipywidgets import Button, Dropdown, HBox, HTML, Output, SelectMultiple, VBox
-from .registry import display, register as _register_figure
+from .registry import display
 
 from .export_publication import export_figure
 from .themes import (
     series_colors,
     OKABE_ITO,
-    unit_label,
     element_label,
     apply_theme,
     get_publication_layout,

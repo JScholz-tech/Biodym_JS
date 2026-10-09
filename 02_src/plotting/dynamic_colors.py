@@ -235,13 +235,16 @@ class ElementColorManager:
         str
             Hexadecimal color code
         """
-        element_lower = element.lower()
-
-        # Try exact match first
-        if is_stock:
-            return self.stock_colors.get(element_lower, STOCK_PALETTE[0])
-        else:
-            return self.element_colors.get(element_lower, DEFAULT_ELEMENT_PALETTE[0])
+        # Keys keep the caller's spelling ("WC", "DM", "TC" from mfa.Elements),
+        # so the lookup is case-insensitive on both sides — a lowercased query
+        # against original-case keys used to miss and fall back to the
+        # material colour.
+        colors = self.stock_colors if is_stock else self.element_colors
+        fallback = STOCK_PALETTE[0] if is_stock else DEFAULT_ELEMENT_PALETTE[0]
+        if element in colors:
+            return colors[element]
+        by_lower = {str(k).lower(): v for k, v in colors.items()}
+        return by_lower.get(str(element).lower(), fallback)
 
     def get_all_element_colors(self, is_stock: bool = False) -> Dict[str, str]:
         """

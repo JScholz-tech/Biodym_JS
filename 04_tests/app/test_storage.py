@@ -10,7 +10,6 @@ from systemdefiner.models.config_schema import (
     ModelSettings,
     Process,
     ProcessLogic,
-    StockConfig,
     TransferCoefficient,
 )
 from systemdefiner import storage

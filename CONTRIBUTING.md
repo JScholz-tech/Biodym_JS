@@ -24,12 +24,12 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 1. **Fork the repository** and create your branch from `main`
 2. **Make your changes**:
-   - Follow the existing code style (PEP 8, enforced by Ruff)
+   - Follow the existing code style (PEP 8; Ruff recommended for new code)
    - Add NumPy-style docstrings to all new functions
    - Update documentation if needed
 3. **Add tests** for any new functionality
 4. **Run the test suite**: `uv run pytest`
-5. **Run code quality checks**: `ruff format . && ruff check .`
+5. **Run code quality checks** on the files you changed: `uvx ruff format <files> && uvx ruff check <files>`
 6. **Commit your changes** with a clear commit message
 7. **Push to your fork** and submit a pull request
 
@@ -48,7 +48,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`
 
 ### Code Style
 
-- **Python**: Follow PEP 8 (enforced by Ruff)
+- **Python**: Follow PEP 8. Ruff is recommended for new and changed code; the existing code base is not yet Ruff-clean and CI does not run it
 - **Docstrings**: NumPy-style for all public functions
 - **Type hints**: Use where appropriate
 - **Comments**: Explain "why", not "what"
@@ -82,18 +82,20 @@ uv sync
 # Run tests
 uv run pytest
 
-# Run code quality checks
-uv run ruff format .
-uv run ruff check .
+# Run code quality checks on the files you changed (ruff is not a project
+# dependency; uvx fetches it on demand)
+uvx ruff format <files>
+uvx ruff check <files>
 ```
 
 ## Project layout & how it runs
 
 Top-level folders are number-prefixed (`01_data`, `02_src`, … `06_framework`) to
-suggest a workflow order. Because a digit-prefixed folder cannot be a Python import
-package, `02_src/` and `06_framework/` are added to `sys.path` at runtime (by the
-workflow notebook, `02_src/main_cli.py`, and `04_tests/conftest.py`) — so always
-run BioDYM and the tests **from the repository root**, not as an installed package.
+suggest a workflow order. A digit-prefixed folder cannot itself be a Python import
+package, so `uv sync` installs the packages *inside* `02_src/` in editable mode, and
+the workflow notebook and `04_tests/conftest.py` additionally put `02_src/` and
+`06_framework/` on `sys.path` at runtime — so always run BioDYM and the tests
+**from the repository root**.
 
 ## Getting Help
 

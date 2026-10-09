@@ -14,11 +14,12 @@ description: '📘 Tutorial T15 — DSM components (spare parts)
 
   • A printer is 90 % Housing and 10 % Cartridge (child elements of material).
 
-  • The Cartridge is a component with a mean lifetime of 2 years. Every year the worn cartridges leave
-  to Worn cartridges (P4, F_01_04) and the same mass of new cartridges arrives from Spare part supply
-  (P2, F_02_01).
+  • The Cartridge is a component with a mean lifetime of 2 years (distribution: Exponential, the default).
+  Every year the worn cartridges leave to Worn cartridges (P4, F_01_04) and the same mass of new cartridges
+  arrives from Spare part supply (P2, F_02_01).
 
-  • Replacement = stock of printers x cartridge share / cartridge lifetime. Worn and new parts have the
+  • Each printer arrives with a new cartridge. The cartridge wears out following its lifetime distribution
+  and is replaced at once; replacements stop when the printer is discarded. Worn and new parts have the
   same mass, so the printer stock itself is not changed by the replacements.
 
 
@@ -26,24 +27,28 @@ description: '📘 Tutorial T15 — DSM components (spare parts)
 
   • Printer stock S(n) = 100 x min(n+1, 10) Mg: it grows to 1,000 Mg by 2034 and stays there.
 
-  • Spare cartridges in = worn cartridges out = 5 x min(n+1, 10) Mg/yr: 5 Mg/yr in 2025, 50 Mg/yr from
-  2034 (= 1,000 x 0.1 / 2).
+  • Spare cartridges in = worn cartridges out = 5 x min(n, 10) Mg/yr: nothing in 2025 (the new printers
+  still have new cartridges), 5 Mg/yr in 2026, 50 Mg/yr from 2035 (= 1,000 x 0.1 / 2).
 
   • End-of-life printers (F_01_03): 0 until 2034, then 100 Mg/yr, still with their original 10 % cartridge
   share.
 
-  • Over a printer''s 10-year life its cartridge is replaced 5 times: 50 Mg of spare cartridges per 100
-  Mg of printers.
+  • Exponential cartridge lifetime: on average 5 replacements over a printer''s 10-year life, 50 Mg of spare
+  cartridges per 100 Mg of printers.
 
 
   Note
 
-  • This is a stationary renewal approximation: the replacement rate is applied to the whole stock from
-  the first year. It is exact once the stock is in steady state (here from 2034); during the build-up
-  a brand-new printer already counts towards replacements.
+  • Exponential means a constant wear-out rate (1 / mean lifetime) at any cartridge age. With a more regular
+  lifetime fewer replacements are needed, because the first cartridge comes with the printer and the last
+  one does not have to be replaced: Fixed 2 years gives 4 per printer (40 Mg/yr), Normal 2 +/- 0.6 years
+  4.54 per printer (45.4 Mg/yr).
 
 
   Try it
+
+  • Set the cartridge distribution to Fixed and re-run: new cartridges at printer ages 2, 4, 6 and 8,
+  40 Mg/yr from 2033.
 
   • Change the cartridge lifetime to 1 year and re-run: replacements double to 100 Mg/yr.
 
@@ -116,6 +121,8 @@ processes:
       mean_lifetime: 2.0
       sparepart_outflow: F_01_04
       sparepart_inflow: F_02_01
+      lifetime_type: Exponential
+      lifetime_std: null
   lfg: null
   flowcap: null
   expected_inflow_composition: null

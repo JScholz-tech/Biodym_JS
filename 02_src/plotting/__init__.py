@@ -29,10 +29,9 @@ from .themes import (
     reference_year_index,
     set_x_range,
 )
-from .sankey import plot_interactive_sankey
+from .sankey import plot_interactive_sankey, plot_element_multiplot_sankey
 from . import registry
 from .registry import export_figures
-from .enhanced_sankey import plot_enhanced_sankey, plot_element_multiplot_sankey
 from .dynamics import (
     plot_dsm_stock_details,
     plot_dsm_stock_publication,
@@ -40,7 +39,6 @@ from .dynamics import (
     plot_fomp_stock_details,
     plot_fomp_stock_comparison,
     plot_fomp_pool_breakdown,
-    plot_system_efficiency_metrics,
     plot_stock_overview,
     plot_process_dynamics,
     plot_dynamic_stock_composition,
@@ -134,7 +132,6 @@ __all__ = [
     "set_x_range",
     "set_sankey_title_from_config",
     "plot_interactive_sankey",
-    "plot_enhanced_sankey",
     "plot_element_multiplot_sankey",
     "plot_dsm_stock_details",
     "plot_dsm_stock_publication",
@@ -142,7 +139,6 @@ __all__ = [
     "plot_fomp_stock_details",
     "plot_fomp_stock_comparison",
     "plot_fomp_pool_breakdown",
-    "plot_system_efficiency_metrics",
     "plot_stock_overview",
     "plot_process_dynamics",
     "plot_dynamic_stock_composition",

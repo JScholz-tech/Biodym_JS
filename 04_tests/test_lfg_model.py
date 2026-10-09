@@ -7,8 +7,6 @@ covering mass balance, fraction independence, ash accumulation, and
 leachate output. Mirrors the structure of test_fomp_model.py.
 """
 
-import sys
-import os
 import pytest
 import numpy as np
 import copy

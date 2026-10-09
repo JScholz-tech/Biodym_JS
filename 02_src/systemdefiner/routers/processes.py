@@ -195,12 +195,25 @@ async def process_edit_save(request: Request, name: str, pid: int):
     # flows become unreachable in the editors but would still prescribe the
     # flows in the engine — drop them. Process 0 stays exempt: the composition
     # editor always treats it as the system boundary.
+    # Input_Substitution is a drop-in variant of Input (flows._input_flows,
+    # consistency.py): its demand series lives on its residual outflow and all
+    # its outflows carry compositions, so only flow data on its other
+    # outflows is stranded. Purging everything here deleted the demand series
+    # on every save of the process.
     if process.logic != ProcessLogic.input and pid != 0:
         outgoing = {f.id for f in cfg.flows if f.from_process == pid}
-        cfg.flow_data = [fd for fd in cfg.flow_data if fd.flow_id not in outgoing]
-        cfg.flow_compositions = [
-            fc for fc in cfg.flow_compositions if fc.flow_id not in outgoing
-        ]
+        if process.logic == ProcessLogic.input_substitution:
+            residual = input_substitution_residual_flow(cfg, process)
+            keep = {residual.id} if residual is not None else set()
+            cfg.flow_data = [
+                fd for fd in cfg.flow_data
+                if fd.flow_id not in outgoing or fd.flow_id in keep
+            ]
+        else:
+            cfg.flow_data = [fd for fd in cfg.flow_data if fd.flow_id not in outgoing]
+            cfg.flow_compositions = [
+                fc for fc in cfg.flow_compositions if fc.flow_id not in outgoing
+            ]
 
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/processes/{pid}/edit?saved=1", status_code=303)
