@@ -55,26 +55,29 @@ def _parse_tcs_from_yaml(raw_tcs: list) -> list[TransferCoefficient]:
     result = []
     for tc in raw_tcs:
         tc_type = tc.get("tc_type", "static")
+        # Carried on every row: the inflow of an input-specific coefficient and
+        # the flow role. Dropping them here lost per-inflow rows and roles on
+        # every Excel import.
+        common = dict(
+            process_id=tc["process_id"],
+            flow_id=tc["flow_id"],
+            inflow_id=tc.get("inflow_id", "") or "",
+            scope=tc.get("scope", "all") or "all",
+            pure_elements=list(tc.get("pure_elements") or []),
+            amount=tc.get("amount", "share") or "share",
+        )
         if tc_type == "dynamic":
             points = [
                 DynamicTCPoint(year=p["year"], values=p.get("values", {}))
                 for p in tc.get("time_series", [])
             ]
             result.append(
-                TransferCoefficient(
-                    process_id=tc["process_id"],
-                    flow_id=tc["flow_id"],
-                    tc_type="dynamic",
-                    time_series=points,
-                )
+                TransferCoefficient(tc_type="dynamic", time_series=points, **common)
             )
         else:
             result.append(
                 TransferCoefficient(
-                    process_id=tc["process_id"],
-                    flow_id=tc["flow_id"],
-                    tc_type="static",
-                    values=tc.get("values", {}),
+                    tc_type="static", values=tc.get("values", {}), **common
                 )
             )
     return result

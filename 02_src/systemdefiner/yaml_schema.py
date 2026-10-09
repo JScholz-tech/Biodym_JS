@@ -560,6 +560,36 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                         tc_entry["inflow_id"] = inflow_id
                     out["transfer_coefficients"].append(tc_entry)
 
+    # ---- Flow roles (2_5_Flow_Roles; Transformer_InflowCompositionBased) ----
+    # Attached to the TC row of their flow; a remainder flow has no numbers and
+    # therefore no TC row yet, so it gets an empty one carrying only the role.
+    import data_loader as _data_loader
+
+    for pid, by_flow in _data_loader.load_flow_roles(excel_data).items():
+        for fid, role in by_flow.items():
+            entry = next(
+                (
+                    t for t in out["transfer_coefficients"]
+                    if t["process_id"] == pid and t["flow_id"] == fid
+                ),
+                None,
+            )
+            if entry is None:
+                entry = {
+                    "process_id": pid,
+                    "flow_id": fid,
+                    "tc_type": (
+                        "dynamic" if proc_tc_config.get(pid) == "Dynamic" else "static"
+                    ),
+                    "values": {},
+                }
+                out["transfer_coefficients"].append(entry)
+            if role["scope"] != "all":
+                entry["scope"] = role["scope"]
+                entry["pure_elements"] = list(role["pure_elements"])
+            if role["amount"] != "share":
+                entry["amount"] = role["amount"]
+
     # ---- BOM Assembly ----
     bom_df = excel_data.get("3_3_Definition_BOM_Assembly")
     if bom_df is not None and "Process_ID" in bom_df.columns and elements:

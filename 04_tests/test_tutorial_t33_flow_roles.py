@@ -365,3 +365,24 @@ def test_dynamic_normalisation_skips_role_processes():
     sheets["2_2_static_TCs"] = __import__("pandas").concat([sheets["2_2_static_TCs"], extra])
     out = _quiet(data_loader.normalize_dynamic_tcs_by_process, params, sheets, elements)
     np.testing.assert_array_equal(out["TC_E3_02_03"].Values, np.full(3, 0.3))
+
+
+def test_excel_import_keeps_the_roles():
+    """Workbook sheets -> model_to_yaml -> editor objects: roles survive."""
+    from systemdefiner.forms import _parse_tcs_from_yaml
+    from systemdefiner.yaml_schema import model_to_yaml
+
+    sheets = _quiet(data_loader.yaml_to_excel_dataframes, YAML)
+    # The engine's config sheet uses internal column names; a workbook has
+    # Setting_Name / Value, which is what model_to_yaml reads.
+    sheets["0_Configuration"] = sheets["0_Configuration"].rename(
+        columns={"_key": "Setting_Name", "_val": "Value"}
+    )
+    imported = _parse_tcs_from_yaml(_quiet(model_to_yaml, sheets)["transfer_coefficients"])
+    by_flow = {t.flow_id: t for t in imported}
+    assert (by_flow["F_02_05"].scope, by_flow["F_02_05"].pure_elements, by_flow["F_02_05"].amount) == (
+        "pure", ["TC"], "remainder"
+    )
+    assert by_flow["F_02_04"].amount == "remainder" and by_flow["F_02_04"].values == {}
+    assert (by_flow["F_01_05"].scope, by_flow["F_01_05"].values) == ("pure", {"WC": 0.8})
+    assert (by_flow["F_02_03"].scope, by_flow["F_02_03"].amount) == ("all", "share")
