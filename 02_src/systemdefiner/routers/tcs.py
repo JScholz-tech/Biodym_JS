@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from systemdefiner import storage
 from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
+    FLOW_ROLE_LOGICS,
     INPUT_SPECIFIC_LOGICS,
     SPLITTERISH_LOGICS,
     TC_ELIGIBLE_LOGICS,
@@ -34,7 +35,11 @@ router = APIRouter()
 #: The Transformer family: a coefficient per element, rather than one for
 #: material with the composition carried along.
 _TRANSFORMER_LOGICS = frozenset(
-    {ProcessLogic.transformer, ProcessLogic.transformer_input_specific}
+    {
+        ProcessLogic.transformer,
+        ProcessLogic.transformer_input_specific,
+        ProcessLogic.transformer_inflow_composition,
+    }
 )
 
 
@@ -97,7 +102,7 @@ def _role_key(tc) -> str:
 
 
 def _roles_supported(process) -> bool:
-    return process.logic == ProcessLogic.transformer
+    return process.logic in FLOW_ROLE_LOGICS
 
 
 def _hierarchy_dict(cfg) -> dict:
@@ -434,7 +439,7 @@ async def tc_save(request: Request, name: str, pid: int):
             sorted(set.intersection(*year_sets)) if year_sets and all(year_sets) else []
         )
         errors = []
-        has_roles = any(tc.scope != "all" or tc.amount != "share" for tc in proc_tcs)
+        has_roles = process.logic in FLOW_ROLE_LOGICS
         for year in ([] if has_roles else common_years):  # roles: shares <= 1, checked by the engine
             for elem in validate_elements:
                 total = sum(
@@ -481,7 +486,10 @@ async def tc_save(request: Request, name: str, pid: int):
             )
 
         # Parse and save expected inflow composition (Transformer only)
-        if process.logic == ProcessLogic.transformer:
+        if process.logic in (
+            ProcessLogic.transformer,
+            ProcessLogic.transformer_inflow_composition,
+        ):
             check_comp: dict = {}
             for key in form.keys():
                 if key.startswith("check_comp_"):
@@ -563,7 +571,7 @@ async def tc_save(request: Request, name: str, pid: int):
                 )
             )
 
-    has_roles = any(tc.scope != "all" or tc.amount != "share" for tc in saved)
+    has_roles = roles_here  # the rule-based logic always validates as roles
     if has_roles:
         # Flow roles: the remainder flow takes what the shares leave, so the
         # shares must stay <= 1 per element; the declaration itself is checked

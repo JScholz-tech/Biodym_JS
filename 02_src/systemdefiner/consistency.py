@@ -391,6 +391,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if p.logic not in SPLITTERISH_LOGICS and p.logic not in (
             ProcessLogic.transformer,
             ProcessLogic.transformer_input_specific,
+            ProcessLogic.transformer_inflow_composition,
         ):
             continue
         proc_tcs = [
@@ -954,7 +955,11 @@ _COMPOSITION_PRESERVING = SPLITTERISH_LOGICS | {
     ProcessLogic.flowcap,
     ProcessLogic.output,
 }
-_TRANSFORMERS = (ProcessLogic.transformer, ProcessLogic.transformer_input_specific)
+_TRANSFORMERS = (
+    ProcessLogic.transformer,
+    ProcessLogic.transformer_input_specific,
+    ProcessLogic.transformer_inflow_composition,
+)
 
 
 def _tc_ratio_range(tc, child, parent, years):

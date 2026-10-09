@@ -1,28 +1,25 @@
 schema_version: '1.0'
 name: T33_Transformer_Flow_Roles
-description: "\U0001F4D8 Tutorial T33 — Transformer flow roles (pure and remainder flows)\n\
-  \nA Transformer splits every element with its own coefficient. A rule such as\n\"\
-  only carbon goes to the atmosphere\" then needs DM = TC on the gas flow, and\nper-element\
-  \ coefficients can only fake that for ONE inflow composition. Flow roles\nstate\
-  \ the rule instead of its numbers.\n\nEvery Transformer outflow has two attributes:\n\
-  • Scope — all elements, or PURE in a set S: the flow carries only S and the\n  elements\
-  \ below it; its parents are summed (gas pure in TC → DM = TC).\n• Amount — a SHARE\
-  \ (coefficient × inflow, as usual) or the REMAINDER\n  (inflow minus every other\
-  \ outflow, no coefficients at all).\n\nThe system\nStraw (C/DM 0.45) and a carbon-rich\
-  \ residue (C/DM 0.55) that grows from 0 to\n100 Mg/yr are dried and pyrolysed, so\
-  \ the C/DM reaching both processes rises\nfrom 0.450 to 0.506.\n• Drying: vapour\
-  \ is PURE {WC} with a SHARE of 0.8 — partial drying; the dried\n  biomass is the\
-  \ REMAINDER.\n• Pyrolysis: char is a normal flow (33.6 % of the DM, 48.54 % of the\
-  \ carbon);\n  the gas is PURE {TC} + REMAINDER (all carbon not in the char, nothing\
-  \ else);\n  the REMAINDER (water, non-carbon dry matter) goes to the water & nutrient\n\
-  \  cycle.\n\nLook for\n• Gas: DM = TC in every year, although the inflow composition\
-  \ changes.\n  Hand-fitted coefficients (gas DM = 0.5146 × 0.45) would put more carbon\
-  \ than\n  dry matter on the gas from the first year the residue arrives.\n• Scenario\
-  \ \"Hot pyrolysis\": the char keeps less carbon and less dry\n  matter;\
-  \ the gas takes the carbon difference\
-  \ by itself — no other coefficient is touched.\n• Monte Carlo: only the two char\
-  \ coefficients are drawn. The gas and the\n  remainder follow in every run; the\
-  \ run reports 0 iterations with more TC than DM."
+description: "\U0001F4D8 Tutorial T33 — Transformer_InflowCompositionBased (pure and remainder flows)\n\
+  \nWhen to use it\nAsk: does any coefficient I would enter depend on the inflow composition? A regular\n\
+  Transformer applies a FIXED share per element. A rule such as \"only carbon goes to\nthe atmosphere\"\
+  \ needs DM = TC on the gas flow — with fixed shares you would compute\nthe gas DM coefficient from the\
+  \ inflow (0.5146 × C/DM), and it is wrong as soon as\nthe composition, a scenario or a Monte Carlo draw\
+  \ changes. This logic states the\nrule instead of its numbers.\n\nEvery outflow is one of\n• SHARE —\
+  \ coefficients as in a Transformer (≤ 100 % per element here).\n• PURE in a set of elements — carries\
+  \ only those and the elements below them; its\n  parents are summed (pure TC → DM = TC). Either with\
+  \ its own SHARE, or taking the\n  REMAINDER of those elements.\n• REMAINDER — whatever the other outflows\
+  \ leave, no coefficients. Exactly one.\n\nThe system\nStraw (C/DM 0.45) and a carbon-rich residue (C/DM\
+  \ 0.55) that grows from 0 to\n100 Mg/yr are dried and pyrolysed, so the C/DM reaching both processes\
+  \ rises from\n0.450 to 0.506.\n• Drying: vapour is PURE {WC} with a SHARE of 0.8 (partial drying); the\
+  \ dried\n  biomass is the REMAINDER.\n• Pyrolysis: char is a SHARE (33.6 % of the DM, 48.54 % of the\
+  \ carbon); the gas is\n  PURE {TC} + REMAINDER (all carbon not in the char, nothing else); the REMAINDER\n\
+  \  (water, non-carbon dry matter) goes to the water & nutrient cycle.\n\nLook for\n• Gas: DM = TC in\
+  \ every year, although the inflow composition changes. Fixed\n  coefficients (gas DM = 0.5146 × 0.45)\
+  \ would put more carbon than dry matter on\n  the gas from the first year the residue arrives.\n• Scenario\
+  \ \"Hot pyrolysis\": the char keeps less carbon and less dry matter; the gas\n  takes the carbon difference\
+  \ by itself — no other coefficient is touched.\n• Monte Carlo: only the two char coefficients are drawn.\
+  \ The gas and the remainder\n  follow in every run; the run reports 0 iterations with more TC than DM."
 group: Tutorials
 readonly: true
 model:
@@ -63,12 +60,12 @@ processes:
   tc_config: No TC
 - id: 1
   name: Drying
-  logic: Transformer
+  logic: Transformer_InflowCompositionBased
   stock: No_Stock
   tc_config: Static
 - id: 2
   name: Pyrolysis
-  logic: Transformer
+  logic: Transformer_InflowCompositionBased
   stock: No_Stock
   tc_config: Static
 - id: 3
@@ -203,14 +200,14 @@ scenarios:
   - parameter_name: TC_E4_02_03
     parameter_type: TC
     operation: replace
-    new_value: 0.40
+    new_value: 0.4
     start_year: null
     end_year: null
 mc_parameters:
 - parameter_id: TC_E3_02_03
   enabled: true
   distribution: triangular
-  min: 0.30
+  min: 0.3
   mode: 0.336
   max: 0.372
   operation: set

@@ -80,6 +80,13 @@ def _tc(data, flow_id):
     return next(t for t in data["transfer_coefficients"] if t["flow_id"] == flow_id)
 
 
+def _regular_transformers(data):
+    """Fixed per-element coefficients need the regular Transformer logic."""
+    for p in data["processes"]:
+        if p["logic"] == "Transformer_InflowCompositionBased":
+            p["logic"] = "Transformer"
+
+
 # ─── Closed form ─────────────────────────────────────────────────────────────
 
 
@@ -219,6 +226,7 @@ def test_roles_equal_exact_hand_coefficients_at_constant_composition(tmp_path):
 
     def hand(data):
         _constant_composition(data)
+        _regular_transformers(data)
         c = 0.45
         _tc(data, "F_01_05").update(values={"WC": 0.8, "DM": 0.0, "TC": 0.0}, scope="all", pure_elements=[])
         _tc(data, "F_01_02").update(values={"WC": 0.2, "DM": 1.0, "TC": 1.0}, amount="share")
@@ -241,6 +249,7 @@ def test_roles_equal_exact_hand_coefficients_at_constant_composition(tmp_path):
 
 def test_hand_coefficients_break_once_the_composition_changes(tmp_path):
     def hand(data):
+        next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Transformer"
         _tc(data, "F_02_05").update(
             values={"WC": 0.0, "DM": (1 - R) * 0.45, "TC": 1 - R},
             scope="all", pure_elements=[], amount="share",
@@ -267,8 +276,26 @@ def test_hand_coefficients_break_once_the_composition_changes(tmp_path):
 def test_roles_on_a_splitter_are_rejected(tmp_path):
     def splitter(data):
         next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Splitter"
-    with pytest.raises(FlowRoleError, match="only a Transformer"):
+    with pytest.raises(FlowRoleError, match="which only the logic Transformer_InflowCompositionBased"):
         _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "split", splitter))
+
+
+def test_roles_on_a_regular_transformer_are_rejected(tmp_path):
+    def regular(data):
+        next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Transformer"
+    with pytest.raises(FlowRoleError, match="Switch the process to Transformer_InflowCompositionBased"):
+        _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "regular", regular))
+
+
+def test_rule_based_logic_without_a_remainder_is_rejected(tmp_path):
+    def plain(data):
+        for t in data["transfer_coefficients"]:
+            if t["process_id"] == 2:
+                t.pop("scope", None); t.pop("pure_elements", None); t.pop("amount", None)
+        _tc(data, "F_02_05")["values"] = {"WC": 0.0, "DM": 0.2, "TC": 0.5146}
+        _tc(data, "F_02_04")["values"] = {"WC": 1.0, "DM": 0.464, "TC": 0.0}
+    with pytest.raises(FlowRoleError, match="has no remainder outflow"):
+        _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "plain", plain))
 
 
 def test_remainder_flow_with_coefficients_is_rejected(tmp_path):

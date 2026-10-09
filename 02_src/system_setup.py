@@ -944,6 +944,7 @@ _KNOWN_PROCESS_LOGICS = (
     "Input_Substitution",
     "Splitter_InputSpecific",
     "Transformer_InputSpecific",
+    "Transformer_InflowCompositionBased",
 )
 _LOGIC_LOOKUP = {logic.lower(): logic for logic in _KNOWN_PROCESS_LOGICS}
 
@@ -1148,30 +1149,41 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
     return flow_tc_map, process_logic_map
 
 
+#: The process logic whose outflows carry flow roles (engine/flow_roles.py).
+ROLE_LOGIC = "Transformer_InflowCompositionBased"
+
+
 def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map):
     """Validated flow roles: ``{process_id: {flow_id: FlowRole}}``.
 
-    Every outflow of a process that declares a role is listed — undeclared
-    ones as normal share flows — so the solver never has to guess. Roles are a
-    Transformer feature: a Splitter keeps the inflow composition by definition,
-    and the input-specific Transformer is not supported yet.
+    Every outflow of a ``Transformer_InflowCompositionBased`` process is listed —
+    undeclared ones as normal share flows — so the solver never has to guess.
+    Roles belong to that logic alone: a regular Transformer keeps its plain
+    per-element coefficients (summing to 1), a Splitter keeps the inflow
+    composition by definition.
     """
     # Lazy: engine imports this module, so a top-level import would be circular.
-    from engine.flow_roles import FlowRole, FlowRoleError, validate_process_roles
+    from engine.flow_roles import FlowRole, FlowRoleError, has_roles, validate_process_roles
 
     declared = data_loader.load_flow_roles(all_excel_data)
+    role_pids = {
+        pid for pid, logic in process_logic_map.items() if logic == ROLE_LOGIC
+    }
     roles = {}
-    for pid, by_flow in declared.items():
+    for pid in sorted(set(declared) | role_pids):
+        by_flow = declared.get(pid, {})
         logic = process_logic_map.get(pid)
-        if logic != "Transformer":
-            hint = (
-                "a Splitter keeps the composition of its inflow, so it has no pure flows"
-                if logic in ("Splitter", "Splitter_InputSpecific")
-                else "roles are not supported for this process logic yet"
-            )
+        if logic != ROLE_LOGIC:
             raise FlowRoleError(
-                f"Process {pid} ({logic}) declares flow roles, but only a Transformer "
-                f"can have them — {hint}."
+                f"Process {pid} ({logic}) declares flow roles (pure / remainder "
+                f"outflows), which only the logic {ROLE_LOGIC} has. Switch the "
+                f"process to {ROLE_LOGIC}, or remove the roles."
+            )
+        if not has_roles(by_flow):
+            raise FlowRoleError(
+                f"Process {pid} ({ROLE_LOGIC}) has no remainder outflow. Mark the "
+                "outflow that takes what the others leave as 'remainder' — or use a "
+                "regular Transformer if every coefficient is a fixed share."
             )
         outflows = [f.Name for f in mfa_system.FlowDict.values() if f.P_Start == pid]
         unknown = sorted(set(by_flow) - set(outflows))

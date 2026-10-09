@@ -57,7 +57,10 @@ sections:
         short: changes composition, one share per element
         long: >-
           Applies a transfer coefficient per element, so each outflow can have a different
-          composition (for example drying removes water but keeps dry matter).
+          composition (for example drying removes water but keeps dry matter). Every
+          coefficient is a fixed share. If a number you would enter depends on the inflow
+          composition — the DM share of a carbon-only gas, say — use
+          Transformer_InflowCompositionBased instead.
       - key: Pass-through
         short: hands the inflow on unchanged
         long: >-
@@ -111,6 +114,19 @@ sections:
         short: transformer with shares per inflow
         long: >-
           Like Transformer, but each inflow has its own per-element coefficients.
+      - key: Transformer_InflowCompositionBased
+        short: transformer whose outflows follow a rule on the inflow composition
+        long: >-
+          For outflows defined by what they contain rather than by fixed numbers: "only
+          carbon goes to the atmosphere", "the vapour is pure water", "everything else goes
+          to the soil". Each outflow is a share (coefficients as in a Transformer), pure in
+          some elements (carries only those and the elements below them; parents are
+          summed, so pure TC gives DM = TC), or the remainder (whatever the other outflows
+          leave, no coefficients). Exactly one outflow is the plain remainder, and shares
+          stay at or below 100 %. The engine derives pure and remainder flows from the
+          actual inflow in every run, scenario and Monte Carlo draw, so they stay right when
+          the composition changes. Rule of thumb: if any coefficient of a Transformer would
+          have to be computed from the inflow composition, use this logic.
 
   - id: stock
     title: Stock configuration

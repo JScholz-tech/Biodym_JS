@@ -52,6 +52,7 @@ class ProcessLogic(str, Enum):
     input_substitution = "Input_Substitution"
     splitter_input_specific = "Splitter_InputSpecific"
     transformer_input_specific = "Transformer_InputSpecific"
+    transformer_inflow_composition = "Transformer_InflowCompositionBased"
 
 
 #: Logics whose outflows are driven by transfer coefficients.
@@ -68,8 +69,14 @@ TC_ELIGIBLE_LOGICS = frozenset(
         ProcessLogic.dsm_component,
         ProcessLogic.splitter_input_specific,
         ProcessLogic.transformer_input_specific,
+        ProcessLogic.transformer_inflow_composition,
     }
 )
+
+#: Logics whose outflows carry flow roles (pure / remainder, see
+#: engine/flow_roles.py): outflows defined by a rule on the inflow composition
+#: rather than by fixed per-element coefficients alone.
+FLOW_ROLE_LOGICS = frozenset({ProcessLogic.transformer_inflow_composition})
 
 #: TC-driven logics that route *material* and carry composition along, as
 #: opposed to the Transformer family which applies a coefficient per element.

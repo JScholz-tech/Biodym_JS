@@ -454,6 +454,9 @@ _TC_LOGIC_KIND = {
     "Pass-through": (_passthrough_kernel, False),
     "Splitter_InputSpecific": (_splitter_kernel, True),
     "Transformer_InputSpecific": (_transformer_kernel, True),
+    # Always carries flow roles (enforced at setup); routed through
+    # _role_process_outflows before the kernel is reached.
+    "Transformer_InflowCompositionBased": (_transformer_kernel, False),
 }
 
 

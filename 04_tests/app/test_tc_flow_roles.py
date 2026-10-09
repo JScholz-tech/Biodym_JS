@@ -63,6 +63,18 @@ def test_role_free_process_editor_has_no_role_column_on_splitters(client, isolat
     assert 'name="role_' not in client.get(f"/{NAME}/tcs/2").text
 
 
+def test_regular_transformer_editor_has_no_role_column(client, isolated_case_studies):
+    def regular(data):
+        for t in data["transfer_coefficients"]:
+            if t["process_id"] == 2:
+                t.pop("scope", None); t.pop("pure_elements", None); t.pop("amount", None)
+        next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Transformer"
+    _install(isolated_case_studies, regular)
+    html = client.get(f"/{NAME}/tcs/2").text
+    assert 'name="role_' not in html
+    assert "Transformer_InflowCompositionBased</em> instead" in html  # the pointer
+
+
 def test_save_stores_roles_and_drops_numbers_of_derived_flows(client, isolated_case_studies):
     target = _install(isolated_case_studies)
     # Numbers typed into a remainder row are ignored, not stored.

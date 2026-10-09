@@ -12,24 +12,28 @@
   Element composition is inherited from the inflow automatically.
   Non-material columns are disabled and ignored on save.
 </div>
-{% else %}
+{% elif not roles_supported %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Transformer mode — per-element TCs.</strong>
   Each <em>element</em> column is applied independently and must sum to 100 %.
   The <em>material</em> column is derived by the engine (sum of the top-level
   elements, e.g. WC + DM), so it is disabled here.
+  {% if not roles_supported %}
+  If a coefficient you would enter depends on the inflow composition (e.g. the DM
+  share of a carbon-only gas), use the logic
+  <em>Transformer_InflowCompositionBased</em> instead.
+  {% endif %}
 </div>
 {% endif %}
 
 {% if roles_supported %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
-  <strong>Flow roles (optional).</strong>
+  <strong>Inflow-composition-based — outflows defined by a rule.</strong>
   <em>Share</em> is the normal coefficient row. <em>Pure</em> flows carry only the
   listed elements (and the ones below them; parents are summed — pure TC gives
   DM = TC). A <em>remainder</em> takes what the other outflows leave and has no
-  coefficients; a process with roles needs exactly one plain <em>Remainder</em>.
-  With roles, share columns must stay <strong>≤ 100 %</strong> instead of
-  summing to 100 %. The engine derives the greyed rows from the actual inflow in
+  coefficients; exactly one outflow is the plain <em>Remainder</em>.
+  Share columns must stay <strong>≤ 100 %</strong> instead of summing to 100 %. The engine derives the greyed rows from the actual inflow in
   every run, scenario and Monte Carlo draw.
 </div>
 {% endif %}
@@ -58,6 +62,9 @@
     Enter values in <strong>%</strong> (0 – 100).
     {% if is_splitter %}
     The <strong>material</strong> column must sum to 100 %. Non-material columns are greyed out.
+    {% elif roles_supported %}
+    Share columns must stay at or below 100 % per element.
+    The <strong>material</strong> column is derived and greyed out.
     {% else %}
     Each <strong>element</strong> column must sum to 100 %.
     The <strong>material</strong> column is derived and greyed out.
@@ -184,7 +191,7 @@ function updateSum(group, col) {
 }
 
 function hasRoles() {
-  return Array.from(document.querySelectorAll('.role-select')).some(s => s.value !== 'normal');
+  return {{ 'true' if roles_supported else 'false' }};  // rule-based logic: shares <= 100 %
 }
 
 // Remainder rows have no coefficients; a pure-share row keeps only its pure

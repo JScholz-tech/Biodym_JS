@@ -14,7 +14,11 @@ from systemdefiner.models.config_schema import (
 #: The Transformer family: a coefficient per element rather than one for
 #: material with the composition carried along.
 _TRANSFORMER_LOGICS = frozenset(
-    {ProcessLogic.transformer, ProcessLogic.transformer_input_specific}
+    {
+        ProcessLogic.transformer,
+        ProcessLogic.transformer_input_specific,
+        ProcessLogic.transformer_inflow_composition,
+    }
 )
 
 _SCENARIO_OPERATIONS = ["replace", "multiply", "add"]
