@@ -1,0 +1,150 @@
+schema_version: '1.0'
+name: T34_Splitter_Remainder
+description: "\U0001F4D8 Tutorial T34 — Splitter_Remainder (shares plus one remainder)\n\
+  \nWhen to use it\nA plain Splitter has a FIXED coefficient per outflow, and they must sum to 1. That\n\
+  is fine for a deterministic run, but not when one share is uncertain. Draw only the\nrecycling rate\
+  \ α in a Monte Carlo run and its siblings stay fixed: the shares no\nlonger sum to 1 and mass is created\
+  \ or lost. Draw all of them and rescale to 1 and\nα is distorted (α_eff = α / (α + c)). Splitter_Remainder\
+  \ states the rule the way\na mass balance does: one outflow takes WHATEVER THE OTHERS LEAVE.\n\nEvery\
+  \ outflow is one of\n• SHARE — one coefficient, the fraction of the inflow this flow takes (all elements\n\
+  \  alike, the composition of the inflow is inherited).\n• REMAINDER — no coefficient: inflow minus the\
+  \ shares, for every element. Exactly one.\n\nThe system\n100 Mg/yr of waste (20 % water, 80 % dry matter,\
+  \ 36 Mg C) is collected and split:\nrecycling takes a SHARE α = 0.60, energy recovery a SHARE of 0.15,\
+  \ and the landfill is\nthe REMAINDER.\n\nWhat you should see\n• Landfill = 1 − α − 0.15 = 0.25 of every\
+  \ element: 25 Mg material, 20 Mg DM, 9 Mg C a year.\n• Scenario \"High recycling\": α = 0.80 — only\
+  \ that one number is changed; the landfill\n  falls to 0.05 by itself.\n• Monte Carlo: only α is drawn\
+  \ (triangular 0.5 / 0.6 / 0.7). The landfill share equals\n  1 − α − 0.15 in every run and the drawn\
+  \ α keeps its distribution unscaled. A draw with\n  shares above 100 % would be redrawn and counted\
+  \ (here it cannot occur)."
+group: Tutorials
+readonly: true
+model:
+  start_year: 2025
+  end_year: 2075
+  elements:
+  - material
+  - WC
+  - DM
+  - TC
+  unit_of_measurement: Mg
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: true
+  run_fomp_calculation: true
+  run_monte_carlo: true
+  mc_iterations: 100
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 500
+  run_scenario_analysis: true
+  selected_scenarios:
+  - High recycling
+  - ''
+  - ''
+  - ''
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+- id: 1
+  name: Collection
+  logic: Splitter_Remainder
+  stock: No_Stock
+  tc_config: Static
+- id: 2
+  name: Recycling
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 3
+  name: Energy recovery
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+- id: 4
+  name: Landfill
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+flows:
+- id: F_00_01
+  name: Waste (to Collection)
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: Waste (to Recycling)
+  from_process: 1
+  to_process: 2
+- id: F_01_03
+  name: Waste (to Energy recovery)
+  from_process: 1
+  to_process: 3
+- id: F_01_04
+  name: Waste (to Landfill)
+  from_process: 1
+  to_process: 4
+transfer_coefficients:
+- process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 0.6
+- process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.15
+- process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values: {}
+  amount: remainder
+element_hierarchy:
+- parent: material
+  children:
+  - WC
+  - DM
+- parent: DM
+  children:
+  - TC
+flow_compositions:
+- flow_id: F_00_01
+  values:
+    material: 1.0
+    WC: 0.2
+    DM: 0.8
+    TC: 0.45
+flow_data:
+- flow_id: F_00_01
+  element: material
+  values:
+    '2025': 100.0
+    '2075': 100.0
+bom_assembly: []
+scenarios:
+- name: High recycling
+  modifications:
+  - parameter_name: TC_E1_01_02
+    parameter_type: TC
+    operation: replace
+    new_value: 0.8
+    start_year: null
+    end_year: null
+mc_parameters:
+- parameter_id: TC_E1_01_02
+  enabled: true
+  distribution: triangular
+  min: 0.5
+  mode: 0.6
+  max: 0.7
+  operation: set
+initial_stocks: []
+references: []

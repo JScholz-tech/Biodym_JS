@@ -282,8 +282,14 @@ def _transformer_kernel(inflow_vector, tc_ids, ctx):
     return outflow_vector
 
 
-def _role_process_outflows(mfa_system, process_id, roles, flow_tc_map, dsm_processes, ctx):
-    """All outflows of a Transformer with flow roles, for one solver pass.
+def _role_process_outflows(
+    mfa_system, process_id, roles, flow_tc_map, dsm_processes, ctx, splitter=False
+):
+    """All outflows of a process with flow roles, for one solver pass.
+
+    ``splitter=True`` (``Splitter_Remainder``): the share flows take ONE material
+    coefficient each and inherit the inflow composition; the remainder flow is
+    inflow − Σ shares for every element.
 
     Normal (all-scope share) flows go through the ordinary Transformer kernel
     and hierarchy pass, so they are bit-identical to a process without roles.
@@ -308,8 +314,11 @@ def _role_process_outflows(mfa_system, process_id, roles, flow_tc_map, dsm_proce
                     f"Process {process_id}, flow {flow_id}: a normal (share) flow "
                     "of a process with flow roles needs transfer coefficients."
                 )
-            vector = _transformer_kernel(inflow, tc_ids, ctx)
-            _derive_hierarchy_inplace(vector, ctx)
+            if splitter:
+                vector = _splitter_kernel(inflow, tc_ids, ctx)
+            else:
+                vector = _transformer_kernel(inflow, tc_ids, ctx)
+                _derive_hierarchy_inplace(vector, ctx)
             share[flow_id] = vector
         elif role.scope == "pure" and role.amount == "share":
             pure_share_tcs[flow_id] = {
@@ -425,6 +434,7 @@ _TC_LOGIC_KIND = {
     # Always carries flow roles (enforced at setup); routed through
     # _role_process_outflows before the kernel is reached.
     "Transformer_InflowCompositionBased": (_transformer_kernel, False),
+    _flow_roles.SPLITTER_REMAINDER_LOGIC: (_splitter_kernel, False),
 }
 
 
@@ -598,6 +608,7 @@ def _calculate_tc_driven_flows(
                 role_outflows[flow.P_Start] = _role_process_outflows(
                     mfa_system, flow.P_Start, process_roles, flow_tc_map,
                     dsm_processes, ctx,
+                    splitter=process_logic == _flow_roles.SPLITTER_REMAINDER_LOGIC,
                 )
             outflows = role_outflows[flow.P_Start]
             if outflows is None:

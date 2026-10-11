@@ -12,6 +12,7 @@ import copy
 import warnings
 import zlib
 
+from . import flow_roles as _flow_roles
 from . import solver
 from .initial_stock_engine import opening_stock as _opening_stock
 import data_loader
@@ -851,7 +852,9 @@ def _redraw_infeasible_role_tcs(
     counted in ``stats["role_redraws"][process_id]``: rejection trims the
     tails of the input distributions, so it has to stay visible.
 
-    The material coefficient (E1) is skipped: material is derived.
+    The material coefficient (E1) is skipped: material is derived. For a
+    ``Splitter_Remainder`` process it is the opposite — material is the only
+    coefficient, and the check runs on it alone.
 
     Raises
     ------
@@ -861,13 +864,24 @@ def _redraw_infeasible_role_tcs(
     role_processes = set(getattr(mfa_system, "_flow_roles", None) or {})
     if not role_processes or not uncertainty_params:
         return
+    logic_map = getattr(mfa_system, "_process_logic_map", None) or {}
+    splitter_rem = {
+        pid for pid in role_processes
+        if logic_map.get(pid) == _flow_roles.SPLITTER_REMAINDER_LOGIC
+    }
     groups = {}
     for tc_name in tc_updates:
         if not tc_name.startswith("TC_"):
             continue
         base = uncertainty_params.get(tc_name, {}).get("tc_id", tc_name)
         key = _parse_tc_group_key(base)
-        if key is None or key[1] not in role_processes or key[0] in (None, "E1"):
+        if key is None or key[1] not in role_processes:
+            continue
+        # Transformer roles: material (E1) is derived, so its group is skipped.
+        # Splitter_Remainder: material is THE coefficient (one share per flow,
+        # all elements alike), and the only group.
+        is_material = key[0] in (None, "E1")
+        if is_material != (key[1] in splitter_rem):
             continue
         groups.setdefault((key[0], key[1]), []).append(tc_name)
 

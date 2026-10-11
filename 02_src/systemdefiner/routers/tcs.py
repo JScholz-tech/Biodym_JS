@@ -12,6 +12,7 @@ from systemdefiner.deps import _ctx, templates
 from systemdefiner.models.config_schema import (
     FLOW_ROLE_LOGICS,
     INPUT_SPECIFIC_LOGICS,
+    SPLITTER_ROLE_LOGICS,
     SPLITTERISH_LOGICS,
     TC_ELIGIBLE_LOGICS,
     DynamicTCPoint,
@@ -103,6 +104,13 @@ def _role_key(tc) -> str:
 
 def _roles_supported(process) -> bool:
     return process.logic in FLOW_ROLE_LOGICS
+
+
+def _role_labels(process) -> dict:
+    """Role choices offered for a process: a splitter has no pure flows."""
+    if process.logic in SPLITTER_ROLE_LOGICS:
+        return {k: ROLE_LABELS[k] for k in ("normal", "remainder")}
+    return ROLE_LABELS
 
 
 def _hierarchy_dict(cfg) -> dict:
@@ -312,7 +320,8 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                 field_name=_tc_field,
                 refs_field_name=_tc_refs_field,
                 roles_supported=_roles_supported(process),
-                role_labels=ROLE_LABELS,
+                role_labels=_role_labels(process),
+                splitter_roles=process.logic in SPLITTER_ROLE_LOGICS,
                 role_field=_role_field,
                 pure_field=_pure_field,
                 is_input_specific=process.logic in INPUT_SPECIFIC_LOGICS,
@@ -544,6 +553,8 @@ async def tc_save(request: Request, name: str, pid: int):
             scope, amount, pure = "all", "share", []
             if roles_here:
                 role = form.get(_role_field(flow.id), "normal")
+                if role not in _role_labels(process):
+                    role = "normal"  # e.g. 'pure' posted for a splitter: not offered
                 scope, amount = ROLE_CHOICES.get(role, ROLE_CHOICES["normal"])
                 if scope == "pure":
                     pure = [
@@ -555,6 +566,9 @@ async def tc_save(request: Request, name: str, pid: int):
                 # coefficient per pure element and nothing else.
                 if amount == "remainder":
                     values = {}
+                elif process.logic in SPLITTER_ROLE_LOGICS:
+                    # one material coefficient; composition is inherited
+                    values = {e: v for e, v in values.items() if e == elements[0]}
                 elif scope == "pure":
                     values = {e: v for e, v in values.items() if e in pure}
             saved.append(
@@ -578,7 +592,7 @@ async def tc_save(request: Request, name: str, pid: int):
         # by the engine's own rules.
         from engine.flow_roles import FlowRole, FlowRoleError, validate_process_roles
 
-        for elem in elements[1:]:
+        for elem in (elements[:1] if is_splitter else elements[1:]):
             total = sum(tc.values.get(elem, 0.0) for tc in saved)
             if total > 1.0 + 1e-6:
                 errors.append(
@@ -639,7 +653,8 @@ async def tc_save(request: Request, name: str, pid: int):
                 field_name=_tc_field,
                 refs_field_name=_tc_refs_field,
                 roles_supported=_roles_supported(process),
-                role_labels=ROLE_LABELS,
+                role_labels=_role_labels(process),
+                splitter_roles=process.logic in SPLITTER_ROLE_LOGICS,
                 role_field=_role_field,
                 pure_field=_pure_field,
                 is_input_specific=is_input_specific,

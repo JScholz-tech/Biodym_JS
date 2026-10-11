@@ -830,6 +830,7 @@ def load_tc_parameters(all_excel_data, elements, time_vector, debug_mode=False):
             "Splitter_InputSpecific",
             "Transformer_InputSpecific",
             "Transformer_InflowCompositionBased",
+            "Splitter_Remainder",
         ]:
             if tc_config in ["Static", "Dynamic"]:
                 process_tc_types[int(process_id)] = tc_config

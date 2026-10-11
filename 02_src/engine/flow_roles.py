@@ -30,12 +30,22 @@ The derived outflows are recomputed from the *actual* inflow of every solver
 pass, so the coupling holds in deterministic runs, scenarios and every Monte
 Carlo draw alike. A process without roles never reaches this module.
 
+The same machinery serves ``Splitter_Remainder`` (``SPLITTER_REMAINDER_LOGIC``):
+a Splitter whose share flows carry ONE material coefficient each (composition is
+inherited, every element gets the same share) and whose single remainder flow is
+``inflow − Σ shares`` for every element. There is no ``pure`` scope there.
+Plain Splitter coefficients are fixed per outflow, so in a Monte Carlo run
+drawing one share (say a recycling rate α) would leave its siblings fixed and
+create or destroy mass; here the remainder follows every draw.
+
 Mathematical notation (see bioDYM_mathematical_formulas.md §Transformer roles):
     Paper symbol        Code variable
     I^e(t)          ←→  inflow[:, idx(e)]
     F_o^e(t)        ←→  outflows[o][:, idx(e)]
     C(S)            ←→  closure(S)  (S and every descendant)
     TC_{o,s}(t)     ←→  pure_share_tcs[o][s]
+    α_o(t)          ←→  material TC of share flow o   (Splitter_Remainder)
+    F_rest^e(t)     ←→  inflow − Σ_o α_o(t)·I^e(t)    (Splitter_Remainder)
 """
 
 from dataclasses import dataclass
@@ -43,6 +53,13 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import element_utils as _element_utils
+
+#: Process logics that carry flow roles. Spelled once here — a rename of a logic
+#: is a change of this value (plus the ProcessLogic enum value in the
+#: SystemDefiner schema, which test_splitter_remainder pins to it).
+TRANSFORMER_ROLE_LOGIC = "Transformer_InflowCompositionBased"
+SPLITTER_REMAINDER_LOGIC = "Splitter_Remainder"
+ROLE_LOGICS = (TRANSFORMER_ROLE_LOGIC, SPLITTER_REMAINDER_LOGIC)
 
 SCOPES = ("all", "pure")
 AMOUNTS = ("share", "remainder")

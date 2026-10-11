@@ -408,7 +408,10 @@ def check_config_consistency(cfg) -> list[dict]:
         ):
             # Flow roles: a remainder flow takes what the shares leave, so the
             # shares must stay ≤ 1 per element, not equal it.
-            for elem in elements[1:]:
+            role_elements = (
+                elements[:1] if p.logic in SPLITTERISH_LOGICS else elements[1:]
+            )
+            for elem in role_elements:
                 total = sum(tc.values.get(elem, 0.0) for tc in proc_tcs)
                 if total > 1.0 + 1e-9:
                     warn(

@@ -28,6 +28,7 @@ class TestProcessLogicEnum:
         "Pass-through", "FlowCap", "Input_Substitution",
         "Splitter_InputSpecific", "Transformer_InputSpecific",
         "Transformer_InflowCompositionBased",
+        "Splitter_Remainder",
     ]
 
     def test_all_expected_values_present(self):

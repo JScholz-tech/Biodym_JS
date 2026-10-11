@@ -114,6 +114,14 @@ sections:
         short: transformer with shares per inflow
         long: >-
           Like Transformer, but each inflow has its own per-element coefficients.
+      - key: Splitter_Remainder
+        short: splitter whose last outflow takes what the shares leave
+        long: >-
+          Like Splitter, but one outflow is the remainder: it has no coefficient and takes
+          inflow minus the sum of the other outflows' shares, for every element. Use it when
+          a share is uncertain (a recycling rate, say): in a Monte Carlo run only the shares
+          are drawn, the remainder follows, so mass is conserved without rescaling the drawn
+          values. Shares stay at or below 100 %; a draw above that is redrawn and counted.
       - key: Transformer_InflowCompositionBased
         short: transformer whose outflows follow a rule on the inflow composition
         long: >-

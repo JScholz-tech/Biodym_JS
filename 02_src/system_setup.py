@@ -944,6 +944,7 @@ _KNOWN_PROCESS_LOGICS = (
     "Splitter_InputSpecific",
     "Transformer_InputSpecific",
     "Transformer_InflowCompositionBased",
+    "Splitter_Remainder",
 )
 _LOGIC_LOOKUP = {logic.lower(): logic for logic in _KNOWN_PROCESS_LOGICS}
 
@@ -1148,8 +1149,6 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
     return flow_tc_map, process_logic_map
 
 
-#: The process logic whose outflows carry flow roles (engine/flow_roles.py).
-ROLE_LOGIC = "Transformer_InflowCompositionBased"
 
 
 def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map):
@@ -1162,27 +1161,39 @@ def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map
     composition by definition.
     """
     # Lazy: engine imports this module, so a top-level import would be circular.
-    from engine.flow_roles import FlowRole, FlowRoleError, has_roles, validate_process_roles
+    from engine.flow_roles import (
+        ROLE_LOGICS,
+        SPLITTER_REMAINDER_LOGIC,
+        TRANSFORMER_ROLE_LOGIC as ROLE_LOGIC,
+        FlowRole,
+        FlowRoleError,
+        has_roles,
+        validate_process_roles,
+    )
 
     declared = data_loader.load_flow_roles(all_excel_data)
     role_pids = {
-        pid for pid, logic in process_logic_map.items() if logic == ROLE_LOGIC
+        pid for pid, logic in process_logic_map.items() if logic in ROLE_LOGICS
     }
     roles = {}
     for pid in sorted(set(declared) | role_pids):
         by_flow = declared.get(pid, {})
         logic = process_logic_map.get(pid)
-        if logic != ROLE_LOGIC:
+        if logic not in ROLE_LOGICS:
             raise FlowRoleError(
                 f"Process {pid} ({logic}) declares flow roles (pure / remainder "
-                f"outflows), which only the logic {ROLE_LOGIC} has. Switch the "
-                f"process to {ROLE_LOGIC}, or remove the roles."
+                f"outflows), which only the logic {ROLE_LOGIC} (or "
+                f"{SPLITTER_REMAINDER_LOGIC}) has. Switch the process to {ROLE_LOGIC} "
+                f"(or {SPLITTER_REMAINDER_LOGIC} for a split with one remainder "
+                "outflow), or remove the roles."
             )
+        is_splitter_rem = logic == SPLITTER_REMAINDER_LOGIC
         if not has_roles(by_flow):
             raise FlowRoleError(
-                f"Process {pid} ({ROLE_LOGIC}) has no remainder outflow. Mark the "
+                f"Process {pid} ({logic}) has no remainder outflow. Mark the "
                 "outflow that takes what the others leave as 'remainder' — or use a "
-                "regular Transformer if every coefficient is a fixed share."
+                f"regular {'Splitter' if is_splitter_rem else 'Transformer'} if "
+                "every coefficient is a fixed share."
             )
         outflows = [f.Name for f in mfa_system.FlowDict.values() if f.P_Start == pid]
         unknown = sorted(set(by_flow) - set(outflows))
@@ -1194,11 +1205,34 @@ def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map
         process_roles = {
             fid: FlowRole.from_spec(by_flow.get(fid)) for fid in outflows
         }
+        if is_splitter_rem:
+            # A share applies to ALL elements alike, so there is no pure scope.
+            pure = sorted(f for f, r in process_roles.items() if r.scope != "all")
+            if pure:
+                raise FlowRoleError(
+                    f"Process {pid} ({logic}): flow(s) {pure} are 'pure', but every "
+                    "outflow of this logic carries all elements in the inflow "
+                    f"composition. Use {ROLE_LOGIC} for pure flows."
+                )
         validate_process_roles(
             pid, process_roles, mfa_system.Elements, mfa_system._element_hierarchy
         )
         for fid, role in process_roles.items():
             own_tcs = sorted(e for e in (flow_tc_map.get(fid) or {}) if e != "material")
+            if is_splitter_rem:
+                if role.is_normal and not (flow_tc_map.get(fid) or {}).get("material"):
+                    raise FlowRoleError(
+                        f"Process {pid}, flow {fid}: a share flow of a "
+                        f"{SPLITTER_REMAINDER_LOGIC} process needs one transfer "
+                        "coefficient (the share of the inflow it takes)."
+                    )
+                if role.amount == "remainder" and (flow_tc_map.get(fid) or {}):
+                    raise FlowRoleError(
+                        f"Process {pid}, flow {fid}: the remainder flow takes what "
+                        "the share flows leave, but it also has a coefficient. "
+                        "Delete it."
+                    )
+                continue
             if role.is_normal:
                 # The Transformer kernel passes an element without a TC through
                 # in full — next to a remainder flow that double-counts it.
