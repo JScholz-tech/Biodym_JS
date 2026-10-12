@@ -218,6 +218,7 @@ function applyRole(flow) {
   document.querySelectorAll('.tc-input[data-flow="' + flow + '"]').forEach(inp => {
     // Transformer roles: material is derived. Splitter roles: material is the only coefficient.
     if (inp.dataset.col === '0' && !SPLITTER_ROLES) return;
+    if (inp.dataset.col !== '0' && SPLITTER_ROLES) return;  // inherited cells stay greyed
     let off = sel.value.endsWith('remainder');
     if (sel.value === 'pure_share') off = !pure.includes(inp.dataset.elem);
     inp.disabled = off;
