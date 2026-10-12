@@ -39,7 +39,7 @@ _TRANSFORMER_LOGICS = frozenset(
     {
         ProcessLogic.transformer,
         ProcessLogic.transformer_input_specific,
-        ProcessLogic.transformer_inflow_composition,
+        ProcessLogic.transformer_remainder,
     }
 )
 
@@ -497,7 +497,7 @@ async def tc_save(request: Request, name: str, pid: int):
         # Parse and save expected inflow composition (Transformer only)
         if process.logic in (
             ProcessLogic.transformer,
-            ProcessLogic.transformer_inflow_composition,
+            ProcessLogic.transformer_remainder,
         ):
             check_comp: dict = {}
             for key in form.keys():

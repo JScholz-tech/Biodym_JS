@@ -72,7 +72,7 @@ def test_regular_transformer_editor_has_no_role_column(client, isolated_case_stu
     _install(isolated_case_studies, regular)
     html = client.get(f"/{NAME}/tcs/2").text
     assert 'name="role_' not in html
-    assert "Transformer_InflowCompositionBased</em> instead" in html  # the pointer
+    assert "Transformer_Remainder</em> instead" in html  # the pointer
 
 
 def test_save_stores_roles_and_drops_numbers_of_derived_flows(client, isolated_case_studies):

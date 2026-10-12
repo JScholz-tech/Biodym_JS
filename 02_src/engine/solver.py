@@ -433,7 +433,7 @@ _TC_LOGIC_KIND = {
     "Transformer_InputSpecific": (_transformer_kernel, True),
     # Always carries flow roles (enforced at setup); routed through
     # _role_process_outflows before the kernel is reached.
-    "Transformer_InflowCompositionBased": (_transformer_kernel, False),
+    "Transformer_Remainder": (_transformer_kernel, False),
     _flow_roles.SPLITTER_REMAINDER_LOGIC: (_splitter_kernel, False),
 }
 

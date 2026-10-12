@@ -943,7 +943,7 @@ _KNOWN_PROCESS_LOGICS = (
     "Input_Substitution",
     "Splitter_InputSpecific",
     "Transformer_InputSpecific",
-    "Transformer_InflowCompositionBased",
+    "Transformer_Remainder",
     "Splitter_Remainder",
 )
 _LOGIC_LOOKUP = {logic.lower(): logic for logic in _KNOWN_PROCESS_LOGICS}
@@ -1154,7 +1154,7 @@ def _create_flow_and_process_maps(mfa_system, all_excel_data, debug_mode=False):
 def _build_flow_roles(mfa_system, all_excel_data, flow_tc_map, process_logic_map):
     """Validated flow roles: ``{process_id: {flow_id: FlowRole}}``.
 
-    Every outflow of a ``Transformer_InflowCompositionBased`` process is listed —
+    Every outflow of a ``Transformer_Remainder`` process is listed —
     undeclared ones as normal share flows — so the solver never has to guess.
     Roles belong to that logic alone: a regular Transformer keeps its plain
     per-element coefficients (summing to 1), a Splitter keeps the inflow

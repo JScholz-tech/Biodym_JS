@@ -83,7 +83,7 @@ def _tc(data, flow_id):
 def _regular_transformers(data):
     """Fixed per-element coefficients need the regular Transformer logic."""
     for p in data["processes"]:
-        if p["logic"] == "Transformer_InflowCompositionBased":
+        if p["logic"] == "Transformer_Remainder":
             p["logic"] = "Transformer"
 
 
@@ -276,14 +276,14 @@ def test_hand_coefficients_break_once_the_composition_changes(tmp_path):
 def test_roles_on_a_splitter_are_rejected(tmp_path):
     def splitter(data):
         next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Splitter"
-    with pytest.raises(FlowRoleError, match="which only the logic Transformer_InflowCompositionBased"):
+    with pytest.raises(FlowRoleError, match="which only the logic Transformer_Remainder"):
         _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "split", splitter))
 
 
 def test_roles_on_a_regular_transformer_are_rejected(tmp_path):
     def regular(data):
         next(p for p in data["processes"] if p["id"] == 2)["logic"] = "Transformer"
-    with pytest.raises(FlowRoleError, match="Switch the process to Transformer_InflowCompositionBased"):
+    with pytest.raises(FlowRoleError, match="Switch the process to Transformer_Remainder"):
         _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "regular", regular))
 
 

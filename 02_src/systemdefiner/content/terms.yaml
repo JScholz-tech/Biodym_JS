@@ -60,7 +60,7 @@ sections:
           composition (for example drying removes water but keeps dry matter). Every
           coefficient is a fixed share. If a number you would enter depends on the inflow
           composition — the DM share of a carbon-only gas, say — use
-          Transformer_InflowCompositionBased instead.
+          Transformer_Remainder instead.
       - key: Pass-through
         short: hands the inflow on unchanged
         long: >-
@@ -122,7 +122,7 @@ sections:
           a share is uncertain (a recycling rate, say): in a Monte Carlo run only the shares
           are drawn, the remainder follows, so mass is conserved without rescaling the drawn
           values. Shares stay at or below 100 %; a draw above that is redrawn and counted.
-      - key: Transformer_InflowCompositionBased
+      - key: Transformer_Remainder
         short: transformer whose outflows follow a rule on the inflow composition
         long: >-
           For outflows defined by what they contain rather than by fixed numbers: "only

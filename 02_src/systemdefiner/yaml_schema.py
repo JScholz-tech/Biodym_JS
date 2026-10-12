@@ -560,7 +560,7 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                         tc_entry["inflow_id"] = inflow_id
                     out["transfer_coefficients"].append(tc_entry)
 
-    # ---- Flow roles (2_5_Flow_Roles; Transformer_InflowCompositionBased) ----
+    # ---- Flow roles (2_5_Flow_Roles; Transformer_Remainder) ----
     # Attached to the TC row of their flow; a remainder flow has no numbers and
     # therefore no TC row yet, so it gets an empty one carrying only the role.
     import data_loader as _data_loader

@@ -23,12 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every draw, role processes are not normalised, a draw with shares above 1 is
   redrawn and counted (`role_redraws`), and no MC coverage warning fires. A
   deterministic run with shares above 1 is an error naming the process. Built on
-  the flow-role machinery of `Transformer_InflowCompositionBased` (same YAML
+  the flow-role machinery of `Transformer_Remainder` (same YAML
   `amount: remainder`, `2_5_Flow_Roles` sheet); no pure scope. Scenario Manager:
   shares addressable, the remainder is not. TC editor: share / remainder per
   outflow, material column only, shares checked ≤ 100 %. New tutorial
   `T34_Splitter_Remainder` with a closed-form test and golden reference.
-- New process logic **`Transformer_InflowCompositionBased`** — a Transformer
+- New process logic **`Transformer_Remainder`** — a Transformer
   whose outflows follow a rule on the inflow composition. Use it when a
   coefficient of a regular Transformer would have to be computed from the inflow
   composition (e.g. the DM share of a carbon-only gas). Each outflow gets a

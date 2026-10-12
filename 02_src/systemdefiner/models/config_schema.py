@@ -52,7 +52,7 @@ class ProcessLogic(str, Enum):
     input_substitution = "Input_Substitution"
     splitter_input_specific = "Splitter_InputSpecific"
     transformer_input_specific = "Transformer_InputSpecific"
-    transformer_inflow_composition = "Transformer_InflowCompositionBased"
+    transformer_remainder = "Transformer_Remainder"
     #: Pinned to engine.flow_roles.SPLITTER_REMAINDER_LOGIC by a test (the
     #: SystemDefiner does not import the engine).
     splitter_remainder = "Splitter_Remainder"
@@ -72,7 +72,7 @@ TC_ELIGIBLE_LOGICS = frozenset(
         ProcessLogic.dsm_component,
         ProcessLogic.splitter_input_specific,
         ProcessLogic.transformer_input_specific,
-        ProcessLogic.transformer_inflow_composition,
+        ProcessLogic.transformer_remainder,
         ProcessLogic.splitter_remainder,
     }
 )
@@ -81,7 +81,7 @@ TC_ELIGIBLE_LOGICS = frozenset(
 #: engine/flow_roles.py): outflows defined by a rule on the inflow composition
 #: rather than by fixed per-element coefficients alone.
 FLOW_ROLE_LOGICS = frozenset(
-    {ProcessLogic.transformer_inflow_composition, ProcessLogic.splitter_remainder}
+    {ProcessLogic.transformer_remainder, ProcessLogic.splitter_remainder}
 )
 
 #: TC-driven logics that route *material* and carry composition along, as

@@ -17,7 +17,7 @@ _TRANSFORMER_LOGICS = frozenset(
     {
         ProcessLogic.transformer,
         ProcessLogic.transformer_input_specific,
-        ProcessLogic.transformer_inflow_composition,
+        ProcessLogic.transformer_remainder,
     }
 )
 

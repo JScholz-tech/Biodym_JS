@@ -93,7 +93,7 @@
           <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per element">per element</span>
           {% elif p.logic.value == "Splitter_Remainder" %}
           <span class="tag" style="background:var(--primary);color:#fff" title="Shares of the inflow; one remainder flow takes the rest">shares + remainder</span>
-          {% elif p.logic.value == "Transformer_InflowCompositionBased" %}
+          {% elif p.logic.value == "Transformer_Remainder" %}
           <span class="tag" style="background:var(--primary);color:#fff" title="Share, pure and remainder outflows derived from the inflow composition">rule-based</span>
           {% else %}
           <span class="muted">—</span>

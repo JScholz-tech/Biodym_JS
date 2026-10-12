@@ -57,7 +57,7 @@ from . import element_utils as _element_utils
 #: Process logics that carry flow roles. Spelled once here — a rename of a logic
 #: is a change of this value (plus the ProcessLogic enum value in the
 #: SystemDefiner schema, which test_splitter_remainder pins to it).
-TRANSFORMER_ROLE_LOGIC = "Transformer_InflowCompositionBased"
+TRANSFORMER_ROLE_LOGIC = "Transformer_Remainder"
 SPLITTER_REMAINDER_LOGIC = "Splitter_Remainder"
 ROLE_LOGICS = (TRANSFORMER_ROLE_LOGIC, SPLITTER_REMAINDER_LOGIC)
 

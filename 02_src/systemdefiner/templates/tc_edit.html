@@ -30,14 +30,14 @@
   {% if not roles_supported %}
   If a coefficient you would enter depends on the inflow composition (e.g. the DM
   share of a carbon-only gas), use the logic
-  <em>Transformer_InflowCompositionBased</em> instead.
+  <em>Transformer_Remainder</em> instead.
   {% endif %}
 </div>
 {% endif %}
 
 {% if roles_supported and not splitter_roles %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
-  <strong>Inflow-composition-based — outflows defined by a rule.</strong>
+  <strong>Transformer with a remainder — outflows defined by a rule.</strong>
   <em>Share</em> is the normal coefficient row. <em>Pure</em> flows carry only the
   listed elements (and the ones below them; parents are summed — pure TC gives
   DM = TC). A <em>remainder</em> takes what the other outflows leave and has no
