@@ -10,7 +10,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- New process logic **`Transformer_InflowCompositionBased`** — a Transformer
+- New process logic **`Splitter_Remainder`** (name provisional; one constant,
+  `engine.flow_roles.SPLITTER_REMAINDER_LOGIC`) — a Splitter whose last outflow
+  takes whatever the others leave. Each outflow is a *share* (one material
+  coefficient, applied to all elements alike; composition is inherited) or the
+  single *remainder* (inflow minus the shares, every element, no coefficient).
+  Why: a plain Splitter has fixed coefficients per outflow, so in Monte Carlo
+  drawing only one share (a recycling rate α) leaves its siblings fixed — the
+  shares no longer sum to 1 and mass is created, and `normalize_tc_updates` only
+  warned; drawing all and normalising distorts the drawn distribution
+  (α_eff = α/(α + c)). Here only the shares are drawn, the remainder follows in
+  every draw, role processes are not normalised, a draw with shares above 1 is
+  redrawn and counted (`role_redraws`), and no MC coverage warning fires. A
+  deterministic run with shares above 1 is an error naming the process. Built on
+  the flow-role machinery of `Transformer_Remainder` (same YAML
+  `amount: remainder`, `2_5_Flow_Roles` sheet); no pure scope. Scenario Manager:
+  shares addressable, the remainder is not. TC editor: share / remainder per
+  outflow, material column only, shares checked ≤ 100 %. New tutorial
+  `T34_Splitter_Remainder` with a closed-form test and golden reference.
+- New process logic **`Transformer_Remainder`** — a Transformer
   whose outflows follow a rule on the inflow composition. Use it when a
   coefficient of a regular Transformer would have to be computed from the inflow
   composition (e.g. the DM share of a carbon-only gas). Each outflow gets a

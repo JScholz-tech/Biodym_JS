@@ -17,7 +17,7 @@ _TRANSFORMER_LOGICS = frozenset(
     {
         ProcessLogic.transformer,
         ProcessLogic.transformer_input_specific,
-        ProcessLogic.transformer_inflow_composition,
+        ProcessLogic.transformer_remainder,
     }
 )
 
@@ -117,6 +117,13 @@ def _build_scenario_params(cfg) -> list[dict]:
             group_note = " (per inflow)" if via is not None else ""
             mat_tc_name = tc_names.build(1, from_p, to_p, via)
             stored_tc = _tc_lookup.get((proc.id, flow.id, inflow_id))
+            if (
+                proc.logic == ProcessLogic.splitter_remainder
+                and stored_tc is not None
+                and stored_tc.amount == "remainder"
+            ):
+                # The remainder is derived (inflow − shares): nothing to set.
+                continue
 
             if proc.logic in _TRANSFORMER_LOGICS:
                 # TC naming mirrors yaml_to_excel_dataframes: n = idx+1 (1-based),

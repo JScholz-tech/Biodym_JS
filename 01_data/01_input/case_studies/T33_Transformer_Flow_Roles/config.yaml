@@ -1,6 +1,6 @@
 schema_version: '1.0'
 name: T33_Transformer_Flow_Roles
-description: "\U0001F4D8 Tutorial T33 — Transformer_InflowCompositionBased (pure and remainder flows)\n\
+description: "\U0001F4D8 Tutorial T33 — Transformer_Remainder (pure and remainder flows)\n\
   \nWhen to use it\nAsk: does any coefficient I would enter depend on the inflow composition? A regular\n\
   Transformer applies a FIXED share per element. A rule such as \"only carbon goes to\nthe atmosphere\"\
   \ needs DM = TC on the gas flow — with fixed shares you would compute\nthe gas DM coefficient from the\
@@ -60,12 +60,12 @@ processes:
   tc_config: No TC
 - id: 1
   name: Drying
-  logic: Transformer_InflowCompositionBased
+  logic: Transformer_Remainder
   stock: No_Stock
   tc_config: Static
 - id: 2
   name: Pyrolysis
-  logic: Transformer_InflowCompositionBased
+  logic: Transformer_Remainder
   stock: No_Stock
   tc_config: Static
 - id: 3

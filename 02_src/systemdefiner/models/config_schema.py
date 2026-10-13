@@ -52,7 +52,10 @@ class ProcessLogic(str, Enum):
     input_substitution = "Input_Substitution"
     splitter_input_specific = "Splitter_InputSpecific"
     transformer_input_specific = "Transformer_InputSpecific"
-    transformer_inflow_composition = "Transformer_InflowCompositionBased"
+    transformer_remainder = "Transformer_Remainder"
+    #: Pinned to engine.flow_roles.SPLITTER_REMAINDER_LOGIC by a test (the
+    #: SystemDefiner does not import the engine).
+    splitter_remainder = "Splitter_Remainder"
 
 
 #: Logics whose outflows are driven by transfer coefficients.
@@ -69,14 +72,17 @@ TC_ELIGIBLE_LOGICS = frozenset(
         ProcessLogic.dsm_component,
         ProcessLogic.splitter_input_specific,
         ProcessLogic.transformer_input_specific,
-        ProcessLogic.transformer_inflow_composition,
+        ProcessLogic.transformer_remainder,
+        ProcessLogic.splitter_remainder,
     }
 )
 
 #: Logics whose outflows carry flow roles (pure / remainder, see
 #: engine/flow_roles.py): outflows defined by a rule on the inflow composition
 #: rather than by fixed per-element coefficients alone.
-FLOW_ROLE_LOGICS = frozenset({ProcessLogic.transformer_inflow_composition})
+FLOW_ROLE_LOGICS = frozenset(
+    {ProcessLogic.transformer_remainder, ProcessLogic.splitter_remainder}
+)
 
 #: TC-driven logics that route *material* and carry composition along, as
 #: opposed to the Transformer family which applies a coefficient per element.
@@ -88,8 +94,13 @@ SPLITTERISH_LOGICS = frozenset(
         ProcessLogic.dsm,
         ProcessLogic.dsm_component,
         ProcessLogic.splitter_input_specific,
+        ProcessLogic.splitter_remainder,
     }
 )
+
+#: Logics where a single flow-role choice is offered: share or the one
+#: remainder (no pure flows) — material is the only coefficient.
+SPLITTER_ROLE_LOGICS = frozenset({ProcessLogic.splitter_remainder})
 
 #: Logics whose transfer coefficients are given per (inflow, outflow) pair
 #: rather than per outflow: ``outflow_o = SUM_i inflow_i * TC[i][o]``, with

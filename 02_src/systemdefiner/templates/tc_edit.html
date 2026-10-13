@@ -5,7 +5,16 @@
 {% block content %}
 {% set active_tab = "tcs" %}{% include "_process_header.html" %}
 
-{% if is_splitter %}
+{% if splitter_roles %}
+<div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
+  <strong>Splitter with a remainder — material TC only.</strong>
+  Each <em>Share</em> row is the fraction of the inflow that flow takes, the same for
+  every element (composition is inherited). Exactly one flow is the
+  <em>Remainder</em>: it takes whatever the shares leave and has no coefficient.
+  The shares must stay <strong>≤ 100 %</strong>. In a Monte Carlo run only the
+  shares are drawn; the remainder follows in every draw.
+</div>
+{% elif is_splitter %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Splitter / DSM mode — material TC only.</strong>
   The engine splits the material flow using the <em>material</em> column only.
@@ -21,14 +30,14 @@
   {% if not roles_supported %}
   If a coefficient you would enter depends on the inflow composition (e.g. the DM
   share of a carbon-only gas), use the logic
-  <em>Transformer_InflowCompositionBased</em> instead.
+  <em>Transformer_Remainder</em> instead.
   {% endif %}
 </div>
 {% endif %}
 
-{% if roles_supported %}
+{% if roles_supported and not splitter_roles %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
-  <strong>Inflow-composition-based — outflows defined by a rule.</strong>
+  <strong>Transformer with a remainder — outflows defined by a rule.</strong>
   <em>Share</em> is the normal coefficient row. <em>Pure</em> flows carry only the
   listed elements (and the ones below them; parents are summed — pure TC gives
   DM = TC). A <em>remainder</em> takes what the other outflows leave and has no
@@ -60,7 +69,9 @@
 <div class="card">
   <p class="muted" style="margin-bottom:1rem">
     Enter values in <strong>%</strong> (0 – 100).
-    {% if is_splitter %}
+    {% if splitter_roles %}
+    The <strong>material</strong> column must stay at or below 100 %. Non-material columns are greyed out.
+    {% elif is_splitter %}
     The <strong>material</strong> column must sum to 100 %. Non-material columns are greyed out.
     {% elif roles_supported %}
     Share columns must stay at or below 100 % per element.
@@ -120,7 +131,7 @@
               </select>
               <input type="text" name="{{ pure_field(row.flow.id) }}" class="pure-input"
                      data-flow="{{ row.flow.id }}" value="{{ row.pure }}"
-                     placeholder="elements, e.g. TC" style="width:130px;margin-top:.25rem">
+                     placeholder="elements, e.g. TC" style="width:130px;margin-top:.25rem{{ ';display:none' if splitter_roles else '' }}">
             </td>
             {% endif %}
             {% for elem in cfg.model.elements %}
@@ -190,6 +201,8 @@ function updateSum(group, col) {
   span.style.color = ok ? 'var(--primary)' : 'var(--danger)';
 }
 
+const SPLITTER_ROLES = {{ 'true' if splitter_roles else 'false' }};
+
 function hasRoles() {
   return {{ 'true' if roles_supported else 'false' }};  // rule-based logic: shares <= 100 %
 }
@@ -203,7 +216,9 @@ function applyRole(flow) {
   const pure = (pureBox.value || '').split(',').map(x => x.trim()).filter(Boolean);
   pureBox.style.display = sel.value.startsWith('pure') ? '' : 'none';
   document.querySelectorAll('.tc-input[data-flow="' + flow + '"]').forEach(inp => {
-    if (inp.dataset.col === '0') return;  // material: always derived
+    // Transformer roles: material is derived. Splitter roles: material is the only coefficient.
+    if (inp.dataset.col === '0' && !SPLITTER_ROLES) return;
+    if (inp.dataset.col !== '0' && SPLITTER_ROLES) return;  // inherited cells stay greyed
     let off = sel.value.endsWith('remainder');
     if (sel.value === 'pure_share') off = !pure.includes(inp.dataset.elem);
     inp.disabled = off;
@@ -223,7 +238,7 @@ document.querySelectorAll('.role-select').forEach(sel => {
 function refreshAll() {
   const seen = new Set();
   document.querySelectorAll('.tc-input').forEach(inp => {
-    if (inp.dataset.col === '0' && inp.disabled) return;
+    if (inp.dataset.col === '0' && inp.disabled && !SPLITTER_ROLES) return;
     const key = inp.dataset.group + ':' + inp.dataset.col;
     if (seen.has(key)) return;
     seen.add(key);

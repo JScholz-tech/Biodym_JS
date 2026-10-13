@@ -5,7 +5,22 @@
 {% block content %}
 {% set active_tab = "tcs" %}{% include "_process_header.html" %}
 
-{% if is_splitter %}
+{% if roles_supported %}
+<div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
+  {% if splitter_roles %}
+  <strong>Splitter with a remainder — material TC only.</strong>
+  Each flow is a <em>Share</em> (a fraction of the inflow per year, the same for every
+  element) or the one <em>Remainder</em>, which takes what the shares leave and has no
+  numbers. The role belongs to the flow, not to a year.
+  {% else %}
+  <strong>Transformer with a remainder — outflows defined by a rule.</strong>
+  Each flow is a <em>Share</em>, <em>Pure</em> in listed elements (parents are summed,
+  pure TC gives DM = TC) or a <em>Remainder</em>. The role belongs to the flow, not to a
+  year; exactly one flow is the plain <em>Remainder</em>.
+  {% endif %}
+  Shares must stay <strong>≤ 100 %</strong> in every year instead of summing to 100 %.
+</div>
+{% elif is_splitter %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Splitter / DSM mode — material TC only.</strong>
   The engine splits the material flow using the <em>material</em> column only.
@@ -43,12 +58,23 @@
     {% set safe = flow.id | replace('.','_') | replace('-','_') %}
     <h3 style="margin-top:1.5rem;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
       {{ flow.id }} — {{ flow.name }}
+      {% if roles_supported %}
+      <span style="font-size:0.85rem;font-weight:400">
+        <select name="{{ role_field(flow.id) }}" class="role-select" data-flow="{{ flow.id }}">
+          {% for key, label in role_labels.items() %}
+          <option value="{{ key }}" {{ 'selected' if flow_roles[flow.id].role == key else '' }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="{{ pure_field(flow.id) }}" class="pure-input" data-flow="{{ flow.id }}"
+               value="{{ flow_roles[flow.id].pure }}" placeholder="elements, e.g. TC" style="width:130px">
+      </span>
+      {% endif %}
       {% if cfg.references %}
       <span style="font-size:0.8rem;font-weight:400;color:var(--muted)">Sources:
         {{ ref_multiselect("refs_" ~ flow.id, tc_refs.get(flow.id, []), cfg.references) }}</span>
       {% endif %}
     </h3>
-    <div style="overflow-x:auto;margin-bottom:0.5rem">
+    <div class="flow-table" data-flow="{{ flow.id }}" style="overflow-x:auto;margin-bottom:0.5rem">
       <table class="dynamic-tc-table" data-flow="{{ flow.id }}">
         <thead>
           <tr>
@@ -94,7 +120,7 @@
         </tbody>
       </table>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" style="margin-bottom:0.5rem"
+    <button type="button" class="btn btn-secondary btn-sm add-year" data-flow="{{ flow.id }}" style="margin-bottom:0.5rem"
             onclick="addDynRow('{{ flow.id }}', {{ cfg.model.elements | length }})">+ Year</button>
     {% endfor %}
 
@@ -130,6 +156,7 @@
 const ELEMENTS       = {{ cfg.model.elements | tojson }};
 const IS_SPLITTER    = {{ 'true' if is_splitter else 'false' }};
 const IS_TRANSFORMER = {{ 'true' if is_transformer else 'false' }};
+const HAS_ROLES      = {{ 'true' if roles_supported else 'false' }};  // shares <= 100 %, remainder takes the rest
 const PARENT_TO_CHILDREN = {{ (parent_to_children | tojson) if parent_to_children is defined else '{}' }};
 
 // ── Inflow composition matrix (hierarchy-aware widget) ────────────────────────
@@ -289,7 +316,31 @@ function addDynRow(flowId, numElems) {
     onclick="this.closest('tr').remove(); recomputeBalance()">✕</button></td>`;
   row.innerHTML = html;
   tbody.appendChild(row);
+  if (HAS_ROLES) applyRole(flowId);
   recomputeBalance();
+}
+
+// A role is per flow: a remainder flow has no numbers (table hidden, inputs
+// disabled so they are neither counted nor submitted); a pure-share flow keeps
+// only its pure elements. Inherited / derived cells stay greyed.
+function applyRole(flow) {
+  const sel = document.querySelector('.role-select[data-flow="' + flow + '"]');
+  if (!sel) return;
+  const pureBox = document.querySelector('.pure-input[data-flow="' + flow + '"]');
+  const pure = (pureBox.value || '').split(',').map(x => x.trim()).filter(Boolean);
+  const remainder = sel.value.endsWith('remainder');
+  pureBox.style.display = sel.value.startsWith('pure') ? '' : 'none';
+  document.querySelector('.flow-table[data-flow="' + flow + '"]').style.display = remainder ? 'none' : '';
+  document.querySelector('.add-year[data-flow="' + flow + '"]').style.display = remainder ? 'none' : '';
+  document.querySelectorAll('.dynamic-tc-table[data-flow="' + flow + '"] .dyn-input').forEach(inp => {
+    const i = parseInt(inp.dataset.elem);
+    const inherited = (IS_SPLITTER && i > 0) || (IS_TRANSFORMER && i === 0);
+    let off = inherited || remainder;
+    if (sel.value === 'pure_share') off = off || !pure.includes(ELEMENTS[i]);
+    inp.disabled = off;
+    inp.style.opacity = off ? '0.4' : '';
+    inp.style.pointerEvents = off ? 'none' : '';
+  });
 }
 
 // Cross-flow balance: for each defined year, each (validated) element must sum
@@ -313,7 +364,7 @@ function recomputeBalance() {
   Object.keys(byYear).sort().forEach(yr => {
     validated.forEach(e => {
       const s = byYear[yr][e] || 0;
-      if (Math.abs(s - 100) > 0.01) issues.push(`Year ${yr}, ${ELEMENTS[e]}: ${s.toFixed(2)} %`);
+      if (HAS_ROLES ? s > 100.01 : Math.abs(s - 100) > 0.01) issues.push(`Year ${yr}, ${ELEMENTS[e]}: ${s.toFixed(2)} %`);
     });
   });
 
@@ -321,17 +372,19 @@ function recomputeBalance() {
   if (!Object.keys(byYear).length) { panel.className = 'alert'; panel.innerHTML = ''; return; }
   if (!issues.length) {
     panel.className = 'alert alert-ok';
-    panel.innerHTML = '✓ All defined years balance to 100 % across flows.';
+    panel.innerHTML = HAS_ROLES ? '✓ Shares stay at or below 100 % in all defined years.'
+                                : '✓ All defined years balance to 100 % across flows.';
   } else {
     panel.className = 'alert alert-warn';
-    panel.innerHTML = '⚠ Years not summing to 100 % across flows: ' + issues.join(' · ');
+    panel.innerHTML = (HAS_ROLES ? '⚠ Shares above 100 % (the remainder would turn negative): '
+                                 : '⚠ Years not summing to 100 % across flows: ') + issues.join(' · ');
   }
   checkHierarchyConsistency();
 }
 
 function checkHierarchyConsistency() {
   const panel = document.getElementById('hierarchy-panel');
-  if (!panel || !Object.keys(PARENT_TO_CHILDREN).length) return;
+  if (!panel || HAS_ROLES || !Object.keys(PARENT_TO_CHILDREN).length) return;
 
   const checkComp = getCheckComposition();
   // hasUserComp is true only when at least one non-root child element has been set.
@@ -424,6 +477,14 @@ document.getElementById('dyn-form').addEventListener('submit', function () {
 // Render inflow composition matrix (Transformer only)
 const compMatEl = document.getElementById('checkcomp-matrix');
 if (compMatEl) { compMatEl.innerHTML = buildCompMatrix(); updateGapsCheck(); }
+
+document.querySelectorAll('.role-select').forEach(sel => {
+  const flow = sel.dataset.flow;
+  const refresh = () => { applyRole(flow); recomputeBalance(); };
+  sel.addEventListener('change', refresh);
+  document.querySelector('.pure-input[data-flow="' + flow + '"]').addEventListener('input', refresh);
+  applyRole(flow);
+});
 
 recomputeBalance();
 </script>

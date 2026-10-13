@@ -688,7 +688,7 @@ def test_ordinary_editor_field_names_are_unchanged(client):
     assert 'name="tc_F_01_02_material"' in html
     assert "__via" not in html
     # The per-inflow block header; "Inflow" alone also occurs in the logic
-    # glossary embedded in every page (Transformer_InflowCompositionBased).
+    # glossary embedded in every page (Transformer_Remainder).
     assert "<strong>Inflow " not in html
 
 
