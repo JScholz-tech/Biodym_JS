@@ -375,3 +375,29 @@ def test_save_roundtrip_keeps_shares_and_remainder(tmp_path, monkeypatch):
     }
     assert saved["F_01_04"]["amount"] == "remainder"
     assert "amount" not in saved["F_01_02"] and saved["F_01_02"]["values"] == {"material": ALPHA}
+
+
+# --- Dynamic shares ------------------------------------------------------------
+
+
+def test_dynamic_share_moves_the_remainder_every_year(tmp_path):
+    def dynamic(data):
+        next(p for p in data["processes"] if p["id"] == 1)["tc_config"] = "Dynamic"
+        for t in data["transfer_coefficients"]:
+            t["tc_type"] = "dynamic"
+            if t["flow_id"] == "F_01_02":
+                t.update(values={}, time_series=[
+                    {"year": 2025, "values": {"material": 0.5}},
+                    {"year": 2075, "values": {"material": 0.7}},
+                ])
+            elif t["flow_id"] == "F_01_03":
+                t.update(values={}, time_series=[
+                    {"year": 2025, "values": {"material": BETA}},
+                    {"year": 2075, "values": {"material": BETA}},
+                ])
+
+    _, mfa, _ = _solve(_variant(tmp_path, "dyn", dynamic))
+    alpha = np.linspace(0.5, 0.7, N_YEARS)
+    np.testing.assert_allclose(_col(mfa, "F_01_02", "material"), 100 * alpha, rtol=1e-12)
+    np.testing.assert_allclose(_col(mfa, "F_01_04", "material"), 100 * (1 - alpha - BETA), rtol=1e-12)
+    np.testing.assert_allclose(_col(mfa, "F_01_04", "TC"), 36 * (1 - alpha - BETA), rtol=1e-12)

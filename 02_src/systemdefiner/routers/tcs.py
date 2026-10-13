@@ -113,6 +113,24 @@ def _role_labels(process) -> dict:
     return ROLE_LABELS
 
 
+def _dyn_role_context(process, outgoing_flows, tcs_by_flow) -> dict:
+    """Role context of the dynamic editor: a role is per flow, not per year."""
+    return dict(
+        roles_supported=_roles_supported(process),
+        role_labels=_role_labels(process),
+        splitter_roles=process.logic in SPLITTER_ROLE_LOGICS,
+        role_field=_role_field,
+        pure_field=_pure_field,
+        flow_roles={
+            f.id: {
+                "role": _role_key(tcs_by_flow.get(f.id)),
+                "pure": ", ".join(getattr(tcs_by_flow.get(f.id), "pure_elements", []) or []),
+            }
+            for f in outgoing_flows
+        },
+    )
+
+
 def _hierarchy_dict(cfg) -> dict:
     """``{id: {"name", "parent"}}`` — the engine's hierarchy shape, from the rules."""
     out = {0: {"name": "material", "parent": None}}
@@ -303,6 +321,7 @@ async def tc_edit_form(request: Request, name: str, pid: int):
                 hier_json=hier_json,
                 paths_json=paths_json,
                 comp_values_json=comp_values_json,
+                **_dyn_role_context(process, outgoing_flows, existing_tcs),
             ),
         )
     else:
@@ -409,6 +428,7 @@ async def tc_save(request: Request, name: str, pid: int):
                 val_data.setdefault((flow.id, idx), {})[elem] = val
 
         # Build time series per flow
+        roles_here = _roles_supported(process)
         for flow in outgoing_flows:
             # Collect (year, values) pairs where year is known
             points: list[DynamicTCPoint] = []
@@ -420,6 +440,30 @@ async def tc_save(request: Request, name: str, pid: int):
                     points.append(DynamicTCPoint(year=year, values=values))
             points.sort(key=lambda p: p.year)
             refs = [c.strip() for c in form.getlist(f"refs_{flow.id}") if c.strip()]
+            prior = prior_roles.get(flow.id)
+            scope = getattr(prior, "scope", "all")
+            pure = list(getattr(prior, "pure_elements", []) or [])
+            amount = getattr(prior, "amount", "share")
+            if roles_here and _role_field(flow.id) in form:
+                # A role belongs to the flow (same for every year), exactly as in
+                # the static editor.
+                role = form.get(_role_field(flow.id), "normal")
+                if role not in _role_labels(process):
+                    role = "normal"
+                scope, amount = ROLE_CHOICES.get(role, ROLE_CHOICES["normal"])
+                pure = [
+                    p.strip()
+                    for p in (form.get(_pure_field(flow.id), "") or "").split(",")
+                    if p.strip()
+                ] if scope == "pure" else []
+                if amount == "remainder":
+                    points = []  # derived by the engine: no numbers
+                elif process.logic in SPLITTER_ROLE_LOGICS:
+                    for pt in points:
+                        pt.values = {e: v for e, v in pt.values.items() if e == elements[0]}
+                elif scope == "pure":
+                    for pt in points:
+                        pt.values = {e: v for e, v in pt.values.items() if e in pure}
             cfg.transfer_coefficients.append(
                 TransferCoefficient(
                     process_id=pid,
@@ -427,11 +471,9 @@ async def tc_save(request: Request, name: str, pid: int):
                     tc_type="dynamic",
                     time_series=points,
                     refs=refs,
-                    scope=getattr(prior_roles.get(flow.id), "scope", "all"),
-                    pure_elements=list(
-                        getattr(prior_roles.get(flow.id), "pure_elements", []) or []
-                    ),
-                    amount=getattr(prior_roles.get(flow.id), "amount", "share"),
+                    scope=scope,
+                    pure_elements=pure,
+                    amount=amount,
                 )
             )
 
@@ -443,13 +485,50 @@ async def tc_save(request: Request, name: str, pid: int):
         is_splitter = process.logic in SPLITTERISH_LOGICS
         validate_elements = elements[:1] if is_splitter else elements[1:]
         proc_tcs = [tc for tc in cfg.transfer_coefficients if tc.process_id == pid]
-        year_sets = [set(pt.year for pt in tc.time_series) for tc in proc_tcs]
+        # A remainder flow carries no numbers, so it must not empty the common years.
+        year_sets = [
+            set(pt.year for pt in tc.time_series)
+            for tc in proc_tcs
+            if tc.amount != "remainder"
+        ]
         common_years = (
             sorted(set.intersection(*year_sets)) if year_sets and all(year_sets) else []
         )
         errors = []
         has_roles = process.logic in FLOW_ROLE_LOGICS
-        for year in ([] if has_roles else common_years):  # roles: shares <= 1, checked by the engine
+        if has_roles:
+            # Shares only have to stay <= 1 (the remainder takes the rest); the
+            # declaration itself is checked by the engine's own rules.
+            from engine.flow_roles import FlowRole, FlowRoleError, validate_process_roles
+
+            for year in common_years:
+                for elem in validate_elements:
+                    total = sum(
+                        next(
+                            (p.values.get(elem, 0.0) for p in tc.time_series if p.year == year),
+                            0.0,
+                        )
+                        for tc in proc_tcs
+                    )
+                    if total > 1.0 + 1e-6:
+                        errors.append(
+                            f"Year {year}, {elem}: share TCs sum to {total * 100:.2f}% "
+                            f"— more than the process receives (must be ≤ 100% with a "
+                            f"remainder flow)"
+                        )
+            try:
+                validate_process_roles(
+                    pid,
+                    {
+                        tc.flow_id: FlowRole(tc.scope, tuple(tc.pure_elements), tc.amount)
+                        for tc in proc_tcs
+                    },
+                    elements,
+                    _hierarchy_dict(cfg),
+                )
+            except FlowRoleError as exc:
+                errors.append(str(exc))
+        for year in ([] if has_roles else common_years):
             for elem in validate_elements:
                 total = sum(
                     next(
@@ -488,8 +567,12 @@ async def tc_save(request: Request, name: str, pid: int):
                     rows=dyn_rows,
                     outgoing_flows=outgoing_flows,
                     is_splitter=is_splitter,
+                    is_transformer=process.logic in _TRANSFORMER_LOGICS,
                     errors=errors,
                     tc_refs=tc_refs,
+                    **_dyn_role_context(
+                        process, outgoing_flows, {tc.flow_id: tc for tc in proc_tcs}
+                    ),
                 ),
                 status_code=422,
             )
