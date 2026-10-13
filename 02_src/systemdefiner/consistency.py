@@ -31,6 +31,7 @@ from typing import Iterator
 import mc_validation
 from systemdefiner import tc_names
 from systemdefiner.models.config_schema import (
+    FLOW_ROLE_LOGICS,
     INPUT_SPECIFIC_LOGICS,
     SPLITTERISH_LOGICS,
     ProcessLogic,
@@ -383,8 +384,39 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"keeps only the first value."
             )
 
-    # ── Static TC sums (config-wide; the editor only validates its own save) ─
+    # ── Remainder structure: exactly one remainder, none with numbers ───────
+    # A process switched to a remainder logic keeps its old TC rows (all
+    # ordinary shares), so the editor never saw the missing remainder.
     at(3, f"{b}/tcs")
+    for p in cfg.processes:
+        if p.logic not in FLOW_ROLE_LOGICS:
+            continue
+        outflows = [f.id for f in cfg.flows if f.from_process == p.id]
+        if not outflows:
+            continue
+        rows = {
+            tc.flow_id: tc for tc in cfg.transfer_coefficients if tc.process_id == p.id
+        }
+        remainders = [
+            fid for fid in outflows
+            if fid in rows and rows[fid].scope == "all" and rows[fid].amount == "remainder"
+        ]
+        if len(remainders) != 1:
+            warn(
+                f"P{p.id} {p.name}: {p.logic.value} needs exactly one remainder "
+                f"outflow (the one that takes what the others leave), found "
+                f"{len(remainders)}. Set the role in the TC editor.",
+                f"{b}/tcs/{p.id}",
+            )
+        for fid in remainders:
+            if rows[fid].values or rows[fid].time_series:
+                warn(
+                    f"P{p.id} {p.name}: remainder flow {fid} also has "
+                    f"coefficients; the engine rejects this. Delete them.",
+                    f"{b}/tcs/{p.id}",
+                )
+
+    # ── Static TC sums (config-wide; the editor only validates its own save) ─
     for p in cfg.processes:
         if p.tc_config != TCConfig.static:
             continue
@@ -711,7 +743,11 @@ def check_config_consistency(cfg) -> list[dict]:
     # the baseline path, where data_loader.normalize_dynamic_tcs_by_process does.
     # Changing one TC of a splitter without changing its siblings therefore
     # creates or destroys mass, silently.
-    _self_normalising = {ProcessLogic.dsm, ProcessLogic.dsm_component}
+    # Remainder logics are not renormalised, and need no sum of 1: the remainder
+    # flow follows every change of a share (that is what they are for).
+    _self_normalising = {
+        ProcessLogic.dsm, ProcessLogic.dsm_component, *FLOW_ROLE_LOGICS,
+    }
     _proc_by_id = {p.id: p for p in cfg.processes}
     _tc_by_proc_flow = {(t.process_id, t.flow_id): t for t in cfg.transfer_coefficients}
     _model_lo, _model_hi = cfg.model.start_year, cfg.model.end_year
