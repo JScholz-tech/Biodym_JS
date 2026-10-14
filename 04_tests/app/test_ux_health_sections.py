@@ -76,7 +76,7 @@ def test_checks_land_in_the_right_section(fragment, section, url_end):
 def test_overview_groups_checks_and_links_fixes(client):
     storage.save_case_study(_broken())
     html = client.get("/Broken").text
-    assert 'class="section-row has-errors"' in html or "has-errors" in html
+    assert 'class="section-card state-err"' in html
     assert html.count('class="issue-fix"') == len(_model_health(_broken()))
     assert "Model checks" not in html            # no separate flat list any more
 

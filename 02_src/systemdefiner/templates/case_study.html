@@ -53,8 +53,9 @@
 <h2 class="overview-sections-title">Model sections</h2>
 <ol class="section-list" id="sections">
   {% for row in rows %}
-  <li>
-    <a class="section-row{% if row.empty %} is-empty{% endif %}{% if row.n_errors %} has-errors{% endif %}" href="{{ row.href }}">
+  {% set state = 'err' if row.n_errors else ('warn' if row.n_warns else ('empty' if row.empty else 'ok')) %}
+  <li class="section-card state-{{ state }}">
+    <a class="section-row" href="{{ row.href }}">
       <span class="section-num">{{ row.num }}</span>
       <span class="section-body">
         <span class="section-title">{{ row.title }}</span>
@@ -65,12 +66,14 @@
         {% if row.n_errors %}<span class="count-err">{{ row.n_errors }} error{{ '' if row.n_errors == 1 else 's' }}</span>{% endif %}
         {% if row.n_warns %}<span class="count-warn">{{ row.n_warns }} warning{{ '' if row.n_warns == 1 else 's' }}</span>{% endif %}
       </span>
+      {% elif not row.empty %}
+      <span class="section-ok" title="No issues">✓</span>
       {% endif %}
       <span class="section-go" aria-hidden="true">→</span>
     </a>
     {% if row.issues %}
     <details class="section-issues"{% if row.n_errors %} open{% endif %}>
-      <summary>Show {{ row.issues | length }} check{{ '' if row.issues | length == 1 else 's' }}</summary>
+      <summary>{{ row.issues | length }} check{{ '' if row.issues | length == 1 else 's' }}</summary>
       {{ issue_list(row.issues[:12]) }}
       {% if row.issues | length > 12 %}
       <details class="issues-more">
