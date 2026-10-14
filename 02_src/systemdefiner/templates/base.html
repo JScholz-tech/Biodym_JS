@@ -59,6 +59,7 @@
 {% if nav.subtabs %}
 <nav class="subtabs" aria-label="{{ nav.current.title }}">
   <div class="tabs-row">
+    <span class="subtabs-label"><span class="num">{{ nav.current.num }}</span>{{ nav.current.short }}</span>
     {% for p in nav.subtabs %}
       {% if p.href %}
       <a class="tab{% if p.active %} active{% endif %}" href="{{ p.href }}">{{ p.label }}</a>
