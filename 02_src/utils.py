@@ -13,6 +13,7 @@ import re
 import shutil
 import tempfile
 from datetime import datetime
+from scipy.special import ndtr, ndtri
 from scipy.stats import truncnorm
 from pathlib import Path
 
@@ -127,8 +128,10 @@ def sample_parameters(uncertainty_params, rng=None):
         Each parameter definition dictionary should contain:
         - 'distribution' (str): Type of distribution ('normal', 'uniform',
           'triangular', 'lognormal').
-        - 'mean' (float, optional): Mean for normal/lognormal distributions.
-        - 'std' (float, optional): Standard deviation for normal/lognormal distributions.
+        - 'mean' (float, optional): Mean for normal; for lognormal, mu of ln(x)
+          (log space, median = exp(mu)).
+        - 'std' (float, optional): Standard deviation for normal; for lognormal,
+          sigma of ln(x).
         - 'min' (float, optional): Minimum value for uniform/triangular distributions
           and lower bound for all distributions.
         - 'max' (float, optional): Maximum value for uniform/triangular distributions
@@ -190,12 +193,32 @@ def sample_parameters(uncertainty_params, rng=None):
             mode = param_def.get("mode", (min_val + max_val) / 2)
             value = rng.triangular(min_val, mode, max_val)
         elif distribution == "lognormal":
-            value = rng.lognormal(mean, std)
-            # Clip to bounds if specified (no closed-form truncated lognormal)
-            if min_val is not None:
-                value = max(value, min_val)
-            if max_val is not None:
-                value = min(value, max_val)
+            # 'mean'/'std' are mu and sigma of ln(x) (log space): the median of
+            # the draw is exp(mu). Bounds TRUNCATE, like the normal: x is the
+            # exp of a normal truncated in log space, sampled by inverse CDF
+            # with exactly one uniform per draw (paired-safe, no rejection).
+            # Clipping instead put the tail mass on the bounds (up to 29.5 %
+            # of the draws of one Wood_BB_STAN TC sat exactly at 1.0).
+            lo = min_val if min_val is not None and min_val > 0 else None
+            hi = max_val
+            if lo is None and hi is None:
+                value = rng.lognormal(mean, std)
+            else:
+                lo_c = lo if lo is not None else 0.0
+                hi_c = hi if hi is not None else np.inf
+                f_lo = ndtr((np.log(lo) - mean) / std) if lo is not None and std > 0 else 0.0
+                f_hi = (
+                    ndtr((np.log(hi) - mean) / std) if hi is not None and hi > 0 and std > 0
+                    else (0.0 if hi is not None and hi <= 0 else 1.0)
+                )
+                if std <= 0 or f_hi - f_lo <= 0:
+                    # Zero width, or no probability mass between the bounds
+                    # (a misspecified row): the median, moved into the bounds.
+                    value = float(np.clip(np.exp(mean), lo_c, hi_c))
+                else:
+                    u = rng.uniform(f_lo, f_hi)
+                    # Clip only guards round-off at the bounds.
+                    value = float(np.clip(np.exp(mean + std * ndtri(u)), lo_c, hi_c))
         else:
             raise ValueError(f"Unknown distribution type: {distribution}")
 
