@@ -159,6 +159,17 @@ def normalise_operation(op) -> Optional[str]:
     return OPERATION_ALIASES.get(op, op)
 
 
+def default_operation(name) -> str:
+    """The operation of a row that does not name one, by parameter kind.
+
+    Flows scale their baseline (``multiply``) — the engine's convention for a
+    blank operation, so an ``N(1, 0.1)`` row means ±10 % and not "set the flow
+    to about 1". Everything else is absolute (``set``); TCs allow nothing else.
+    One rule for the editor, the loaders and the Excel import.
+    """
+    return "multiply" if classify_parameter(name) == "flow" else "set"
+
+
 # ── Row rules ────────────────────────────────────────────────────────────────
 
 

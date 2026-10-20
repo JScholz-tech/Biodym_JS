@@ -198,9 +198,10 @@ def test_replace_is_normalised_to_set_on_the_yaml_path(tmp_path):
     params = _yaml_load(tmp_path, {"parameter_id": "F_00_01", "distribution": "normal",
                                    "mean": 5.0, "std": 0.1, "operation": "replace"})
     assert params["F_00_01"]["operation"] == "set"
+    # A blank flow operation follows the engine: multiply (D3, 2026-10-20).
     params = _yaml_load(tmp_path, {"parameter_id": "F_00_01", "distribution": "normal",
-                                   "mean": 5.0, "std": 0.1})
-    assert params["F_00_01"]["operation"] == "set"
+                                   "mean": 1.0, "std": 0.1})
+    assert params["F_00_01"]["operation"] == "multiply"
 
 
 # ── 2. recalcitrant fraction rows ────────────────────────────────────────────

@@ -339,7 +339,7 @@ async def mc_params_save(request: Request, name: str):
                 min=_f(i, "min") if "min" in active else None,
                 max=_f(i, "max") if "max" in active else None,
                 mode=_f(i, "mode") if "mode" in active else None,
-                operation=(form.get(f"mc_{i}_operation") or "set"),
+                operation=(form.get(f"mc_{i}_operation") or None),  # kind default
                 start_year=_iv(i, "start_year"),
                 end_year=_iv(i, "end_year"),
                 flow_group=(form.get(f"mc_{i}_flow_group") or None) or None,

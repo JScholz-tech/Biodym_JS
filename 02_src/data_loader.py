@@ -2366,11 +2366,12 @@ def load_uncertainty_definitions_from_yaml(yaml_path: str) -> dict:
             if val is not None:
                 defn[field] = float(val)
 
-        # Default 'set' (the schema default); 'replace' is its scenario-engine
-        # alias. The solver knows only 'set', so an unnormalised 'replace'
+        # Blank follows the parameter kind (flows multiply, the rest set —
+        # mc_validation.default_operation); 'replace' is the scenario-engine
+        # alias of 'set'. The solver knows only 'set', so an unnormalised 'replace'
         # silently left a flow unchanged.
         defn["operation"] = mc_validation.normalise_operation(
-            p.get("operation") or "set"
+            p.get("operation") or mc_validation.default_operation(pid)
         )
 
         for year_field in ("start_year", "end_year"):
@@ -3361,7 +3362,8 @@ def yaml_to_excel_dataframes(yaml_path: str) -> dict:
                 "Min": p.get("min"),
                 "Max": p.get("max"),
                 "Mode": p.get("mode"),
-                "MC_Operation": p.get("operation", "set"),
+                "MC_Operation": p.get("operation")
+                or mc_validation.default_operation(p.get("parameter_id", "")),
                 "MC_Start_Year": p.get("start_year"),
                 "MC_End_Year": p.get("end_year"),
                 "MC_Flow_Group": p.get("flow_group"),
