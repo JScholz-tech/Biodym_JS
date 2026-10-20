@@ -183,12 +183,17 @@ sections:
     terms:
       - key: normal
         short: mean and standard deviation
-        long: Symmetric around the mean; optional min and max bounds reject draws outside them.
+        long: Symmetric around the mean; optional min and max bounds truncate it (no draw outside them).
       - key: lognormal
         short: positive, right-skewed
         long: >-
-          For quantities that cannot be negative and have a long upper tail; given by mean
-          and standard deviation of the value itself.
+          For quantities that cannot be negative and have a long upper tail. Mean and
+          standard deviation are mu and sigma of ln(x) (log space), not of the value
+          itself: the median is e^mu, so a coefficient of 0.85 needs mean = ln 0.85 = -0.16.
+          From a value mean m and coefficient of variation c: sigma = sqrt(ln(1 + c^2)),
+          mu = ln(m) - sigma^2 / 2. Optional min and max bounds truncate it. (DSM lifetimes
+          and initial-stock ages with LogNormal take mean and standard deviation of the
+          value instead.)
       - key: uniform
         short: every value between min and max equally likely
         long: Use when only a plausible range is known.

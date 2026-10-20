@@ -318,11 +318,16 @@ def run_paired_mc_analysis(
 
     out: Dict[str, pd.DataFrame] = {}
     for key in systems:
+        n_fallbacks, n_clamps = _mc.report_sampling_fallbacks(
+            rows[key], label=f"[MC×Scenario] '{key}':"
+        )
         df = pd.DataFrame(rows[key])
         df.attrs["mc_summary"] = {
             "n_iterations": n_iterations,
             "n_success": len(rows[key]),
             "n_failed": len(failures[key]),
+            "n_tc_rejection_fallbacks": n_fallbacks,
+            "n_physical_bound_clamps": n_clamps,
             "failed_runs": failures[key],
             "seed": seed,
             "paired": True,

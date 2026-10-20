@@ -544,7 +544,9 @@ class McParameter(_Referenced):
     min: Optional[float] = None  # uniform / triangular / optional bound
     max: Optional[float] = None  # uniform / triangular / optional bound
     mode: Optional[float] = None  # triangular
-    operation: str = "set"  # set | multiply | add
+    # set | multiply | add. Left out, it follows the parameter kind: flows
+    # (F_…) multiply, everything else is set (mc_validation.default_operation).
+    operation: Optional[str] = None
     start_year: Optional[int] = None
     end_year: Optional[int] = None
     flow_group: Optional[str] = None  # MC_Flow_Group (optional)
@@ -554,6 +556,14 @@ class McParameter(_Referenced):
     # process renumbering that renames parameter_id carries it along. Edited on
     # the Sensitivity page; the MC page preserves it on save.
     sensitivity_reference: bool = False
+
+    @model_validator(mode="after")
+    def _default_operation(self):
+        if not (self.operation or "").strip():
+            # Same rule as mc_validation.default_operation (kept import-free).
+            pid = (self.parameter_id or "").strip()
+            self.operation = "multiply" if pid.startswith("F_") else "set"
+        return self
 
 
 class SensitivitySettings(BaseModel):

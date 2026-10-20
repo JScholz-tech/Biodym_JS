@@ -34,7 +34,8 @@
     <strong>fractions (0–1)</strong>, not percentages — enter <code>0.3</code>, not <code>30</code>.
     <span class="tag">F_…</span> flows are absolute amounts; with the <em>multiply</em> operation the
     value is a multiplier near <code>1.0</code> (e.g. <code>1.1</code> for +10 %), while <em>set</em>
-    replaces the flow with an absolute amount in the model's unit.
+    replaces the flow with an absolute amount in the model's unit. A new flow row starts on
+    <em>multiply</em>.
   </p>
   <p class="muted" style="margin:0.5rem 0 0;font-size:0.85rem">
     <strong>Dynamic TCs &amp; time windows.</strong> A <span class="tag">TC_…</span> is always sampled
@@ -174,8 +175,8 @@
 <div class="card" style="margin-top:1rem">
   <h3 style="margin-top:0;font-size:0.95rem">Distribution field guide</h3>
   <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem 2rem;font-size:0.88rem">
-    <div><span class="tag">normal</span> &nbsp; Mean, σ &nbsp;<span class="muted">(+ optional Min / Max clamps)</span></div>
-    <div><span class="tag">lognormal</span> &nbsp; Mean, σ <b>im Log-Raum</b> &nbsp;<span class="muted">(μ, σ der zugrunde liegenden Normalverteilung: Median = e<sup>μ</sup>; für Erwartungswert m und CV c gilt σ=√ln(1+c²), μ=ln(m)−σ²/2 · + optional Min / Max clamps)</span></div>
+    <div><span class="tag">normal</span> &nbsp; Mean, σ &nbsp;<span class="muted">(+ optional Min / Max: truncated, no draw outside)</span></div>
+    <div><span class="tag">lognormal</span> &nbsp; Mean, σ <b>in log space</b> &nbsp;<span class="muted">(μ, σ of ln x: median = e<sup>μ</sup>; from a value mean m and CV c: σ = √ln(1+c²), μ = ln(m) − σ²/2 · + optional Min / Max: truncated, no draw outside. DSM lifetimes take mean and σ of the value instead.)</span></div>
     <div><span class="tag">uniform</span> &nbsp; Min, Max</div>
     <div><span class="tag">triangular</span> &nbsp; Min, Mode, Max</div>
   </div>
@@ -327,6 +328,12 @@ function applyOperationLock(tr) {
     op.disabled = false;
     op.style.opacity = '1';
     op.title = '';
+    // A new row follows the parameter kind until the user picks an operation:
+    // flows (F_) multiply their baseline, everything else is set — the same
+    // rule as the engine for a blank operation (mc_validation.default_operation).
+    if (op.dataset.auto === '1') {
+      op.value = (hidden.value || '').trim().startsWith('F_') ? 'multiply' : 'set';
+    }
   }
 }
 
@@ -431,7 +438,8 @@ function addRow() {
     ${numCell('f-min',   `mc_${i}_min`)}
     ${numCell('f-mode',  `mc_${i}_mode`)}
     ${numCell('f-max',   `mc_${i}_max`)}
-    <td><select name="mc_${i}_operation" class="op-sel" style="width:100%">${opOptions('set')}</select></td>
+    <td><select name="mc_${i}_operation" class="op-sel" style="width:100%" data-auto="1"
+                onchange="this.dataset.auto = ''">${opOptions('set')}</select></td>
     <td><input type="number" name="mc_${i}_start_year" step="1" min="1900" max="2300"
                placeholder="—" style="width:74px"></td>
     <td><input type="number" name="mc_${i}_end_year"   step="1" min="1900" max="2300"

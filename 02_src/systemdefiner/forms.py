@@ -161,7 +161,7 @@ def _apply_extra_yaml(yaml_data: dict, cfg) -> None:
                 min=p.get("min"),
                 max=p.get("max"),
                 mode=p.get("mode"),
-                operation=p.get("operation", "set"),
+                operation=p.get("operation"),  # blank: kind default (schema)
                 start_year=p.get("start_year"),
                 end_year=p.get("end_year"),
                 flow_group=p.get("flow_group"),

@@ -296,3 +296,151 @@ def test_pairing_survives_the_tc_normalisation_retry_path(tmp_path):
         "the shared input draw diverged between baseline and scenario — the "
         "TC normalisation retry loop leaked into a shared stream"
     )
+
+
+# ── a bounded TC group that no scenario touches must realise identically ─────
+
+#: Three shares of one splitter: one tight range, two wide ones. The wide
+#: members move the raw sum, so the tight member's normalised value leaves its
+#: range in about a third of the iterations and the rejection retry fires.
+_GROUP = {
+    "TC_E1_02_03": (0.45, 0.50, 0.55),
+    "TC_E1_02_04": (0.10, 0.30, 0.50),
+    "TC_E1_02_05": (0.05, 0.20, 0.35),
+}
+
+
+def _two_stage_study(iterations):
+    """P1 splits the input into P2 and a loss; P2 splits into three stocks.
+
+    Monte Carlo samples the P2 group under bounds; the scenario moves only
+    P1's split, so P2's group is untouched by the scenario.
+    """
+    trimode = [
+        {"parameter_id": tc, "enabled": True, "distribution": "triangular",
+         "min": lo, "mode": mode, "max": hi, "operation": "set"}
+        for tc, (lo, mode, hi) in _GROUP.items()
+    ]
+    stock = {"logic": "Pass-through", "stock": "Stock"}
+    return {
+        "name": "two_stage",
+        "model": {
+            "start_year": START, "end_year": END, "elements": ["material"],
+            "run_scenario_analysis": True, "run_monte_carlo": False,
+            "run_dsm_calculation": False, "run_fomp_calculation": False,
+            "mc_iterations": iterations, "mc_seed": "42",
+            "selected_scenarios": ["MoveP1"] + [""] * 7,
+        },
+        "processes": [
+            {"id": 0, "name": "Source", "logic": "Input"},
+            {"id": 1, "name": "First split", "logic": "Splitter", "tc_config": "Static"},
+            {"id": 2, "name": "Second split", "logic": "Splitter", "tc_config": "Static"},
+            {"id": 3, "name": "A", **stock},
+            {"id": 4, "name": "B", **stock},
+            {"id": 5, "name": "C", **stock},
+            {"id": 6, "name": "Loss", **stock},
+        ],
+        "flows": [
+            {"id": "F_00_01", "name": "in", "from_process": 0, "to_process": 1},
+            {"id": "F_01_02", "name": "on", "from_process": 1, "to_process": 2},
+            {"id": "F_01_06", "name": "loss", "from_process": 1, "to_process": 6},
+            {"id": "F_02_03", "name": "a", "from_process": 2, "to_process": 3},
+            {"id": "F_02_04", "name": "b", "from_process": 2, "to_process": 4},
+            {"id": "F_02_05", "name": "c", "from_process": 2, "to_process": 5},
+        ],
+        "transfer_coefficients": [
+            {"process_id": 1, "flow_id": "F_01_02", "values": {"material": 0.9}},
+            {"process_id": 1, "flow_id": "F_01_06", "values": {"material": 0.1}},
+            {"process_id": 2, "flow_id": "F_02_03", "values": {"material": 0.5}},
+            {"process_id": 2, "flow_id": "F_02_04", "values": {"material": 0.3}},
+            {"process_id": 2, "flow_id": "F_02_05", "values": {"material": 0.2}},
+        ],
+        "flow_data": [{"flow_id": "F_00_01", "values": {START: INFLOW, END: INFLOW}}],
+        "flow_compositions": [{"flow_id": "F_00_01", "values": {"material": 1.0}}],
+        "scenarios": [{
+            "name": "MoveP1", "run_mc": True,
+            "modifications": [
+                {"parameter_name": "TC_E1_01_02", "parameter_type": "TC",
+                 "operation": "replace", "new_value": 0.7},
+                {"parameter_name": "TC_E1_01_06", "parameter_type": "TC",
+                 "operation": "replace", "new_value": 0.3},
+            ],
+        }],
+        "mc_parameters": _input_uncertainty() + trimode,
+    }
+
+
+def _attempt_zero_rejected(seed, iteration):
+    """True when the first normalisation of this iteration's draw leaves a range."""
+    from engine.mc_simulation import _sample_parameters_paired
+
+    defs = {
+        tc: {"distribution": "triangular", "min": lo, "mode": mode, "max": hi}
+        for tc, (lo, mode, hi) in _GROUP.items()
+    }
+    raw = _sample_parameters_paired(defs, seed, iteration)
+    total = sum(raw.values())
+    return any(
+        not (_GROUP[tc][0] <= raw[tc] / total <= _GROUP[tc][2]) for tc in _GROUP
+    )
+
+
+def test_untouched_bounded_tc_group_is_identical_in_every_system(tmp_path):
+    """The 2026-10-13 desync (JIE R1: 86 of 2,000 iterations), reproduced.
+
+    The rejection retry of a bounded TC group used to draw from a stream keyed
+    per *system*, so in every iteration where the first normalised draw left a
+    range, baseline and scenario retried with different numbers — although the
+    scenario never touches this group. Keyed per group, the group realises
+    identically in every system.
+    """
+    n = 120
+    results = _run(tmp_path, _two_stage_study(n))
+    base, scen = results["baseline"], results["MoveP1"]
+    assert len(base) == len(scen) == n
+
+    retried = [it for it in range(1, n + 1) if _attempt_zero_rejected(42, it)]
+    assert len(retried) >= 10, "the test must exercise the retry path"
+
+    for tc in _GROUP:
+        col = f"{tc}_sample"
+        assert base[col].tolist() == scen[col].tolist(), (
+            f"{col} differs between baseline and scenario — the normalisation "
+            "retry stream is not keyed per group"
+        )
+    # The scenario does move what it touches.
+    assert (scen["S_6_material"] > base["S_6_material"]).all()
+
+
+def test_fallback_counters_are_in_the_summary_and_absent_when_zero(tmp_path):
+    results = _run(tmp_path, _two_stage_study(30))
+    for frame in results.values():
+        summary = frame.attrs["mc_summary"]
+        assert summary["n_tc_rejection_fallbacks"] == 0
+        assert summary["n_physical_bound_clamps"] == 0
+        # A healthy run keeps its result shape: zero counters are not columns.
+        assert "tc_rejection_fallbacks" not in frame.columns
+        assert "physical_bound_clamps" not in frame.columns
+
+
+def test_rejection_fallback_is_counted():
+    """Impossible ranges: the retry gives up, and the fallback is counted."""
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from engine.mc_simulation import normalize_tc_updates
+
+    system = SimpleNamespace(FlowDict={
+        "F_01_02": SimpleNamespace(P_Start=1), "F_01_03": SimpleNamespace(P_Start=1),
+    })
+    defs = {  # both shares must exceed 0.6 — never true after normalising
+        "TC_E1_01_02": {"distribution": "uniform", "min": 0.6, "max": 0.9},
+        "TC_E1_01_03": {"distribution": "uniform", "min": 0.6, "max": 0.9},
+    }
+    stats = {}
+    normalize_tc_updates(
+        {"TC_E1_01_02": 0.7, "TC_E1_01_03": 0.8}, system, uncertainty_params=defs,
+        rng=np.random.default_rng(1), max_retries=5, stats=stats,
+    )
+    assert stats["tc_rejection_fallbacks"] == {1: 1}

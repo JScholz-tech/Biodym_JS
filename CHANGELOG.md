@@ -130,6 +130,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   palette, legend and MC notes; `plot-check` skill for the visual review.
 
 ### Fixed
+- **Paired Monte Carlo: an untouched bounded TC group no longer differs between
+  baseline and scenarios.** The rejection retry of a bounded TC group
+  (`normalize_tc_updates`) and the Σ > 1 redraw of a remainder-role group drew
+  from a stream keyed per *system*, so in every iteration whose first draw was
+  rejected the baseline and each scenario retried with different numbers —
+  although no scenario touched the group (JIE R1 paired run: 86 of 2,000
+  iterations). The streams are now keyed per group (element, process, inflow,
+  window). Plain MC is unchanged. New result columns `tc_rejection_fallbacks`
+  and `physical_bound_clamps` (totals in `mc_summary`) make the two silent
+  sampling fallbacks visible; both are 0 in a healthy run.
+- Monte Carlo **lognormal with Min/Max is truncated, no longer clipped.** Clipping
+  put the tail mass exactly on the bound (up to 29.5 % of the draws of one
+  Wood_BB_STAN TC at 1.0). Inverse-CDF sampling in log space, one uniform per
+  draw. The glossary said lognormal `mean`/`std` describe the value itself; they
+  are μ and σ of ln(x) (median e^μ) — texts corrected, the code always used log
+  space. DSM/initial-stock `LogNormal` keeps value-space mean and std.
+- Monte Carlo: a row **without an operation** now follows its parameter kind —
+  flows `multiply`, everything else `set` — in the SystemDefiner, both YAML
+  loader paths and the Excel import, as the engine always did. Before, an `F_`
+  row with N(1, 0.1) and no operation set the flow to about 1, and an Excel
+  import turned a blank flow operation into `set`. Stored studies name their
+  operation and are unchanged.
 - Monte Carlo: a TC row whose ID names no transfer coefficient of the model was
   drawn, written to the results as a `_sample` column and **never applied**, with
   no warning — typically the legacy form `TC_02_01` in a model whose TCs are

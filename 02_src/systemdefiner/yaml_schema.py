@@ -14,6 +14,8 @@ from typing import Any
 
 import yaml
 
+import mc_validation
+
 
 def validate_composition(fractions: dict[str, float]) -> dict[str, Any]:
     """Validate that element fractions in a composition dict sum to <= 1.0.
@@ -1082,8 +1084,14 @@ def model_to_yaml(excel_data: dict, source_file: str = "") -> dict:
                 str(dist_raw).lower().strip() if pd.notna(dist_raw) else "normal"
             )
 
-            op_raw = row.get(_op_col, "set")
-            operation = str(op_raw).strip().lower() if pd.notna(op_raw) else "set"
+            # A blank Excel operation means 'multiply' for a flow in the engine;
+            # converting it to 'set' changed what the row does.
+            op_raw = row.get(_op_col)
+            operation = (
+                str(op_raw).strip().lower()
+                if op_raw is not None and pd.notna(op_raw) and str(op_raw).strip()
+                else mc_validation.default_operation(param_id)
+            )
             if operation == "replace":
                 operation = "set"
             if operation not in ("set", "multiply", "add"):
