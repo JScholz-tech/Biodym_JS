@@ -1,6 +1,6 @@
 schema_version: '1.0'
-name: BX01_ODYM_T1_Recycling_Loop
-description: 'Benchmark BX01 - rebuild of ODYM Tutorial 1 / flodym Example 1 (Pauliuk):
+name: BM02_ODYM_T1_Recycling_Loop
+description: 'Benchmark BM02 - rebuild of ODYM Tutorial 1 / flodym Example 1 (Pauliuk):
   system with two processes, one material, 1980-2010.
 
 

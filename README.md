@@ -200,7 +200,7 @@ The repository includes the BioDYM Systemmanager template:
 
 ### Tutorial Studies
 
-Tutorial studies T01–T17 and T30–T32 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31) and circular flows (T32). The `BX01`–`BX09` studies re-implement published ODYM tutorials and reference models as benchmarks.
+Tutorial studies T01–T17 and T30–T32 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31) and circular flows (T32). The benchmark studies `BM01`–`BM09` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases and Urban Mine Platform composition data, and are compared with those references.
 
 ### Published Case Study
 

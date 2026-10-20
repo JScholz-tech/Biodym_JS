@@ -1,6 +1,6 @@
 schema_version: '1.0'
-name: BX02_ODYM_T2_Alloying_Elements
-description: 'Benchmark BX02 - rebuild of ODYM Tutorial 2 / flodym Example 2 (Pauliuk):
+name: BM04_ODYM_T2_Alloying_Elements
+description: 'Benchmark BM04 - rebuild of ODYM Tutorial 2 / flodym Example 2 (Pauliuk):
   alloying elements in recycling, 1980-2010, unit kt.
 
 

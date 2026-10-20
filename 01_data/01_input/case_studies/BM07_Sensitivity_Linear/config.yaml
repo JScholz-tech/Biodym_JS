@@ -1,6 +1,6 @@
 schema_version: '1.0'
-name: BX08_Sensitivity_Linear
-description: 'Benchmark BX08 - sensitivity analysis on a model with a known answer.
+name: BM07_Sensitivity_Linear
+description: 'Benchmark BM07 - sensitivity analysis on a model with a known answer.
   Four sources with constant inflows a = 100, 80, 40, 60 Mg/yr (A, B, C, Noise) flow
   into one sink for five years. Each inflow gets an independent normal multiplier
   m ~ N(1, sigma), sigma = 0.10, 0.15, 0.20, 0.12. The final sink stock is exactly

@@ -1,6 +1,6 @@
 schema_version: '1.0'
-name: BX09_Cohort_Composition
-description: 'Benchmark BX09 - element composition tracked per age cohort. Two product
+name: BM09_Cohort_Composition
+description: 'Benchmark BM09 - element composition tracked per age cohort. Two product
   generations feed one use phase (Normal lifetime 20 +/- 5 a, 2025-2100): generation
   1 (50 % water, carbon 40 % of dry matter) declines from 100 to 0 Mg/yr between 2025
   and 2045, generation 2 (10 % water, carbon 55 % of dry matter) rises from 0 to 100

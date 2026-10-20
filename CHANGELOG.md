@@ -74,11 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the entry from the steady state of a constant inflow
   (`fomp_model.equilibrium_stock()`), for a soil pool that is already in
   equilibrium with current practice.
-- Benchmark study `BX08_Sensitivity_Linear`: four normal inflow multipliers
+- Benchmark study `BM07_Sensitivity_Linear`: four normal inflow multipliers
   into one sink, so the final stock is exactly linear and the Spearman and PRCC
   values are known in closed form. Used to verify the sensitivity analysis
   (bioDYM's PRCC/Spearman agree with R `sensitivity::pcc` to 4e-16).
-- Benchmark study `BX09_Cohort_Composition`: two product generations with
+- Benchmark study `BM09_Cohort_Composition`: two product generations with
   different water and carbon content feed one use phase while the mix shifts.
   bioDYM keeps each age cohort's composition and matches the exact solution and
   flodym to 3e-16; a well-mixed stock would misplace the end-of-life carbon by up
@@ -177,6 +177,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time paths) instead of "confidence", and show "n = … iterations, seed …".
 
 ### Changed
+- **Benchmark studies renamed BX → BM and completed** (group "Benchmarks",
+  read-only; numbered in the order of Table 2 of the JIE article, details in its
+  Supporting Information S2): `BM01_IPCC_HWP_Italy` (IPCC HWP spreadsheet,
+  Italy, approaches A and B; replaces `BX07`), `BM02_ODYM_T1_Recycling_Loop`
+  (was `BX01`), `BM03_ODYM_T6_MaTrace_Steel` (ODYM tutorial 6 with scenario
+  Efficient; replaces `BX06`), `BM04_ODYM_T2_Alloying_Elements` (was `BX02`),
+  `BM05_UMP_WEEE_Composition` (Urban Mine Platform product composition, four
+  levels), `BM06_Uncertainty_STAN` (Monte Carlo vs STAN error propagation, with
+  `Splitter_Remainder`), `BM07_Sensitivity_Linear` (was `BX08`),
+  `BM08_ODYM_T3_Steel_Stocks` (was `BX03`), `BM09_Cohort_Composition` (was
+  `BX09`). Studies saved under a `BX` name are no longer tracked; the reference
+  scripts stay outside the repository.
 - **DSM_Component: component replacement per product cohort (renewal process)
   instead of a stationary rate. Results of every DSM_Component study change.**
   Before, a component was replaced at the rate stock / mean lifetime from the

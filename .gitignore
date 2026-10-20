@@ -155,12 +155,12 @@ tools/
 !01_data/01_input/case_studies/T02e_Splitter_InputSpecific_Routing/**
 !01_data/01_input/case_studies/T03b_Transformer_InputSpecific/
 !01_data/01_input/case_studies/T03b_Transformer_InputSpecific/**
-# Cross-tool benchmark studies (BX##): rebuilds of published ODYM tutorials and of the
-# IPCC Tier 2 HWP calculation (Pilli et al. 2015). Tracked and read-only like the
+# Benchmark studies (BM##, Table 2 / SI2 of the JIE article): rebuilds of published ODYM
+# tutorials, the IPCC HWP spreadsheet, STAN and Urban Mine Platform cases. Tracked and read-only like the
 # tutorials, but outside the T[0-9][0-9]_* golden glob. Only the configs are tracked;
 # the reference runs and comparisons live outside the repo.
-!01_data/01_input/case_studies/BX[0-9][0-9]_*/
-!01_data/01_input/case_studies/BX[0-9][0-9]_*/**
+!01_data/01_input/case_studies/BM[0-9][0-9]_*/
+!01_data/01_input/case_studies/BM[0-9][0-9]_*/**
 # T18: untracked (kept locally) as of v1.4.1. Its config gives Cu no sink at
 # Recycling (F_03_00 Cu 1.0 > DM 0.5), so Cu accumulates past the DM containing
 # it and the solve does not converge. That was masked until c956c0a, which
