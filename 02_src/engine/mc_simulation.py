@@ -33,14 +33,22 @@ from utils import BOUNDARY_PROCESS_LOGICS, sample_parameters
 #
 #   * _enforce_physical_bounds rejection-resamples up to 100 times whenever a
 #     draw lands non-positive;
-#   * normalize_tc_updates resamples in a retry loop, and it evaluates against
-#     the *scenario-modified* system.
+#   * normalize_tc_updates (and _redraw_infeasible_role_tcs) resample a TC
+#     group in a retry loop whose count depends on the group's draws.
 #
-# A scenario that changes a TC therefore changes how often those loops fire,
-# and the stream desynchronises from the first rejection onward — silently.
+# On a shared stream that count shifts every later draw, and the stream
+# desynchronises from the first rejection onward — silently.
 #
 # The fix is to stop sharing a stream at all: derive an independent substream
-# per (seed, iteration, parameter identity). A parameter's realised value then
+# per (seed, iteration, identity). For a parameter the identity is its name
+# (or its flow_group); for a TC-group retry it is the GROUP — element,
+# process, inflow and window — never the system being solved. The retry reads
+# nothing from the system but the outflow count and the role set, so a group
+# no scenario touches realises identically in every system. (Until 2026-10-20
+# the retry stream was keyed per system, which desynchronised 86 of 2,000
+# iterations of the JIE R1 paired run.)
+#
+# A parameter's realised value then
 # depends only on its own identity, never on which *other* parameters exist or
 # on how many draws they consumed. That makes pairing structural rather than a
 # property of call counts, and it is also what lets a scenario add or disable
@@ -105,7 +113,7 @@ def _param_rng(seed, iteration, key):
     )
 
 
-def _sample_parameters_paired(uncertainty_params, seed, iteration):
+def _sample_parameters_paired(uncertainty_params, seed, iteration, stats=None):
     """Sample every parameter from its own substream, bounds included.
 
     Equivalent in intent to ``sample_parameters`` followed by
@@ -128,7 +136,9 @@ def _sample_parameters_paired(uncertainty_params, seed, iteration):
         defn = uncertainty_params[representative]
         rng = _param_rng(seed, iteration, key)
         value = sample_parameters({representative: defn}, rng=rng)[representative]
-        value = _enforce_physical_bounds_one(representative, defn, value, rng)
+        value = _enforce_physical_bounds_one(
+            representative, defn, value, rng, stats=stats
+        )
         for member in members:
             sampled[member] = value
     return sampled
@@ -840,7 +850,13 @@ def _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id):
 
 
 def _redraw_infeasible_role_tcs(
-    tc_updates, mfa_system, uncertainty_params, rng=None, max_retries=100, stats=None
+    tc_updates,
+    mfa_system,
+    uncertainty_params,
+    rng=None,
+    max_retries=100,
+    stats=None,
+    rng_for_group=None,
 ):
     """Redraws sampled TCs of a role process whose shares exceed the inflow.
 
@@ -855,6 +871,10 @@ def _redraw_infeasible_role_tcs(
     The material coefficient (E1) is skipped: material is derived. For a
     ``Splitter_Remainder`` process it is the opposite — material is the only
     coefficient, and the check runs on it alone.
+
+    ``rng_for_group`` (paired mode) maps a group key to that group's own
+    stream, so the redraws of one group cannot depend on which system is being
+    solved; without it every group redraws from ``rng``.
 
     Raises
     ------
@@ -887,6 +907,7 @@ def _redraw_infeasible_role_tcs(
 
     for (elem_prefix, process_id), names in groups.items():
         attempts = 0
+        group_rng = None
         while np.any(
             _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id) > 1.0 + 1e-12
         ):
@@ -897,8 +918,14 @@ def _redraw_infeasible_role_tcs(
                     f"{max_retries} attempts — the sampled ranges of {names} leave "
                     "no room for the remainder flow."
                 )
+            if group_rng is None:
+                group_rng = (
+                    rng_for_group(f"roles::{elem_prefix}::{process_id}")
+                    if rng_for_group is not None
+                    else rng
+                )
             redraw = sample_parameters(
-                {n: uncertainty_params[n] for n in names}, rng=rng
+                {n: uncertainty_params[n] for n in names}, rng=group_rng
             )
             tc_updates.update(redraw)
             attempts += 1
@@ -908,7 +935,13 @@ def _redraw_infeasible_role_tcs(
 
 
 def normalize_tc_updates(
-    tc_updates, mfa_system, uncertainty_params=None, max_retries=100, rng=None
+    tc_updates,
+    mfa_system,
+    uncertainty_params=None,
+    max_retries=100,
+    rng=None,
+    rng_for_group=None,
+    stats=None,
 ):
     """Normalizes sampled TC values so they sum to 1.0 per process and element.
 
@@ -934,6 +967,17 @@ def normalize_tc_updates(
     max_retries : int, optional
         Maximum number of resample attempts before falling back to
         proportional normalization. Default 100.
+    rng : numpy.random.Generator, optional
+        Stream for the rejection retries (unpaired mode).
+    rng_for_group : callable, optional
+        Paired mode: maps a group key (element, process, inflow, window) to
+        that group's own stream. The retries of a group then never depend on
+        the system being solved, so an untouched group realises identically
+        in the baseline and every scenario. Takes precedence over ``rng``.
+    stats : dict, optional
+        When given, a rejection that gives up after ``max_retries`` and falls
+        back to proportional normalization is counted in
+        ``stats["tc_rejection_fallbacks"][process_id]``.
 
     Returns
     -------
@@ -1013,14 +1057,24 @@ def normalize_tc_updates(
 
         # --- Rejection sampling with bounds ---
         accepted = False
+        group_rng = None
         for attempt in range(max_retries):
             if attempt == 0:
                 # First try: normalize the already-sampled values
                 candidate = dict(group)
             else:
                 # Resample just the TCs in this group from their distributions
+                if group_rng is None:
+                    group_rng = (
+                        rng_for_group(
+                            f"normalise::{elem_prefix}::{process_id}::{via}"
+                            f"::{window[0]}::{window[1]}"
+                        )
+                        if rng_for_group is not None
+                        else rng
+                    )
                 tc_subset = {tc_name: uncertainty_params[tc_name] for tc_name in group}
-                candidate = sample_parameters(tc_subset, rng=rng)
+                candidate = sample_parameters(tc_subset, rng=group_rng)
 
             total = sum(candidate.values())
             if total <= 0:
@@ -1047,6 +1101,9 @@ def normalize_tc_updates(
                 f"for process {process_id}{elem_label}. "
                 f"Using proportional normalization (values may exceed defined bounds)."
             )
+            if stats is not None:
+                fallbacks = stats.setdefault("tc_rejection_fallbacks", {})
+                fallbacks[process_id] = fallbacks.get(process_id, 0) + 1
             total = sum(group.values())
             if total > 0:
                 for tc_name in group:
@@ -1069,7 +1126,7 @@ _NON_NEGATIVE_MARKERS = ("_DSM_Lifetime_StdDev",)
 
 
 def _enforce_physical_bounds(
-    sampled_params, uncertainty_params, rng=None, max_retries=100
+    sampled_params, uncertainty_params, rng=None, max_retries=100, stats=None
 ):
     """Rejection-resample physically impossible draws (negative rates/lifetimes).
 
@@ -1086,17 +1143,21 @@ def _enforce_physical_bounds(
             value,
             rng,
             max_retries=max_retries,
+            stats=stats,
         )
     return sampled_params
 
 
-def _enforce_physical_bounds_one(param_name, defn, value, rng, max_retries=100):
+def _enforce_physical_bounds_one(
+    param_name, defn, value, rng, max_retries=100, stats=None
+):
     """Bounds enforcement for a single parameter — the per-parameter core.
 
     Factored out so paired sampling can run it on that parameter's own
     substream: the retry count is data-dependent, so on a shared stream it
     shifts every subsequent draw (see the paired-sampling note at the top of
-    this module).
+    this module). A clamp after ``max_retries`` is counted in
+    ``stats["physical_bound_clamps"][param_name]`` when ``stats`` is given.
     """
     strictly_positive = any(m in param_name for m in _STRICTLY_POSITIVE_MARKERS)
     non_negative = any(m in param_name for m in _NON_NEGATIVE_MARKERS)
@@ -1125,8 +1186,33 @@ def _enforce_physical_bounds_one(param_name, defn, value, rng, max_retries=100):
             f"Check its distribution definition."
         )
         value = epsilon if strictly_positive else 0.0
+        if stats is not None:
+            clamps = stats.setdefault("physical_bound_clamps", {})
+            clamps[param_name] = clamps.get(param_name, 0) + 1
 
     return value
+
+
+def report_sampling_fallbacks(rows, label="[MC]"):
+    """Totals of the two silent sampling fallbacks over a run, with a warning.
+
+    ``rows`` are iteration result dicts. Returns ``(n_tc_rejection_fallbacks,
+    n_physical_bound_clamps)``; prints one line per nonzero total.
+    """
+    n_fallbacks = sum(r.get("tc_rejection_fallbacks", 0) for r in rows)
+    n_clamps = sum(r.get("physical_bound_clamps", 0) for r in rows)
+    if n_fallbacks:
+        print(
+            f"{label} WARNING: {n_fallbacks} TC group draw(s) found no normalised "
+            "combination inside the stated ranges and fell back to proportional "
+            "normalisation (see the 'tc_rejection_fallbacks' column)."
+        )
+    if n_clamps:
+        print(
+            f"{label} WARNING: {n_clamps} draw(s) found no physically valid value "
+            "and were clamped (see the 'physical_bound_clamps' column)."
+        )
+    return n_fallbacks, n_clamps
 
 
 def _run_single_mc_iteration(
@@ -1186,10 +1272,10 @@ def _run_single_mc_iteration(
         Applied on top of the sampled parameters.
     system_key : str
         Identifies which system is being solved ("baseline" or a scenario
-        name). Only used to key the TC-normalisation substream, which must be
-        independent per system: normalisation resamples against the system's
-        own TC values, so its retry count differs between baseline and
-        scenario and must not be able to disturb any shared draw.
+        name). Deliberately NOT part of any draw key: the TC-group retry
+        streams are keyed per group, so a group no scenario touches realises
+        identically in every system (see the paired-sampling note at the top
+        of this module).
 
     Returns
     -------
@@ -1200,6 +1286,10 @@ def _run_single_mc_iteration(
         when ``config.MC_RECORD_FLOWS`` is set — ``Q_<flow_id>_<element>``
         (plus ``_timeseries``) per flow. See :func:`_record_flow_results`.
     """
+    # Counters of the silent fallbacks (rejection gave up, physical clamp):
+    # recorded per iteration so a run can prove that none occurred.
+    sample_stats = {}
+
     # --- 3a. Sample parameters ---
     if paired_seed is not None:
         # Paired mode: every parameter draws from its own (seed, iteration,
@@ -1207,7 +1297,7 @@ def _run_single_mc_iteration(
         # the baseline and every scenario solved against it. Group members and
         # bounds retries are handled inside; no consolidation pass is needed.
         sampled_params = _sample_parameters_paired(
-            uncertainty_params, paired_seed, iteration_num
+            uncertainty_params, paired_seed, iteration_num, stats=sample_stats
         )
         if presampled is not None:
             # Scenario levers: drawn once by the caller for this iteration and
@@ -1215,7 +1305,9 @@ def _run_single_mc_iteration(
             sampled_params.update(presampled)
     else:
         sampled_params = sample_parameters(uncertainty_params, rng=rng)
-        _enforce_physical_bounds(sampled_params, uncertainty_params, rng=rng)
+        _enforce_physical_bounds(
+            sampled_params, uncertainty_params, rng=rng, stats=sample_stats
+        )
 
         # --- 3a2. Shared-draw groups: every member takes one member's draw ---
         _share_group_draws(sampled_params, uncertainty_params)
@@ -1255,26 +1347,37 @@ def _run_single_mc_iteration(
 
     # --- 3d. Normalize TCs per process to maintain mass balance ---
     # Pass uncertainty_params to enable rejection sampling with bounds checking.
-    # In paired mode this gets its OWN stream, keyed per (system, iteration):
-    # it resamples against this system's TC values, so its retry count differs
-    # between the baseline and a scenario that moved a TC. On a shared stream
-    # that difference would desynchronise every later draw.
-    norm_rng = (
-        _param_rng(paired_seed, iteration_num, f"normalise::{system_key}")
-        if paired_seed is not None
-        else rng
-    )
+    # In paired mode every TC group retries from its OWN stream, keyed per
+    # (seed, iteration, group) — never per system. The retry reads nothing from
+    # the system but the outflow count and the role set, so a group that no
+    # scenario touches realises identically in the baseline and every
+    # scenario; a group a scenario does touch (suppressed member, lever)
+    # differs, as it should.
+    if paired_seed is not None:
+
+        def rng_for_group(key):
+            return _param_rng(paired_seed, iteration_num, key)
+
+    else:
+        rng_for_group = None
     normalize_tc_updates(
         tc_updates,
         mfa_system_setup,
         uncertainty_params=uncertainty_params,
-        rng=norm_rng,
+        rng=rng,
+        rng_for_group=rng_for_group,
+        stats=sample_stats,
     )
     # Transformers with flow roles are not normalised; their share coefficients
     # only have to leave a non-negative remainder.
     role_stats = {}
     _redraw_infeasible_role_tcs(
-        tc_updates, mfa_system_setup, uncertainty_params, rng=norm_rng, stats=role_stats
+        tc_updates,
+        mfa_system_setup,
+        uncertainty_params,
+        rng=rng,
+        stats=role_stats,
+        rng_for_group=rng_for_group,
     )
 
     # --- 3d2. Upgrade year-windowed TC entries to dict format (after normalization) ---
@@ -1351,6 +1454,14 @@ def _run_single_mc_iteration(
         "converged": bool(solver_info.get("converged", True)),
         "hierarchy_over_flow_years": int(
             solver_info.get("hierarchy_over_flow_years", 0)
+        ),
+        # Both are 0 in a healthy run; nonzero means some draw left its stated
+        # range (rejection gave up) or was clamped to a physical bound.
+        "tc_rejection_fallbacks": int(
+            sum(sample_stats.get("tc_rejection_fallbacks", {}).values())
+        ),
+        "physical_bound_clamps": int(
+            sum(sample_stats.get("physical_bound_clamps", {}).values())
         ),
     }
     if getattr(mfa_system_setup, "_flow_roles", None):
@@ -1924,6 +2035,7 @@ def run_mc_simulation(
         1 for r in results_list if r.get("hierarchy_over_flow_years", 0) > 0
     )
     n_role_redraws = sum(r.get("role_redraws", 0) for r in results_list)
+    n_tc_fallbacks, n_clamps = report_sampling_fallbacks(results_list)
     if n_role_redraws:
         print(
             f"[MC] Flow roles: {n_role_redraws} draw(s) redrawn because share "
@@ -1946,6 +2058,8 @@ def run_mc_simulation(
         "n_nonconverged": n_nonconverged,
         "n_hierarchy_over": n_hierarchy_over,
         "n_role_redraws": n_role_redraws,
+        "n_tc_rejection_fallbacks": n_tc_fallbacks,
+        "n_physical_bound_clamps": n_clamps,
         "failed_runs": failed_runs,
         "seed": seed,
         "flows_recorded": record_flows,

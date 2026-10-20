@@ -401,3 +401,32 @@ def test_dynamic_share_moves_the_remainder_every_year(tmp_path):
     np.testing.assert_allclose(_col(mfa, "F_01_02", "material"), 100 * alpha, rtol=1e-12)
     np.testing.assert_allclose(_col(mfa, "F_01_04", "material"), 100 * (1 - alpha - BETA), rtol=1e-12)
     np.testing.assert_allclose(_col(mfa, "F_01_04", "TC"), 36 * (1 - alpha - BETA), rtol=1e-12)
+
+
+def test_paired_role_redraw_does_not_depend_on_the_system(tmp_path):
+    """Paired mode: the Σ > 1 redraw of a role group is keyed per group.
+
+    Same iteration, same seed, two system keys: the redrawn share must be the
+    same. Until 2026-10-20 the redraw stream was keyed per system, so every
+    redrawn iteration differed between baseline and scenario.
+    """
+    def wide(data):
+        data["mc_parameters"][0].update(distribution="uniform", min=0.5, max=1.0)
+        data["mc_parameters"][0].pop("mode", None)
+
+    parts = _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "wide", wide))
+    defs = data_loader.load_uncertainty_definitions(parts["all_excel_data"])
+    redrawn = 0
+    for it in range(1, 41):
+        values = {}
+        for key in ("baseline", "SomeScenario"):
+            row = _quiet(
+                mc_simulation._run_single_mc_iteration,
+                it, parts["mfa_system"], defs, parts["dsm_params"],
+                parts["fomp_params"], parts["config_obj"], parts["flow_tc_map"],
+                parts["process_logic_map"], paired_seed=42, system_key=key,
+            )
+            values[key] = row["TC_E1_01_02_sample"]
+            redrawn += row["role_redraws"] if key == "baseline" else 0
+        assert values["baseline"] == values["SomeScenario"], f"iteration {it}"
+    assert redrawn > 0, "the test must exercise the redraw path"
