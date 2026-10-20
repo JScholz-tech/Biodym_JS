@@ -1193,14 +1193,24 @@ def _enforce_physical_bounds_one(
     return value
 
 
+_FALLBACK_COLUMNS = ("tc_rejection_fallbacks", "physical_bound_clamps")
+
+
 def report_sampling_fallbacks(rows, label="[MC]"):
     """Totals of the two silent sampling fallbacks over a run, with a warning.
 
     ``rows`` are iteration result dicts. Returns ``(n_tc_rejection_fallbacks,
-    n_physical_bound_clamps)``; prints one line per nonzero total.
+    n_physical_bound_clamps)``; prints one line per nonzero total. A counter
+    that stayed 0 in every iteration is removed from the rows, so a healthy run
+    keeps its result shape (as ``role_redraws`` appears only where it applies);
+    the totals always go into ``mc_summary``.
     """
     n_fallbacks = sum(r.get("tc_rejection_fallbacks", 0) for r in rows)
     n_clamps = sum(r.get("physical_bound_clamps", 0) for r in rows)
+    for column, total in zip(_FALLBACK_COLUMNS, (n_fallbacks, n_clamps)):
+        if not total:
+            for r in rows:
+                r.pop(column, None)
     if n_fallbacks:
         print(
             f"{label} WARNING: {n_fallbacks} TC group draw(s) found no normalised "

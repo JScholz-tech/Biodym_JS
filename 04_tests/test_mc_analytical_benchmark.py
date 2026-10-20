@@ -410,3 +410,37 @@ def test_untouched_bounded_tc_group_is_identical_in_every_system(tmp_path):
         )
     # The scenario does move what it touches.
     assert (scen["S_6_material"] > base["S_6_material"]).all()
+
+
+def test_fallback_counters_are_in_the_summary_and_absent_when_zero(tmp_path):
+    results = _run(tmp_path, _two_stage_study(30))
+    for frame in results.values():
+        summary = frame.attrs["mc_summary"]
+        assert summary["n_tc_rejection_fallbacks"] == 0
+        assert summary["n_physical_bound_clamps"] == 0
+        # A healthy run keeps its result shape: zero counters are not columns.
+        assert "tc_rejection_fallbacks" not in frame.columns
+        assert "physical_bound_clamps" not in frame.columns
+
+
+def test_rejection_fallback_is_counted():
+    """Impossible ranges: the retry gives up, and the fallback is counted."""
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from engine.mc_simulation import normalize_tc_updates
+
+    system = SimpleNamespace(FlowDict={
+        "F_01_02": SimpleNamespace(P_Start=1), "F_01_03": SimpleNamespace(P_Start=1),
+    })
+    defs = {  # both shares must exceed 0.6 — never true after normalising
+        "TC_E1_01_02": {"distribution": "uniform", "min": 0.6, "max": 0.9},
+        "TC_E1_01_03": {"distribution": "uniform", "min": 0.6, "max": 0.9},
+    }
+    stats = {}
+    normalize_tc_updates(
+        {"TC_E1_01_02": 0.7, "TC_E1_01_03": 0.8}, system, uncertainty_params=defs,
+        rng=np.random.default_rng(1), max_retries=5, stats=stats,
+    )
+    assert stats["tc_rejection_fallbacks"] == {1: 1}
