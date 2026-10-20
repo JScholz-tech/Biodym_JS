@@ -906,8 +906,11 @@ if mc_enabled and mc_results is not None and not mc_results.empty:
 # `r2_rank` is the R² of the rank regression per output: below 0.7 a monotonic
 # model explains little, and PRCC tells only part of the story.
 #
-# Runs on the MC results of §4.2.3 (for a paired scenario run: its baseline);
-# skipped when MC is disabled. Writes `01_data/02_output/<study>/mc/sensitivity.xlsx`.
+# Runs on the plain MC results of §4.2.3, skipped when MC is disabled. Writes
+# `01_data/02_output/<study>/mc/sensitivity.xlsx`. Note: the plain run draws
+# from one shared stream, the paired run (§4.1b) from per-parameter streams, so
+# the same seed gives different samples; the Dashboard analyses the paired
+# baseline when a scenario has Paired MC switched on.
 
 # ─── Sensitivity configuration ───────────────────────────────────────────────
 # Outputs to analyse. None = every final-year stock (S_*), plus the recorded
