@@ -73,14 +73,15 @@
 # | **First use** — install dependencies | `uv sync` |
 # | Open this notebook | `uv run jupyter lab` |
 # | _(optional)_ run the test suite | `uv run pytest` |
+# | **SystemDefiner + Dashboard together** | `uv run biodym` |
 # | **bioDYM SystemDefiner** — define a system visually (→ http://localhost:8001) | `uv run python -m systemdefiner` |
 # | **System Dashboard** (Voilà) | `uv run voila 01_BioDYM_Dashboard.ipynb` |
 #
 # ### Getting started in 3 steps
 #
-# 1. **Set your input** in Section 1.2 — a BioDYM Excel (`.xlsm`/`.xlsx`) **or** a
-#    `config.yaml` exported from the SystemDefiner. The bundled template is the
-#    default, so you can **Kernel → Restart & Run All** right away.
+# 1. **Set your input** in Section 1.2: the `config.yaml` of a study built in the
+#    SystemDefiner. Tutorial T01 is the default, so you can
+#    **Kernel → Restart & Run All** right away.
 # 2. **Run all cells** in order.
 # 3. **Explore** the interactive plots; results are written to `01_data/02_output/<study>/`.
 #
@@ -192,28 +193,29 @@ else:
 #
 # ### ⚙️ EDIT THIS — your input file
 #
-# Set `input_file` to your BioDYM Excel (.xlsx / .xlsm) **or** to a YAML
-# config produced by the bioDYM SystemDefiner (.yaml / .yml).
+# Set `input_file` to the config.yaml of a study built in the bioDYM
+# SystemDefiner (`uv run biodym`):
 #
-# Excel mode:  input_file = "01_data/01_input/myfile.xlsm"
-# YAML mode:   input_file = "01_data/01_input/case_studies/my_study/config.yaml"
-#              (Excel path is read from model.input_file inside the YAML)
+#     input_file = "01_data/01_input/case_studies/my_study/config.yaml"
 #
-# The default below is the bundled template — a complete, runnable example, so a
-# fresh checkout runs end-to-end with no setup. Point it at your own file to
-# analyse your own system.
+# The default below is tutorial T01, a complete, runnable example, so a fresh
+# checkout runs end to end with no setup. Point it at your own study to analyse
+# your own system.
+#
+# Excel workbooks (.xlsx / .xlsm) still load in this version but are deprecated
+# and will be removed in v1.7.0; import an existing workbook once in the
+# SystemDefiner instead.
 
-input_file = "01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm"
+input_file = "01_data/01_input/case_studies/T01_First_MFA/config.yaml"
 
-# ### Advanced (optional) — leave as None for a normal run
+# ### Legacy Excel options (deprecated, removed in v1.7.0) — leave as None
 #
-# When input_file is a YAML and model.input_file inside it is empty or
-# incorrect, set this to your Excel path to override it.
+# When input_file is a YAML whose model.input_file names an Excel workbook,
+# set this to override that path.
 excel_file_override = None  # e.g. "01_data/01_input/myfile.xlsm"
 
-# Optional: combine an Excel-based run with a separate YAML from the web app.
-# Set automatically below when input_file is a YAML. Set manually when you
-# want to use YAML scenarios/MC alongside an Excel-defined system.
+# Combine an Excel-defined system with YAML scenarios/MC from the SystemDefiner.
+# Set automatically below when input_file is a YAML.
 yaml_config_file = None  # e.g. "01_data/01_input/case_studies/my_study/config.yaml"
 
 # --- detect whether input_file is YAML or Excel and configure accordingly ---

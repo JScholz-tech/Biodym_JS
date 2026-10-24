@@ -379,9 +379,32 @@ def create_config_object(config_dict):
 # ==============================================================================
 
 
+EXCEL_INPUT_DEPRECATION = (
+    "Excel workbooks as model input are deprecated and will be removed in bioDYM v1.7.0. "
+    "Define the model in the SystemDefiner (uv run biodym) and load its config.yaml; "
+    "an existing workbook can be imported there once."
+)
+
+
+def warn_excel_input_deprecated(path) -> None:
+    """Announce the end of Excel model input (v1.7.0) where users see it.
+
+    A ``FutureWarning`` is shown by default in scripts and notebooks (a
+    ``DeprecationWarning`` raised in a library module is not), and the printed
+    line reaches the Voila dashboard log as well.
+    """
+    import warnings
+
+    warnings.warn(f"{EXCEL_INPUT_DEPRECATION} ({os.path.basename(str(path))})",
+                  FutureWarning, stacklevel=3)
+    print(f"⚠️  {EXCEL_INPUT_DEPRECATION}")
+
+
 def load_configuration(excel_file_path=None):
     """
     Load configuration from Excel file or use defaults.
+
+    Excel input is deprecated (removed in v1.7.0); loading a workbook warns.
 
     Args:
         excel_file_path (str, optional): Path to Excel file with configuration.
@@ -390,6 +413,7 @@ def load_configuration(excel_file_path=None):
         object: Configuration object.
     """
     if excel_file_path and os.path.exists(excel_file_path):
+        warn_excel_input_deprecated(excel_file_path)
         try:
             config_dict = load_config_from_excel(excel_file_path)
             return create_config_object(config_dict)

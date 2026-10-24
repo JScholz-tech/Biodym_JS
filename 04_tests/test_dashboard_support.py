@@ -111,3 +111,23 @@ def test_sha_of_binary_input_is_byte_exact(tmp_path):
     x = tmp_path / "model.xlsm"
     x.write_bytes(payload)
     assert file_sha256(str(x)) == hashlib.sha256(payload).hexdigest()
+
+
+# ── Excel input deprecation (v1.6.0, removal in v1.7.0) ──────────────────────
+
+_TEMPLATE = os.path.join("01_data", "01_input", "template",
+                         "260503_bioDYM_Systemmanager_template_final.xlsm")
+
+
+def test_excel_input_warns_visibly(capsys):
+    import pytest
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with pytest.warns(FutureWarning, match="v1.7.0"):
+        config.load_configuration(os.path.join(root, _TEMPLATE))
+    assert "deprecated" in capsys.readouterr().out
+
+
+def test_no_excel_path_does_not_warn(recwarn):
+    config.load_configuration(None)
+    assert not [w for w in recwarn if issubclass(w.category, FutureWarning)]
