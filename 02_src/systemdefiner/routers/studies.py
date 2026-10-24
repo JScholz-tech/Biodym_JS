@@ -433,12 +433,6 @@ async def calculation_save(request: Request, name: str):
     return RedirectResponse(f"/{name}/calculation?saved=1", status_code=303)
 
 
-@router.get("/{name}/indicators")
-async def indicators_page(request: Request, name: str):
-    cfg = storage.load_case_study(name)
-    return templates.TemplateResponse(request, "indicators.html", _ctx(cfg=cfg))
-
-
 @router.post("/{name}/group")
 async def set_group(request: Request, name: str):
     form = await request.form()

@@ -5,7 +5,7 @@ See 07_AI_Coding_Assistance/261003_Plan_SystemDefinerUX.md.
 from __future__ import annotations
 
 import pytest
-from systemdefiner import storage
+from systemdefiner import nav, storage
 from systemdefiner.health import _model_health
 from systemdefiner.models.config_schema import (
     CaseStudyConfig,
@@ -51,20 +51,20 @@ def test_every_check_names_its_section_and_a_page_in_the_study():
     issues = _model_health(_broken())
     assert issues, "the broken study should trip checks"
     for i in issues:
-        assert i["section"] in range(1, 8), i
+        assert i["section"] in {s.key for s in nav.SECTIONS}, i
         assert i["url"] and i["url"].startswith("/Broken/"), i
 
 
 @pytest.mark.parametrize("fragment, section, url_end", [
-    ("must be named 'material'", 1, "/elements"),
-    ("DSM calculation is switched OFF", 2, "/calculation"),
-    ("Selected scenario 'Ghost'", 2, "/calculation"),
-    ("no transfer coefficients defined", 3, "/tcs/1"),
-    ("DSM inflow split sums", 3, "/processes/2/edit"),
-    ("no initial stock quantity", 3, "/initial_stock/2"),
-    ("target process P9 does not exist", 4, "/flows/F_01_09/edit"),
-    ("Flow data on 'F_01_02'", 4, "/flow_data"),
-    ("did you enter a percentage", 5, "/mc_parameters"),
+    ("must be named 'material'", "general", "/elements"),
+    ("DSM calculation is switched OFF", "calculation", "/calculation"),
+    ("Selected scenario 'Ghost'", "calculation", "/calculation"),
+    ("no transfer coefficients defined", "processes", "/tcs/1"),
+    ("DSM inflow split sums", "processes", "/processes/2/edit"),
+    ("no initial stock quantity", "processes", "/initial_stock/2"),
+    ("target process P9 does not exist", "flows", "/flows/F_01_09/edit"),
+    ("Flow data on 'F_01_02'", "flows", "/flow_data"),
+    ("did you enter a percentage", "scenarios", "/mc_parameters"),
 ])
 def test_checks_land_in_the_right_section(fragment, section, url_end):
     hits = [i for i in _model_health(_broken()) if fragment in i["message"]]
@@ -106,7 +106,7 @@ def test_empty_study_points_to_processes(client):
                               "elements": "material"})
     issue = next(i for i in _model_health(storage.load_case_study("Empty"))
                  if i["message"] == "No processes defined.")
-    assert (issue["section"], issue["url"]) == (3, "/Empty/processes")
+    assert (issue["section"], issue["url"]) == ("processes", "/Empty/processes")
 
 
 def test_long_lists_are_collapsed(client):

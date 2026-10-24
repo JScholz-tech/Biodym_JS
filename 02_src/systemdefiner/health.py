@@ -43,7 +43,7 @@ def _model_health(cfg) -> list[dict]:
 
     Each issue is ``{level, message, section, url}``: level is 'error' (likely
     breaks the engine) or 'warn' (probably unintended); section is the study
-    section number (nav.SECTIONS) it belongs to, url the page that fixes it
+    section key (nav.SECTIONS) it belongs to, url the page that fixes it
     (None = the section's first page). ``at()`` sets both for a block of checks.
     """
     issues: list[dict] = []
@@ -68,10 +68,10 @@ def _model_health(cfg) -> list[dict]:
     flow_ids = {f.id for f in cfg.flows}
     boundary = proc_ids | {0}  # process 0 is the implicit system boundary
 
-    at(3, f"{b}/processes")
+    at("processes", f"{b}/processes")
     if not cfg.processes:
         err("No processes defined.")
-    at(4, f"{b}/flows")
+    at("flows", f"{b}/flows")
     if cfg.processes and not cfg.flows:
         warn("No flows defined.")
 
@@ -79,7 +79,7 @@ def _model_health(cfg) -> list[dict]:
     # root. The engine hard-codes the name "material" (index lookups plus
     # element == "material" gates), so renaming it breaks FOMP, composition
     # plots, flow-data matching and hierarchy recalculation.
-    at(1, f"{b}/elements")
+    at("general", f"{b}/elements")
     elems = cfg.model.elements
     if elems and elems[0] != "material":
         err(
@@ -89,7 +89,7 @@ def _model_health(cfg) -> list[dict]:
         )
 
     # Plot settings (§1 General). Never block a run — they only affect figures.
-    at(1, f"{b}/general")
+    at("general", f"{b}/general")
     m = cfg.model
     _mass = {v for v, _ in _UOM_OPTIONS}
     if m.display_unit != "auto" and (m.unit_of_measurement or "").split(" ")[0] not in _mass:
@@ -103,7 +103,7 @@ def _model_health(cfg) -> list[dict]:
              f"({m.start_year}–{m.end_year}); plots show the whole study instead.")
 
     # Flows pointing at processes that don't exist
-    at(4)
+    at("flows")
     for f in cfg.flows:
         if f.from_process not in boundary:
             err(f"Flow {f.id}: source process P{f.from_process} does not exist.",
@@ -114,7 +114,7 @@ def _model_health(cfg) -> list[dict]:
 
     # Disconnected processes
     touched = {f.from_process for f in cfg.flows} | {f.to_process for f in cfg.flows}
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.id not in touched:
             warn(f"P{p.id} {p.name}: no flows (disconnected).", edit(p.id))
@@ -166,13 +166,13 @@ def _model_health(cfg) -> list[dict]:
         if p.logic == ProcessLogic.dsm_component and p.dsm
         for c in p.dsm.components
     }
-    at(4, f"{b}/flow_data")
+    at("flows", f"{b}/flow_data")
     for f in cfg.flows:
         if f.from_process in input_pids and f.id not in fd_ids and f.id not in spare_inflows:
             warn(f"Input flow {f.id} has no flow data.")
 
     # BOM processes without a target_Product
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.logic == ProcessLogic.bom_assembler:
             # The BOM Assembler derives its element split from transfer
@@ -192,7 +192,7 @@ def _model_health(cfg) -> list[dict]:
                      f"{b}/bom/{p.id}")
 
     # FOMP processes: must have parameters and a (sensible) primary outflow
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.logic == ProcessLogic.fomp:
             here["url"] = edit(p.id)
@@ -225,7 +225,7 @@ def _model_health(cfg) -> list[dict]:
             return max(fd.values.values())
         return None
 
-    at(5, f"{b}/mc_parameters")
+    at("scenarios", f"{b}/mc_parameters")
     for mp in cfg.mc_parameters:
         pid = (mp.parameter_id or "").strip()
         if not pid:
@@ -278,7 +278,7 @@ def _model_health(cfg) -> list[dict]:
                         )
 
     # InitialStock processes without a defined stock
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.stock in (
             StockConfig.initial_stock_cohort,
@@ -477,7 +477,7 @@ def _model_health(cfg) -> list[dict]:
                 _chk(p.id, p.name, "Input_Substitution supply flow", fid)
 
     # Selected scenarios that aren't defined
-    at(2, f"{b}/calculation")
+    at("calculation", f"{b}/calculation")
     # A low pass cap leaves strong recycling loops unconverged (the solver only
     # warns unless solver_strict). 30 was the default before v1.5.1 and is
     # stored in most older configs.

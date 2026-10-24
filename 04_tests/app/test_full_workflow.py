@@ -8,7 +8,7 @@ Simulates the user journey across all 6 dashboard sections:
   §2 Processes & Stocks        (Splitter + FOMP + DSM)
   §3 Flows & Input Data        (flow compositions + flow data)
   §4 Advanced Models           (FOMP params + DSM params)
-  §5 Scenario & Uncertainty    (scenario modifications + MC parameters)
+  §5 Scenario, Uncertainty & Sensitivity (scenario modifications + MC parameters)
   §6 Reference Manager         (skipped — no Zotero in tests)
 
 Study topology:
@@ -166,7 +166,7 @@ def _save_flow_data(client) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# §5  Scenario & Uncertainty Management
+# §5  Scenario, Uncertainty & Sensitivity Management
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _create_scenario(client) -> None:

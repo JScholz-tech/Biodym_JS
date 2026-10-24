@@ -160,6 +160,23 @@
   </div>
 </form>
 
+<div class="card card-muted">
+  <h2 class="card-title">System KPIs</h2>
+  <p style="margin-bottom:0.6rem">
+    Calculated for every model after each run, per year and element. Nothing to set here.
+  </p>
+  <ul class="plain-list">
+    <li><strong>Total input</strong> and <strong>total output</strong> across the system boundary</li>
+    <li><strong>Net stock change</strong> of all processes inside the boundary</li>
+    <li><strong>Mass balance error</strong> and its share of throughput (critical deviation)</li>
+    <li>A system overview and a stock analysis (stock level and change per process)</li>
+  </ul>
+  <p class="muted" style="margin-top:0.75rem">
+    Dashboard tab <strong>KPI</strong>; Excel export to
+    <code>01_data/02_output/{{ cfg.name }}/kpi/system_kpis.xlsx</code>.
+  </p>
+</div>
+
 <script>
 (function () {
   var MAX = {{ max_scenarios }};
