@@ -245,7 +245,7 @@ def _create_sankey_widgets(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -867,7 +867,7 @@ def export_sankey_json(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     elem_idx = elements.index(element)
 
     process_list = mfa_system_results.ProcessList
@@ -988,7 +988,7 @@ def export_sankey_html(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     elem_idx = elements.index(element)
 
     process_list = mfa_system_results.ProcessList
@@ -1083,7 +1083,7 @@ def export_sankey_csv(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     time_vector = list(mfa_system_results.Time_V)
     if year not in time_vector:
         raise ValueError(f"Year {year} not in model time vector {time_vector}")
@@ -1147,7 +1147,7 @@ def export_sankey_sankeymatic(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     time_vector = list(mfa_system_results.Time_V)
     if year not in time_vector:
         raise ValueError(f"Year {year} not in model time vector {time_vector}")
@@ -1260,7 +1260,7 @@ def export_mfa_diagram_xlsx(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     el_idx = elements.index(element)
 
     name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}

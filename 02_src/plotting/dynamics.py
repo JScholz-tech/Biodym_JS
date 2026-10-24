@@ -270,7 +270,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -441,7 +441,7 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
     )
     export_button = Button(
@@ -535,7 +535,7 @@ def plot_dsm_stock_publication(
     time_items = mfa_system_results.IndexTable.Classification["Time"].Items
 
     if element not in element_items:
-        print(f"⚠️  Element '{element}' not available. Choose from: {element_items}")
+        print(f"⚠️  Constituent '{element}' not available. Choose from: {element_items}")
         return
     elem_idx = element_items.index(element)
 
@@ -929,7 +929,7 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
     element_dropdown = Dropdown(
         options=element_items,
         value=_tc,
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -1021,7 +1021,7 @@ def plot_fomp_stock_comparison(
             (e for e in ("TC", "CC") if e in element_items), element_items[0]
         )
     if element not in element_items:
-        print(f"⚠️  Element '{element}' not in system — available: {element_items}")
+        print(f"⚠️  Constituent '{element}' not in system — available: {element_items}")
         return
     elem_idx = element_items.index(element)
 
@@ -1483,7 +1483,7 @@ def plot_stock_overview(mfa_system_results, dsm_params=None, fomp_params=None):
 
     # Update layout
     layout_config = get_publication_layout(
-        custom_title="Total Stocks by Element",
+        custom_title="Total Stocks by Constituent",
         x_title="Year",
         y_title=f"Stock ({unit_label()})",
         show_grid=True,
@@ -1742,7 +1742,7 @@ def plot_process_dynamics(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -1877,7 +1877,7 @@ def plot_dynamic_stock_composition(dsm_details, mfa_system_results):
 
     process_dropdown = Dropdown(options=process_options, description="Process:")
     element_dropdown = Dropdown(
-        options=element_items, value=element_items[0], description="Element:"
+        options=element_items, value=element_items[0], description="Constituent:"
     )
     chart_type_checkbox = Checkbox(value=False, description="Show as Bar Chart")
 
@@ -2145,7 +2145,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
         options=list(process_options.keys()), description="Process:"
     )
     element_dropdown = Dropdown(
-        options=element_items, value=element_items[0], description="Element:"
+        options=element_items, value=element_items[0], description="Constituent:"
     )
 
     export_dyn_btn = Button(
@@ -2325,7 +2325,7 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
         options=list(process_options.keys()), description="Process:"
     )
     element_dropdown = Dropdown(
-        options=element_items, value=element_items[0], description="Element:"
+        options=element_items, value=element_items[0], description="Constituent:"
     )
 
     export_btn = Button(
@@ -2450,7 +2450,7 @@ def plot_input_substitution_rate(mfa_system_results, substitution_params):
         description="Year:", continuous_update=False,
     )
     element_dropdown = Dropdown(
-        options=element_items, value=element_items[0], description="Element:"
+        options=element_items, value=element_items[0], description="Constituent:"
     )
 
     export_btn = Button(
@@ -2658,7 +2658,7 @@ def plot_flow_dynamics(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -2813,7 +2813,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
         min=min(years), max=max(years), step=1, value=reference_year(years), description="Year"
     )
     element_dropdown = Dropdown(
-        options=elements, value=elements[0], description="Element"
+        options=elements, value=elements[0], description="Constituent"
     )
     boundary_box = Checkbox(value=False, description="Show system boundary", indent=False)
 
@@ -2966,7 +2966,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
     element_dropdown = Dropdown(
         options=element_items,
         value=element,
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -3872,7 +3872,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
     element_dropdown = Dropdown(
         options=elements,
         value=elements[0],
-        description="Element:",
+        description="Constituent:",
         layout=Layout(width="200px"),
     )
 

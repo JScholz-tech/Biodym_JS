@@ -393,7 +393,7 @@ def check(kind: str, fig, names=(), jie=None) -> list:
         if where in ("legend", "label") and bare.lower() in codes and bare not in readable:
             issues.append(f"element code '{word}' in {where} — use element_label()")
         elif where == "title":
-            m = re.search(r"Element:? (\w+)", word)
+            m = re.search(r"(?:Element|Constituent):? (\w+)", word)
             if m and m.group(1).lower() in codes and m.group(1) not in readable:
                 issues.append(f"element code in title: '{word[:60]}'")
 

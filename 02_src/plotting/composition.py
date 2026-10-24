@@ -224,7 +224,7 @@ def plot_flow_composition(
     initial_layout["barmode"] = "stack"
     initial_layout["xaxis"]["range"] = [0, 105]  # Slightly over 100% to show errors
     initial_layout["legend"] = {
-        "title": {"text": "Element", "font": {"size": 12}},
+        "title": {"text": "Constituent", "font": {"size": 12}},
         "font": {"size": 10},
         "bgcolor": "rgba(255,255,255,0.9)",
         "bordercolor": BIOYM_COLORS["neutral"],

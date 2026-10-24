@@ -203,7 +203,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     fig_widget = go.FigureWidget()
 
     def update_plot(change):
@@ -800,7 +800,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     fig_widget = go.FigureWidget()
 
     def update_plot(change):
@@ -1073,7 +1073,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
 
     # --- Create Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
         value=[stock_display_names[0]] if stock_display_names else [],
@@ -1252,7 +1252,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
 
     # --- Create Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
         value=[stock_display_names[0]] if stock_display_names else [],
@@ -1441,7 +1441,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
 
     # --- Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     default_selection = stock_display_names[: min(4, len(stock_display_names))]
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
@@ -1872,7 +1872,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
     element_dropdown = Dropdown(
         options=recorded_elements,
         value=recorded_elements[0],
-        description="Element:",
+        description="Constituent:",
     )
     top_n_dropdown = Dropdown(
         options=[n for n in (10, 20, 30, 40, 60) if n <= max_slider_max]
@@ -1922,7 +1922,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
             fig_widget.layout.annotations = []
             if not rows:
                 fig_widget.update_layout(
-                    title_text=f"No recorded flow carries element {element}"
+                    title_text=f"No recorded flow carries constituent {element}"
                 )
                 return
 

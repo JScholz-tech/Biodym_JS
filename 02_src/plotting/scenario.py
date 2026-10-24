@@ -209,7 +209,7 @@ def plot_multi_scenario_comparison(
         options=["Final Stock", "Total Flow"], description="Metric:"
     )
     item_dropdown = Dropdown(options=stock_options, description="Item:")
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     chart_type_dropdown = Dropdown(
         options=["Bar Chart", "Line Diagram"], description="Chart Type:"
     )
@@ -237,7 +237,7 @@ def plot_multi_scenario_comparison(
             # Handle element safely
             if element not in elements:
                 print(
-                    f"⚠️ Element '{element}' not found in system. Available: {elements}"
+                    f"⚠️ Constituent '{element}' not found in system. Available: {elements}"
                 )
                 return
             element_index = elements.index(element)
@@ -443,7 +443,7 @@ def plot_scenario_flow_dynamics(
         value=flows[:3],
         description="Flows:",
     )
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     scenario_selector = SelectMultiple(
         options=all_scenarios,
         value=all_scenarios,
@@ -545,7 +545,7 @@ def plot_scenario_stock_dynamics(
         value=stocks[:3] if len(stocks) > 2 else stocks,
         description="Stocks:",
     )
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     scenario_selector = SelectMultiple(
         options=all_scenarios,
         value=all_scenarios,
@@ -675,7 +675,7 @@ def plot_scenario_stock_publication(
 
         element = get_carbon_element_name(elements, default=elements[0])
     if element not in elements:
-        print(f"⚠️  Element '{element}' not found. Available: {elements}")
+        print(f"⚠️  Constituent '{element}' not found. Available: {elements}")
         return
     elem_idx = elements.index(element)
 

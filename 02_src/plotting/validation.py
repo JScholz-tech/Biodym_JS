@@ -278,7 +278,7 @@ def plot_optimized_mass_balance_error(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "60px"},
         layout=Layout(width="300px"),
     )
@@ -507,7 +507,7 @@ def plot_total_mass_balance_error(
     layout_config["xaxis"].pop("range", None)  # categorical axis, not time-series
     layout_config["barmode"] = "stack"
     layout_config["legend"] = {
-        "title": {"text": "Element", "font": {"size": 16}},
+        "title": {"text": "Constituent", "font": {"size": 16}},
         "font": {"size": 14},
         "bgcolor": "rgba(255,255,255,0.8)",
         "bordercolor": BIOYM_COLORS["neutral"],
@@ -765,7 +765,7 @@ def plot_dynamic_process_balance(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "70px"},
         layout=Layout(width="200px"),
     )
