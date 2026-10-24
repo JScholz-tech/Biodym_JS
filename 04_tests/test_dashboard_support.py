@@ -13,7 +13,7 @@ from reporting.run_manifest import build_run_manifest, file_sha256, write_run_ma
 
 def test_study_label_from_case_study_and_excel():
     assert config.study_label("01_data/01_input/case_studies/T06_X/config.yaml") == "T06_X"
-    assert config.study_label(r"C:\data\my_model.xlsm") == "my_model"
+    assert config.study_label(os.path.join("data", "my_model.xlsm")) == "my_model"
     assert config.study_label(None) == "study"
 
 
