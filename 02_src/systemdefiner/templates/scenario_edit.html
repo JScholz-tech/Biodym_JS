@@ -108,7 +108,7 @@
             <td>
               <input type="number" name="mod_{{ uid }}_new_value"
                      class="val-input" value="{{ mod.new_value }}"
-                     step="any" min="0" style="width:100px">
+                     step="any" style="width:100px">
               <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px">—</span>
             </td>
             {# ── Year range ── #}
@@ -351,15 +351,8 @@ function applyParamMeta(tr, param) {
   const typeSel = tr.querySelector('.param-type');
   if (typeSel) typeSel.value = param.type || '';
 
-  // Update value input
-  const valInp = tr.querySelector('.val-input');
-  if (valInp) {
-    valInp.step = 'any';  // never a finite step: it blocks submit for finer values
-    valInp.min  = param.min  || '0';
-    valInp.max  = param.max  || '';
-    if (param.max) valInp.setAttribute('max', param.max);
-    else           valInp.removeAttribute('max');
-  }
+  tr._param = param;
+  applyBounds(tr);
 
   // Update hint
   const hint = tr.querySelector('.val-hint');
@@ -367,11 +360,33 @@ function applyParamMeta(tr, param) {
 }
 
 function clearParamMeta(tr) {
-  const valInp = tr.querySelector('.val-input');
-  if (valInp) { valInp.step = 'any'; valInp.min = ''; valInp.removeAttribute('max'); }
+  tr._param = null;
+  applyBounds(tr);
   const hint = tr.querySelector('.val-hint');
   if (hint) hint.textContent = '';
 }
+
+// Value bounds follow the operation: 'replace' sets the parameter itself, so its
+// own bounds apply; 'multiply' takes a factor (>= 0, no upper bound); 'add' takes
+// a delta that may be negative. Whether the result stays physical (e.g. a TC plus
+// a delta above 1) is checked on the server, not in the field.
+function applyBounds(tr) {
+  const valInp = tr.querySelector('.val-input');
+  if (!valInp) return;
+  valInp.step = 'any';  // never a finite step: it blocks submit for finer values
+  const opSel = tr.querySelector('select[name$="_operation"]');
+  const op = opSel ? opSel.value : 'replace';
+  const param = tr._param;
+  let min = '', max = '';
+  if (op === 'replace' && param) { min = param.min || '0'; max = param.max || ''; }
+  else if (op === 'multiply') { min = '0'; }
+  if (min !== '') valInp.setAttribute('min', min); else valInp.removeAttribute('min');
+  if (max !== '') valInp.setAttribute('max', max); else valInp.removeAttribute('max');
+}
+
+document.getElementById('mod-body').addEventListener('change', e => {
+  if (e.target.matches('select[name$="_operation"]')) applyBounds(e.target.closest('tr'));
+});
 
 // ── Distribution field masking (shared contract with mc_parameters.html) ─────
 // DIST_FIELDS is serialised from the Python _DIST_FIELDS that the save route
@@ -457,7 +472,7 @@ function addRow() {
     <td><select name="mod_${uid}_parameter_type" class="param-type" style="width:100%">${typeOptions('')}</select></td>
     <td><select name="mod_${uid}_operation" style="width:100%">${opOptions('replace')}</select></td>
     <td>
-      <input type="number" name="mod_${uid}_new_value" class="val-input" value="0" step="any" min="0" style="width:100px">
+      <input type="number" name="mod_${uid}_new_value" class="val-input" value="0" step="any" style="width:100px">
       <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px"></span>
     </td>
     <td><input type="number" name="mod_${uid}_start_year" step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>

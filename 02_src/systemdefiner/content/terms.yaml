@@ -115,7 +115,7 @@ sections:
         long: >-
           Like Transformer, but each inflow has its own per-element coefficients.
       - key: Splitter_Remainder
-        short: splitter whose last outflow takes what the shares leave
+        short: splitter whose remainder outflow takes what the shares leave
         long: >-
           Like Splitter, but one outflow is the remainder: it has no coefficient and takes
           inflow minus the sum of the other outflows' shares, for every element. Use it when
