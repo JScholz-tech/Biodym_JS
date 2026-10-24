@@ -6,18 +6,21 @@ This folder is the canonical home for BioDYM documentation.
 
 | Resource | What it covers |
 |----------|----------------|
-| [biodym_manual.pdf](biodym_manual.pdf) | Full user manual for the BioDYM tool |
+| [../GETTING_STARTED_FROM_ZERO.md](../GETTING_STARTED_FROM_ZERO.md) | Step-by-step setup for a computer without Python, Git or VS Code |
 | [../README.md](../README.md) | Install, quick start, project structure, citation |
+| [biodym_manual.pdf](biodym_manual.pdf) | Full user manual for the BioDYM tool |
 | [../00_BioDYM_Workflow.ipynb](../00_BioDYM_Workflow.ipynb) | Main, runnable end-to-end analysis workflow (also the integration test) |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute, dev setup, project layout |
 | [../CHANGELOG.md](../CHANGELOG.md) | Release history |
+| [260211_Biodym_Data_Structure.drawio](260211_Biodym_Data_Structure.drawio) | Diagram of the bioDYM data structure (open with draw.io / diagrams.net) |
 
 ## Using the bioDYM SystemDefiner
 
-The SystemDefiner web app (`uv run python -m systemdefiner`, opens at
-http://localhost:8001) lets you define a case study visually and export a
-`config.yaml` for the workflow notebook. See the README's Quick Start for the
-end-to-end path.
+The SystemDefiner web app (`uv run biodym` starts it together with the dashboard;
+alone: `uv run python -m systemdefiner`, http://localhost:8001) is where a model is
+defined. Each study is saved as one `config.yaml`, which the dashboard and the
+workflow notebook read. The tutorial studies T01–T34 open in it directly. See the
+README's Quick Start for the end-to-end path.
 
 ## A note on archived material
 
