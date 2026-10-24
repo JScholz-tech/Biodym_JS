@@ -176,10 +176,9 @@ tools/
 # -----------------------------------------------------------------------------
 # 01_data - Output Files (all generated, not tracked)
 # -----------------------------------------------------------------------------
-# Ignore all output files, but keep folder structure via .gitkeep
+# Ignore all output files; only the README describing the layout is tracked
 01_data/02_output/**
-!01_data/02_output/**/
-!01_data/02_output/**/.gitkeep
+!01_data/02_output/README.md
 
 # -----------------------------------------------------------------------------
 # 05_docs - Development / Internal files (kept locally, not for publication)
