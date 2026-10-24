@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
 
         first_port, first_proc = (sd_port, procs[0]) if want_sd else (db_port, procs[0])
         if not _wait_until_listening(first_port, first_proc, timeout=60):
-            print("biodym: the app did not start — see the messages above.", file=sys.stderr)
+            print("biodym: the app did not start; see the messages above.", file=sys.stderr)
             return 1
 
         print(flush=True)
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         # Stop everything as soon as one app exits on its own.
         while all(p.poll() is None for p in procs):
             time.sleep(0.5)
-        print("biodym: one of the apps stopped — stopping the other.", file=sys.stderr)
+        print("biodym: one of the apps stopped, stopping the other.", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print("\nbiodym: stopping…")

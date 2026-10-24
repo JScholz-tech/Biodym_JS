@@ -16,8 +16,8 @@
 {% if has_id_gap %}
 <div class="alert alert-warn" style="margin-bottom:1.25rem">
   ⚠️ Process IDs are not contiguous (a deletion left a gap). The engine expects
-  0-based contiguous IDs, so this study won't run until the gap is closed —
-  click <strong>↻ Compact IDs</strong> above to renumber automatically.
+  0-based contiguous IDs, so this study won't run until the gap is closed.
+  Click <strong>↻ Compact IDs</strong> above to renumber automatically.
 </div>
 {% endif %}
 
@@ -63,7 +63,7 @@
   </table>
 </div>
 {% else %}
-<div class="alert alert-warn">No processes yet — add one below.</div>
+<div class="alert alert-warn">No processes yet. Add one below.</div>
 {% endif %}
 
 <div class="card">

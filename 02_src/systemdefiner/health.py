@@ -85,7 +85,7 @@ def _model_health(cfg) -> list[dict]:
         err(
             f"First element is '{elems[0]}' but must be named 'material' "
             f"(the total mass balance / hierarchy root). Rename it back to 'material' "
-            f"— set a readable name in its label field instead."
+            f"and set a readable name in its label field instead."
         )
 
     # Plot settings (§1 General). Never block a run — they only affect figures.
@@ -255,8 +255,8 @@ def _model_health(cfg) -> list[dict]:
             if over:
                 shown = ", ".join(f"{k}={v:g}" for k, v in over.items())
                 warn(
-                    f"MC {pid}: transfer coefficients are fractions 0–1, but {shown} > 1 "
-                    f"— did you enter a percentage? (use 0.3, not 30)."
+                    f"MC {pid}: transfer coefficients are fractions 0–1, but {shown} > 1. "
+                    f"Did you enter a percentage? (Use 0.3, not 30.)"
                 )
             if any(v < 0 for v in vals.values()):
                 warn(f"MC {pid}: transfer coefficient has a negative value.")
@@ -274,7 +274,7 @@ def _model_health(cfg) -> list[dict]:
                     if ratio > 10 or ratio < 0.1:
                         warn(
                             f"MC {pid}: mean={mean_lin:g} is {ratio:.0f}× the baseline flow "
-                            f"(~{base:g}) — check the units/magnitude."
+                            f"(~{base:g}); check the units and magnitude."
                         )
 
     # InitialStock processes without a defined stock
@@ -294,7 +294,7 @@ def _model_health(cfg) -> list[dict]:
                 url = f"{b}/initial_stock/{p.id}"
                 if p.stock == StockConfig.initial_stock_cohort:
                     warn(
-                        f"P{p.id} {p.name}: age cohorts apply to DSM only — a FOMP initial "
+                        f"P{p.id} {p.name}: age cohorts apply to DSM only. A FOMP initial "
                         f"stock decays in its pools; use Stock_with_InitialStock_Decay.",
                         edit(p.id),
                     )
@@ -302,13 +302,13 @@ def _model_health(cfg) -> list[dict]:
                 carbon = next((c for c in ("TC", "CC") if c in comp), None)
                 if (comp.get("WC") or 0) > 0:
                     warn(
-                        f"P{p.id} {p.name}: FOMP pools hold dry matter only — the initial "
+                        f"P{p.id} {p.name}: FOMP pools hold dry matter only, so the initial "
                         f"stock's water (WC {comp['WC']:g}) is ignored; set it to 0.",
                         url,
                     )
                 if carbon and (comp.get(carbon) or 0) > (comp.get("DM") or 0):
                     warn(
-                        f"P{p.id} {p.name}: initial stock has more {carbon} than DM — "
+                        f"P{p.id} {p.name}: initial stock has more {carbon} than DM; "
                         f"the run will stop on this.",
                         url,
                     )
@@ -339,7 +339,7 @@ def _model_health(cfg) -> list[dict]:
         ):
             warn(
                 f"P{s.process_id} {p.name}: has an initial-stock entry but its stock "
-                f"config is '{p.stock.value}' — the entry is ignored (set an InitialStock "
+                f"config is '{p.stock.value}', so the entry is ignored (set an InitialStock "
                 f"stock config, or remove it via the process editor).",
                 edit(s.process_id),
             )
@@ -400,7 +400,7 @@ def _model_health(cfg) -> list[dict]:
                     err(
                         f"P{p.id} {p.name}: Input_Substitution expects exactly one other "
                         f"outflow (the System input flow) besides the substitution/"
-                        f"overflow flows, found {len(residual_candidates)} — the engine "
+                        f"overflow flows, found {len(residual_candidates)}, so the engine "
                         f"will skip this process."
                     )
                     continue
@@ -418,7 +418,7 @@ def _model_health(cfg) -> list[dict]:
             if residual_flow.id not in _flow_data_ids:
                 warn(
                     f"P{p.id} {p.name}: no demand target defined for the System input "
-                    f"flow '{residual_flow.id}' — add its time series on the Input Flow "
+                    f"flow '{residual_flow.id}'. Add its time series on the Input Flow "
                     f"Time Series page.",
                     f"{b}/flow_data",
                 )
@@ -436,7 +436,7 @@ def _model_health(cfg) -> list[dict]:
                     err(
                         f"P{p.id} {p.name}: supply flow '{fid}' "
                         f"(P{supply_flow.from_process} → P{supply_flow.to_process}) "
-                        f"is not an inflow of this process — it will be ignored (or, if "
+                        f"is not an inflow of this process, so it will be ignored (or, if "
                         f"it's this process's own outflow, cause the solver to never "
                         f"converge)."
                     )

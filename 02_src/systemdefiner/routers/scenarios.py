@@ -175,7 +175,7 @@ async def scenario_save(request: Request, name: str, sname: str):
     if present and not order:
         raise HTTPException(
             400,
-            "mod_order is missing but modification rows were submitted — the "
+            "mod_order is missing but modification rows were submitted, so the "
             "application order of the rows would be lost.",
         )
 

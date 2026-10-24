@@ -8,12 +8,12 @@
 {% if roles_supported %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   {% if splitter_roles %}
-  <strong>Splitter with a remainder — material TC only.</strong>
+  <strong>Splitter with a remainder: material TC only.</strong>
   Each flow is a <em>Share</em> (a fraction of the inflow per year, the same for every
   element) or the one <em>Remainder</em>, which takes what the shares leave and has no
   numbers. The role belongs to the flow, not to a year.
   {% else %}
-  <strong>Transformer with a remainder — outflows defined by a rule.</strong>
+  <strong>Transformer with a remainder: outflows defined by a rule.</strong>
   Each flow is a <em>Share</em>, <em>Pure</em> in listed elements (parents are summed,
   pure TC gives DM = TC) or a <em>Remainder</em>. The role belongs to the flow, not to a
   year; exactly one flow is the plain <em>Remainder</em>.
@@ -22,14 +22,14 @@
 </div>
 {% elif is_splitter %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
-  <strong>Splitter / DSM mode — material TC only.</strong>
+  <strong>Splitter / DSM mode: material TC only.</strong>
   The engine splits the material flow using the <em>material</em> column only.
   Element composition is inherited from the inflow automatically.
   Non-material columns are disabled and ignored on save.
 </div>
 {% else %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
-  <strong>Transformer mode — per-element TCs.</strong>
+  <strong>Transformer mode: per-element TCs.</strong>
   Each <em>element</em> is applied independently; for every year, fractions across all flows must sum to 100 %.
   The <em>material</em> column is derived by the engine (sum of WC + DM) and disabled here.
 </div>
@@ -37,7 +37,7 @@
 
 {% if errors %}
 <div class="alert alert-err">
-  <strong>Validation errors — fractions do not sum to 100 %:</strong>
+  <strong>Validation errors (fractions do not sum to 100 %):</strong>
   <ul class="errors" style="margin-top:0.4rem">
     {% for e in errors %}<li>{{ e }}</li>{% endfor %}
   </ul>
@@ -130,13 +130,13 @@
     <details style="margin-top:0.75rem;border:1px solid var(--border);border-radius:4px">
       <summary style="padding:0.5rem 0.75rem;cursor:pointer;font-size:0.85rem;font-weight:600;user-select:none">
         ⚙ Inflow composition for hierarchy check
-        <span style="font-weight:400;color:var(--muted);margin-left:0.4rem">— saved with process; edit after running MFA once</span>
+        <span style="font-weight:400;color:var(--muted);margin-left:0.4rem">(saved with the process; edit after running the MFA once)</span>
       </summary>
       <div style="padding:0.75rem;font-size:0.85rem">
         <p class="muted" style="margin-bottom:0.75rem">
           Enter the <em>parent-relative</em> fraction for each element as it arrives in this process's inflow.
-          Children of each parent must sum to 100 %. The consistency check uses these weights —
-          not the auto-detected flow compositions — to verify that parent TCs equal the
+          Children of each parent must sum to 100 %. The consistency check uses these weights,
+          not the auto-detected flow compositions, to verify that parent TCs equal the
           weighted average of child TCs.
         </p>
         <div id="checkcomp-matrix" style="overflow-x:auto"></div>
@@ -451,11 +451,11 @@ function checkHierarchyConsistency() {
   if (!issues.length) {
     panel.className = 'alert alert-ok';
     panel.innerHTML = '✓ Parent fractions are consistent with child elements.'
-      + (hasUserComp ? '' : ' <span style="color:var(--muted)">(equal weights — set inflow composition below for accurate check)</span>');
+      + (hasUserComp ? '' : ' <span style="color:var(--muted)">(equal weights; set the inflow composition below for an accurate check)</span>');
   } else {
     panel.className = 'alert alert-warn';
-    let html = '<strong>⚠ Hierarchy inconsistencies</strong> — parent TC ≠ weighted average of child TCs';
-    html += hasUserComp ? ' (weights from saved inflow composition)' : ' (equal weights — set inflow composition below for accurate check)';
+    let html = '<strong>⚠ Hierarchy inconsistencies:</strong> parent TC ≠ weighted average of child TCs';
+    html += hasUserComp ? ' (weights from saved inflow composition)' : ' (equal weights; set the inflow composition below for an accurate check)';
     html += ':<ul style="margin:0.4rem 0 0.2rem 1.2rem">';
     for (const iss of issues) {
       html += `<li><strong>${iss.parent}</strong> → flow ${iss.fid}, Year ${iss.yr}: `

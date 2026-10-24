@@ -11,7 +11,7 @@
     <h2 style="margin-top:0">Element List</h2>
     <p class="muted" style="margin-bottom:1rem">
       The ordered set of tracked elements. The first element is always the total material balance.
-      Use ↑↓ to reorder — changes update the path dropdowns below. The second field is the name
+      Use ↑↓ to reorder; changes update the path dropdowns below. The second field is the name
       shown in plot labels ("Dry matter (Mg)"); blank uses the built-in name or the code.
     </p>
 
@@ -25,7 +25,7 @@
         <input type="hidden" name="element_0_orig" value="material">
         <input type="text" name="element_0" value="material" readonly
                style="flex:1;font-family:monospace;background:var(--bg);color:var(--muted)"
-               title="The first element is the total mass balance and hierarchy root — its name is fixed to 'material'.">
+               title="The first element is the total mass balance and hierarchy root; its name is fixed to 'material'.">
         <input type="text" class="elem-label" name="element_{{ loop.index0 }}_label"
                value="{{ cfg.model.element_labels.get(elem, '') }}"
                placeholder="{{ default_labels.get(elem, elem) }}" style="flex:1"
@@ -65,7 +65,7 @@
   <div class="card" style="margin-bottom:1.25rem">
     <h2 style="margin-top:0">Hierarchy Matrix</h2>
     <p class="muted" style="margin-bottom:0.5rem">
-      Each row is a path from root to leaf — for example
+      Each row is a path from root to leaf, for example
       <code>material → DM → TC → TOC</code>.
       Consecutive non-empty cells define parent → child relationships.
       The preview below shows the resulting grouped matrix.
@@ -73,18 +73,18 @@
 
     <details style="margin-bottom:1rem">
       <summary class="muted" style="cursor:pointer;font-size:0.88rem">
-        📖 Rules — what the hierarchy can and cannot express
+        📖 Rules: what the hierarchy can and cannot express
       </summary>
       <div style="display:flex;gap:2rem;flex-wrap:wrap;margin-top:0.6rem;font-size:0.85rem">
         <div style="flex:1;min-width:260px">
           <strong>✅ You can</strong>
           <ul style="margin:0.4rem 0 0 1.1rem;padding:0">
-            <li>Share prefixes across rows — <code>material → Casing → FE</code> and
+            <li>Share prefixes across rows: <code>material → Casing → FE</code> and
                 <code>material → Casing → NE</code> give Casing two children.</li>
             <li>Give a parent any number of children.</li>
             <li>Leave trailing cells empty for shallower branches
                 (<code>material → HDD → —</code>).</li>
-            <li>Rename / reorder / delete elements above — all stored values follow.</li>
+            <li>Rename, reorder or delete elements above; all stored values follow.</li>
           </ul>
         </div>
         <div style="flex:1;min-width:260px">
@@ -93,9 +93,9 @@
             <li>Give one element <em>two different parents</em>. The hierarchy is a tree:
                 each element is a sub-quantity of exactly one parent. If two components
                 both contain iron, use distinct names (<code>HDD_FE</code>, <code>Casing_FE</code>).</li>
-            <li>Create cycles — <code>material</code> is the root and can never be a child.</li>
-            <li>Leave a gap inside a row — an empty cell breaks the chain; nothing links across it.</li>
-            <li>Save a row with a single lonely cell — one cell alone defines no relationship.</li>
+            <li>Create cycles: <code>material</code> is the root and can never be a child.</li>
+            <li>Leave a gap inside a row: an empty cell breaks the chain; nothing links across it.</li>
+            <li>Save a row with a single cell: one cell alone defines no relationship.</li>
           </ul>
         </div>
       </div>
@@ -433,7 +433,7 @@ function validateMatrix() {
     const hasEdge = cells.some((c, i) => c && cells[i + 1]);
     if (!hasEdge) {
       warnings.push(`Row ${ri + 1}: “${cells.find(Boolean)}” has no adjacent ` +
-        `parent or child — this row defines no relationship and will not be saved.`);
+        `parent or child. This row defines no relationship and will not be saved.`);
     }
 
     // gaps: filled … empty … filled — nothing links across the hole
@@ -441,7 +441,7 @@ function validateMatrix() {
     for (let k = 1; k < filled.length; k++) {
       if (filled[k] - filled[k - 1] > 1) {
         warnings.push(`Row ${ri + 1}: empty cell between “${cells[filled[k - 1]]}” and ` +
-          `“${cells[filled[k]]}” breaks the chain — no link is created across a gap.`);
+          `“${cells[filled[k]]}” breaks the chain; no link is created across a gap.`);
       }
     }
 
@@ -462,7 +462,7 @@ function validateMatrix() {
   for (const [child, ps] of Object.entries(parentsOf)) {
     if (ps.size > 1) {
       errors.push(`“${child}” is placed under ${ps.size} different parents ` +
-        `(${[...ps].join(', ')}). The hierarchy is a tree — each element is a ` +
+        `(${[...ps].join(', ')}). The hierarchy is a tree: each element is a ` +
         `sub-quantity of exactly ONE parent. If several components contain ` +
         `“${child}”, give each its own element (e.g. ${[...ps].map(p => p + '_' + child).join(', ')}).`);
     }
@@ -470,7 +470,7 @@ function validateMatrix() {
 
   // root as child
   if (parentsOf[rootElem]) {
-    errors.push(`“${rootElem}” is the root of the hierarchy — it can never be ` +
+    errors.push(`“${rootElem}” is the root of the hierarchy and can never be ` +
       `a child (currently placed under: ${[...parentsOf[rootElem]].join(', ')}).`);
   }
 
@@ -491,7 +491,7 @@ function validateMatrix() {
   }
   Object.keys(childrenOf).forEach(n => { if (!visited.has(n)) dfs(n, [n]); });
   cycleHits.forEach(c =>
-    errors.push(`Cycle: ${c} — an element cannot be its own ancestor.`));
+    errors.push(`Cycle: ${c}. An element cannot be its own ancestor.`));
 
   return { errors, warnings };
 }
@@ -523,7 +523,7 @@ function refreshPreview() {
   const paths = getPaths();
   const div   = document.getElementById('matrix-preview');
   if (!paths.length) {
-    div.innerHTML = '<p class="muted">No paths defined — add rows above.</p>';
+    div.innerHTML = '<p class="muted">No paths defined. Add rows above.</p>';
     return;
   }
 

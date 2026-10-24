@@ -18,8 +18,8 @@
   <div class="welcome-text">
     <h1>Welcome to the bioDYM SystemDefiner</h1>
     <p>
-      Define a material flow system — processes, flows, compositions, stocks, scenarios and
-      uncertainty — and calculate it in the bioDYM Dashboard. The tutorials below each show one
+      Define a material flow system (processes, flows, compositions, stocks, scenarios and
+      uncertainty) and calculate it in the bioDYM Dashboard. The tutorials below each show one
       feature on a small model. They are read-only; duplicate one to experiment.
     </p>
     <div class="btn-row">
@@ -101,7 +101,7 @@
   {% endfor %}
   {% if fixtures %}
   <details class="fixtures">
-    <summary>Test fixtures <span class="muted">({{ fixtures | length }}) — regression models for the test suite, not tutorials</span></summary>
+    <summary>Test fixtures <span class="muted">({{ fixtures | length }}): regression models for the test suite, not tutorials</span></summary>
     <ul class="plain-list">
       {% for f in fixtures %}<li><a href="/{{ f.name }}">{{ f.name }}</a></li>{% endfor %}
     </ul>

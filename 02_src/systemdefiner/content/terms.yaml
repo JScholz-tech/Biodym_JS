@@ -52,14 +52,14 @@ sections:
         short: divides the inflow by fixed shares
         long: >-
           Divides the total inflow between its outflows with material transfer coefficients.
-          The composition passes through unchanged — every outflow has the inflow's mix.
+          The composition passes through unchanged: every outflow has the inflow's mix.
       - key: Transformer
         short: changes composition, one share per element
         long: >-
           Applies a transfer coefficient per element, so each outflow can have a different
           composition (for example drying removes water but keeps dry matter). Every
           coefficient is a fixed share. If a number you would enter depends on the inflow
-          composition — the DM share of a carbon-only gas, say — use
+          composition (the DM share of a carbon-only gas, say), use
           Transformer_Remainder instead.
       - key: Pass-through
         short: hands the inflow on unchanged
@@ -210,10 +210,10 @@ sections:
         long: The target takes the sampled value outright.
       - key: multiply
         short: scale the value
-        long: The target is multiplied by the sample — a factor near 1.0 expresses a relative uncertainty.
+        long: The target is multiplied by the sample; a factor near 1.0 expresses a relative uncertainty.
       - key: add
         short: shift the value
-        long: The sample is added to the target — an absolute uncertainty in the model unit.
+        long: The sample is added to the target, as an absolute uncertainty in the model unit.
 
   - id: scenario_operation
     title: Scenario operation

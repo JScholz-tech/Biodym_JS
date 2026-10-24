@@ -33,7 +33,7 @@
             <td>
               {% if mod.users %}
                 {% for p in mod.users %}<a class="tag" href="/{{ cfg.name }}/processes/{{ p.id }}/edit">P{{ p.id }} {{ p.name }}</a> {% endfor %}
-                {% if not mod.on %}<div class="warn-text">Switched off — these processes are skipped.</div>{% endif %}
+                {% if not mod.on %}<div class="warn-text">Switched off: these processes are skipped.</div>{% endif %}
               {% else %}
                 <span class="muted">no process</span>
               {% endif %}
@@ -59,7 +59,7 @@
     <p class="muted" style="margin:0.5rem 0 0.75rem">
       Tick up to {{ max_scenarios }} scenarios to compare with the baseline.
       <strong>Paired MC</strong> solves a scenario under Monte Carlo against the same draws as
-      the baseline, so its effect gets an uncertainty band — one full MC run per scenario.
+      the baseline, so its effect gets an uncertainty band (one full MC run per scenario).
     </p>
     <div class="table-wrap">
       <table id="scenario-table">
@@ -86,7 +86,7 @@
     {% endif %}
     {% else %}
     <p class="muted" style="margin-top:0.5rem">
-      No scenarios defined yet — <a href="/{{ cfg.name }}/scenarios">create one in 5 · Scenarios</a>.
+      No scenarios defined yet. <a href="/{{ cfg.name }}/scenarios">Create one in 5 · Scenarios</a>.
     </p>
     {% endif %}
   </div>
@@ -107,7 +107,7 @@
         <label for="mc_seed">Seed</label>
         <input id="mc_seed" type="text" name="mc_seed" value="{{ m.mc_seed }}" placeholder="42 or random">
         <div class="field-help">An integer gives reproducible runs; <code>random</code> draws fresh values each run.</div>
-        <div class="warn-text" id="seed-warning" hidden>Paired MC needs a fixed integer seed — with a random seed the baseline and scenario cannot draw the same values.</div>
+        <div class="warn-text" id="seed-warning" hidden>Paired MC needs a fixed integer seed: with a random seed the baseline and scenario cannot draw the same values.</div>
       </div>
     </div>
     <label class="check" title="Q_<flow>_<element> columns per iteration">

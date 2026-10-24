@@ -512,8 +512,8 @@ async def tc_save(request: Request, name: str, pid: int):
                     )
                     if total > 1.0 + 1e-6:
                         errors.append(
-                            f"Year {year}, {elem}: share TCs sum to {total * 100:.2f}% "
-                            f"— more than the process receives (must be ≤ 100% with a "
+                            f"Year {year}, {elem}: share TCs sum to {total * 100:.2f}%, "
+                            f"more than the process receives (must be ≤ 100% with a "
                             f"remainder flow)"
                         )
             try:
@@ -679,7 +679,7 @@ async def tc_save(request: Request, name: str, pid: int):
             total = sum(tc.values.get(elem, 0.0) for tc in saved)
             if total > 1.0 + 1e-6:
                 errors.append(
-                    f"{elem}: share TCs sum to {total:.4f} — more than the "
+                    f"{elem}: share TCs sum to {total:.4f}, more than the "
                     f"process receives (must be ≤ 1.0 with a remainder flow)"
                 )
         try:

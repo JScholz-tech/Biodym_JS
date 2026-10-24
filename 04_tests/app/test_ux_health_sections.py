@@ -64,7 +64,7 @@ def test_every_check_names_its_section_and_a_page_in_the_study():
     ("no initial stock quantity", "processes", "/initial_stock/2"),
     ("target process P9 does not exist", "flows", "/flows/F_01_09/edit"),
     ("Flow data on 'F_01_02'", "flows", "/flow_data"),
-    ("did you enter a percentage", "scenarios", "/mc_parameters"),
+    ("Did you enter a percentage", "scenarios", "/mc_parameters"),
 ])
 def test_checks_land_in_the_right_section(fragment, section, url_end):
     hits = [i for i in _model_health(_broken()) if fragment in i["message"]]

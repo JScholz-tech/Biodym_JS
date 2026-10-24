@@ -164,7 +164,7 @@ async def flow_edit_save(request: Request, name: str, fid: str):
                 _ctx(
                     cfg=cfg,
                     flow=flow,
-                    flow_error="Invalid Flow ID — letters, numbers, underscores and dashes only.",
+                    flow_error="Invalid Flow ID: letters, numbers, underscores and dashes only.",
                 ),
                 status_code=400,
             )

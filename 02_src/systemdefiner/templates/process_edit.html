@@ -176,7 +176,7 @@
       <summary>DSM_Component Parameters</summary>
       <div class="details-body">
         <p class="muted" style="margin:0 0 0.75rem;font-size:0.88rem">
-          <strong>Device lifetime</strong> — whole-device end-of-life outflow (same as standard DSM).
+          <strong>Device lifetime</strong>: whole-device end-of-life outflow (same as standard DSM).
           Inflow split percentages must sum to 100%. For Normal/FoldedNormal/LogNormal fill Mean &amp; Std Dev.
           For Weibull fill Shape &amp; Scale. For Fixed fill Mean only.
         </p>
@@ -414,7 +414,7 @@
                    value="{{ process.flowcap.cap_tc_id if process.flowcap else '' }}"
                    placeholder="auto: TC_Cap_{{ '%02d' % process.id }}">
             <small class="muted">ParameterDict key under which the cap series is registered.
-              Leave blank for the default — this is the name you pick in the Scenario Manager
+              Leave blank for the default. This is the name you pick in the Scenario Manager
               or MC Parameters to vary the cap.</small>
           </div>
         </div>
@@ -455,7 +455,7 @@
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.residual_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
-            <small class="muted">This process's boundary outflow — same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page — including per-element series for any element that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
+            <small class="muted">This process's boundary outflow, with the same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page, including per-element series for any element that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
           </div>
           <div class="field">
             <label>Substitution flow (secondary/recycled amount → downstream consumer)</label>
@@ -487,7 +487,7 @@
 
         <h4 style="margin:1.25rem 0 0.5rem">Supply Flows (secondary/recycled, summed)</h4>
         <p class="muted" style="margin:0 0 0.75rem;font-size:0.88rem">
-          Each row is one inflow to this process — same-material inflows only, all summed
+          Each row is one inflow to this process: same-material inflows only, all summed
           together with no priority ordering. Only genuine inflows of this process are
           offered, so a flow can't accidentally be pointed at its own output.
         </p>
@@ -525,11 +525,11 @@
           Demand target: define the time series for
           <strong>{{ input_substitution_residual_flow.id }} – {{ input_substitution_residual_flow.name }}</strong>
           (System input) on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a>
-          page — same editor as a plain Input process.
+          page, with the same editor as a plain Input process.
         </div>
         {% else %}
         <div class="alert alert-warn" style="margin-top:0.75rem">
-          The System input flow isn't resolved yet — set the Substitution flow above (and
+          The System input flow isn't resolved yet. Set the Substitution flow above (and
           make sure this process has exactly one other outflow) to unlock its entry on the
           <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page.
         </div>
@@ -637,7 +637,7 @@ function updateDsmSplitSum() {
   const ok = Math.abs(sum - 100) < 0.05;
   fb.textContent = ok
     ? `Inflow split sums to 100% ✓`
-    : `Inflow split sums to ${(+sum.toFixed(2))}% — should be 100%`;
+    : `Inflow split sums to ${(+sum.toFixed(2))}%; it should be 100%`;
   fb.style.color = ok ? 'var(--ok-border, #2e7d32)' : 'var(--danger)';
   fb.style.fontWeight = ok ? '400' : '600';
 }
@@ -792,7 +792,7 @@ function updateDsmcSplitSum() {
   const ok = Math.abs(sum - 100) < 0.05;
   fb.textContent = ok
     ? 'Inflow split sums to 100% ✓'
-    : `Inflow split sums to ${(+sum.toFixed(2))}% — should be 100%`;
+    : `Inflow split sums to ${(+sum.toFixed(2))}%; it should be 100%`;
   fb.style.color = ok ? 'var(--ok-border, #2e7d32)' : 'var(--danger)';
   fb.style.fontWeight = ok ? '400' : '600';
 }

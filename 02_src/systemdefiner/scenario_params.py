@@ -275,7 +275,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     "label": f"P{pid:02d} {pn} — Inflow frac recalcitrant (no effect: engine uses 1 − labile)",
                     "group": "FOMP",
                     "type": "FOMP",
-                    "hint": "fraction 0–1 (inert — vary the labile fraction instead)",
+                    "hint": "fraction 0–1 (inert; vary the labile fraction instead)",
                     "step": "any",
                     "min": "0",
                     "max": "1",

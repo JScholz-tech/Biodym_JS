@@ -389,7 +389,7 @@ async def general_save(request: Request, name: str):
 
 def _calculation_ctx(cfg, error: Optional[str] = None) -> dict:
     modules = [
-        ("DSM", "Dynamic stock model — product lifetimes and cohorts",
+        ("DSM", "Dynamic stock model: product lifetimes and cohorts",
          "run_dsm_calculation", (ProcessLogic.dsm, ProcessLogic.dsm_component)),
         ("FOMP", "First-order decay in a fast and a slow pool",
          "run_fomp_calculation", (ProcessLogic.fomp,)),

@@ -285,13 +285,13 @@ def check_config_consistency(cfg) -> list[dict]:
     seen: set = set()
     for p in cfg.processes:
         if p.id in seen:
-            err(f"Duplicate process ID P{p.id} — downstream data will collide.")
+            err(f"Duplicate process ID P{p.id}; downstream data will collide.")
         seen.add(p.id)
     seen = set()
     at("flows", f"{b}/flows")
     for f in cfg.flows:
         if f.id in seen:
-            err(f"Duplicate flow ID '{f.id}' — downstream data will collide.")
+            err(f"Duplicate flow ID '{f.id}'; downstream data will collide.")
         seen.add(f.id)
     seen = set()
     at("general", f"{b}/elements")
@@ -307,7 +307,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if m and (int(m.group(1)) != f.from_process or int(m.group(2)) != f.to_process):
             warn(
                 f"Flow '{f.id}' is wired P{f.from_process}→P{f.to_process} but its "
-                f"ID names P{int(m.group(1))}→P{int(m.group(2))} — the label disguises "
+                f"ID names P{int(m.group(1))}→P{int(m.group(2))} ; the label disguises "
                 f"the real topology (rename the flow or fix the endpoints)."
             )
     # An Input_Substitution process necessarily emits its residual and its
@@ -332,7 +332,7 @@ def check_config_consistency(cfg) -> list[dict]:
     for (fp, tp), fids in pair_counts.items():
         if len(fids) > 1:
             warn(
-                f"Multiple flows between P{fp}→P{tp}: {', '.join(fids)} — "
+                f"Multiple flows between P{fp}→P{tp}: {', '.join(fids)}; "
                 f"they share the same derived TC parameter names, so only the "
                 f"first TC definition takes effect."
             )
@@ -352,7 +352,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if fl.from_process != tc.process_id:
             err(
                 f"TC owned by P{tc.process_id} points at flow '{tc.flow_id}', "
-                f"which leaves P{fl.from_process} — a stale entry from a rewired "
+                f"which leaves P{fl.from_process}: a stale entry from a rewired "
                 f"flow; it exports under P{fl.from_process}→P{fl.to_process} TC "
                 f"names and silently overrides that process's own TCs."
             )
@@ -380,7 +380,7 @@ def check_config_consistency(cfg) -> list[dict]:
             err(
                 f"TCs on {len(fids)} flows sharing the pair P{fp}→P{tp}"
                 f"{via_note} ({', '.join(fids)}) export identical "
-                f"TC_E*_{fp:02d}_{tp:02d}{suffix} parameter names — the engine "
+                f"TC_E*_{fp:02d}_{tp:02d}{suffix} parameter names; the engine "
                 f"keeps only the first value."
             )
 
@@ -448,7 +448,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 if total > 1.0 + 1e-9:
                     warn(
                         f"P{p.id} {p.name}: share TCs for '{elem}' sum to "
-                        f"{total:.4f} — more than the process receives, so its "
+                        f"{total:.4f}, more than the process receives, so its "
                         f"remainder flow would turn negative."
                     )
             continue
@@ -470,7 +470,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 if abs(total - 1.0) > 1e-6:
                     warn(
                         f"P{p.id} {p.name}{where}: static TCs for '{elem}' sum to "
-                        f"{total:.4f} (must be 1.0) — the model will not conserve "
+                        f"{total:.4f} (must be 1.0); the model will not conserve "
                         f"mass."
                     )
 
@@ -501,7 +501,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 err(
                     f"P{p.id} {p.name}: inflow '{fl.id}' has no transfer "
                     f"coefficients and there is no aggregate TC to fall back "
-                    f"on — everything arriving through it is lost."
+                    f"on, so everything arriving through it is lost."
                 )
 
     # ── Element keys must exist in the element list ──────────────────────────
@@ -514,7 +514,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if stale:
             err(
                 f"{label}: values stored for unknown element(s) "
-                f"{', '.join(sorted(stale))} — they are silently ignored by the "
+                f"{', '.join(sorted(stale))}; they are silently ignored by the "
                 f"engine (element renamed/removed without updating the data?)."
             )
     at("flows", f"{b}/flow_data")
@@ -561,7 +561,7 @@ def check_config_consistency(cfg) -> list[dict]:
         elif fl.from_process not in input_pids:
             warn(
                 f"Flow data on '{fd.flow_id}' whose source P{fl.from_process} is "
-                f"not an Input process — the values are invisible in the editor "
+                f"not an Input process: the values are invisible in the editor "
                 f"but still prescribe the flow in the engine."
             )
     here["url"] = f"{b}/compositions"
@@ -575,7 +575,7 @@ def check_config_consistency(cfg) -> list[dict]:
         elif fl.from_process not in input_pids:
             warn(
                 f"Composition on '{fc.flow_id}' whose source P{fl.from_process} is "
-                f"not an Input process — it is invisible in the editor but still "
+                f"not an Input process: it is invisible in the editor but still "
                 f"exported to the engine."
             )
 
@@ -592,7 +592,7 @@ def check_config_consistency(cfg) -> list[dict]:
                 err(
                     f"Scenario '{sc.name}' modification {i}: parameter '{nm}' does "
                     f"not match any flow/TC/DSM/FOMP/FlowCap/IS parameter of the "
-                    f"current model — it is silently ignored (renumbered or "
+                    f"current model, so it is silently ignored (renumbered or "
                     f"deleted process/flow?)."
                 )
     for mp in cfg.mc_parameters:
@@ -600,7 +600,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if nm and nm not in known_params:
             err(
                 f"MC parameter '{nm}' does not match any flow/TC/DSM/FOMP/FlowCap "
-                f"parameter of the current model — it is silently ignored "
+                f"parameter of the current model, so it is silently ignored "
                 f"(renumbered or deleted process/flow?)."
             )
 
@@ -638,7 +638,7 @@ def check_config_consistency(cfg) -> list[dict]:
                         )
                         warn(
                             f"{label} '{nm}': entries {quellen} overlap in "
-                            f"{shared} and their factors compound — read as two "
+                            f"{shared} and their factors compound, which reads as two "
                             f"independent uncertainty sources. If that is not "
                             f"intended, drop one entry or give them "
                             f"non-overlapping year ranges."
@@ -647,15 +647,15 @@ def check_config_consistency(cfg) -> list[dict]:
                         err(
                             f"{label} '{nm}': entries {i1} ({op1}, "
                             f"{_fmt_window(w1)}) and {i2} ({op2}, "
-                            f"{_fmt_window(w2)}) overlap in {shared} — year "
+                            f"{_fmt_window(w2)}) overlap in {shared}; year "
                             f"bounds are inclusive, so a 'multiply' applies "
                             f"twice there and the factors compound."
                         )
                 else:
                     warn(
                         f"{label} '{nm}': entries {i1} ({op1}, {_fmt_window(w1)}) "
-                        f"and {i2} ({op2}, {_fmt_window(w2)}) overlap in {shared} "
-                        f"— year bounds are inclusive; the result depends on the "
+                        f"and {i2} ({op2}, {_fmt_window(w2)}) overlap in {shared}; "
+                        f"year bounds are inclusive, and the result depends on the "
                         f"order the entries are applied in."
                     )
 
@@ -715,7 +715,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     # (or not sampling a TC the scenario also rewrites) is.
                     remedy = (
                         "Give the two entries non-overlapping year ranges, or "
-                        "drop one of them — TCs can only be sampled as absolute "
+                        "drop one of them: TCs can only be sampled as absolute "
                         "values, so there is no composing MC operation to switch to."
                         if nm.startswith("TC_")
                         else "Use 'multiply' or 'add' on the MC row so it composes "
@@ -725,7 +725,7 @@ def check_config_consistency(cfg) -> list[dict]:
                     err(
                         f"Scenario '{sc.name}' modification {i} and MC parameter "
                         f"{j} both drive '{nm}' in {shared}. Scenario changes are "
-                        f"applied first, then MC draws — and MC operation 'set' "
+                        f"applied first, then MC draws, and MC operation 'set' "
                         f"overwrites, so the scenario modification is silently "
                         f"discarded. {remedy}"
                     )
@@ -832,7 +832,7 @@ def check_config_consistency(cfg) -> list[dict]:
                         f"Scenario '{sc.name}': P{from_p} "
                         f"{_proc_by_id[from_p].name} outflow TCs for '{elem}' sum "
                         f"to {total:.6f} in {year} (must be 1.0). The scenario "
-                        f"engine does not renormalise transfer coefficients — "
+                        f"engine does not renormalise transfer coefficients; "
                         f"change the sibling TCs too, or mass will be created or "
                         f"destroyed."
                     )
@@ -874,10 +874,10 @@ def check_config_consistency(cfg) -> list[dict]:
                 f"{proc.name}'s outflow TCs, which must sum to 1. Each Monte "
                 f"Carlo iteration draws a different value while the sibling TCs "
                 f"stay fixed, so the split stops summing to 1 and mass is "
-                f"created or destroyed — the fixed values summing to 1 is not "
+                f"created or destroyed. The fixed values summing to 1 is not "
                 f"enough. Put the uncertainty on an MC parameter for this TC "
                 f"instead: those are renormalised across siblings. Giving the "
-                f"siblings a shared group does not help — they would draw the "
+                f"siblings a shared group does not help: they would draw the "
                 f"same value, not complementary ones."
             )
 
@@ -897,7 +897,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if not has_any_tc:
             warn(
                 f"P{p.id} {p.name}: {len(outflows)} outflows and no transfer "
-                f"coefficients on any of them — the DSM engine falls back to an "
+                f"coefficients on any of them, so the DSM engine falls back to an "
                 f"EQUAL split ({1.0 / len(outflows):.3f} each). Define TCs if "
                 f"that is not what you intend."
             )
@@ -927,7 +927,7 @@ def check_config_consistency(cfg) -> list[dict]:
             warn(
                 f"{label} calculation is switched OFF, but {len(configured)} "
                 f"process(es) use {' / '.join(l.value for l in logic)} logic "
-                f"({names}). The engine will skip them — stock will not "
+                f"({names}). The engine will skip them: stock will not "
                 f"accumulate and flows will route as if the module were absent."
             )
 
@@ -949,7 +949,7 @@ def check_config_consistency(cfg) -> list[dict]:
         if len(parents) > 1:
             err(
                 f"Element '{child}' has multiple parents in the hierarchy "
-                f"({', '.join(sorted(parents))}) — the hierarchy must be a tree."
+                f"({', '.join(sorted(parents))}); the hierarchy must be a tree."
             )
     # Cycle detection over the child→parent chain
     parent_of = {c: ps[0] for c, ps in child_parents.items()}
@@ -960,7 +960,7 @@ def check_config_consistency(cfg) -> list[dict]:
             hops += 1
             if cur == start or hops > len(parent_of):
                 err(
-                    f"Element hierarchy contains a cycle involving '{start}' — "
+                    f"Element hierarchy contains a cycle involving '{start}'; "
                     f"fix the parent/child rows on the Elements page."
                 )
                 break
@@ -1191,14 +1191,14 @@ def transformer_ratio_issues(cfg) -> list[dict]:
                 )
                 if definite > RATIO_ERROR + _RATIO_TOL:
                     issues.append({"level": "error", "message": (
-                        f"{base} — more {child} than {parent}, which is physically "
+                        f"{base}: more {child} than {parent}, which is physically "
                         f"impossible. Every TC column still sums to 1, so the mass "
                         f"balance does not catch it: fix the {parent} allocation "
                         f"across this process's outflows."
                     )})
                 elif implied > RATIO_ERROR + _RATIO_TOL:
                     issues.append({"level": "warn", "message": (
-                        f"{base} — above 1.0 (more {child} than {parent}) unless "
+                        f"{base}: above 1.0 (more {child} than {parent}) unless "
                         f"the inflows mix towards the {child}-poorer end. The mix "
                         f"depends on the flow magnitudes, so check the solved "
                         f"flow; better, fix the {parent} allocation across this "
@@ -1206,7 +1206,7 @@ def transformer_ratio_issues(cfg) -> list[dict]:
                     )})
                 elif implied > RATIO_WARN and implied > phi_in + _RATIO_TOL:
                     issues.append({"level": "warn", "message": (
-                        f"{base} — the outflow is almost pure {child}. It stays "
+                        f"{base}: the outflow is almost pure {child}. It stays "
                         f"within the bound only because of this inflow's "
                         f"composition; a slightly {child}-richer feedstock would "
                         f"push it above 1.0. Check the {parent} allocation across "

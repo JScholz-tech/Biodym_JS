@@ -122,7 +122,7 @@ async def zotero_status():
     zotero = zotero or bbt
 
     if bbt:
-        state, message = "ready", "Zotero link active — Better BibTeX is answering."
+        state, message = "ready", "Zotero link active: Better BibTeX is answering."
     elif zotero:
         state, message = (
             "no_bbt",
@@ -132,7 +132,7 @@ async def zotero_status():
     else:
         state, message = (
             "no_zotero",
-            "Nothing answering on localhost:23119 — Zotero does not appear to be running.",
+            "Nothing answering on localhost:23119. Zotero does not appear to be running.",
         )
 
     return {

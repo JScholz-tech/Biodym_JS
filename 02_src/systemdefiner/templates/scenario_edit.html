@@ -8,12 +8,12 @@
 <div class="card" style="margin-bottom:1rem">
   <p class="muted" style="margin:0">
     Each row defines one parameter modification applied when this scenario runs.
-    Select a parameter from the dropdown — the type and value constraints are filled automatically.
-    <strong>TC names</strong> follow the BioDYM Excel convention
+    Select a parameter from the dropdown; the type and value constraints are filled automatically.
+    <strong>TC names</strong> follow the convention
     <code>TC_E{n}_{from:02d}_{to:02d}</code>, where <em>n</em> is the 1-based element
-    index — <code>E1</code> = material, <code>E2</code> = WC, <code>E3</code> = DM, … —
-    matching the IDs in your <code>2_2_static_TCs</code> / <code>2_3_dynamic_TCs</code> sheets.
-    Use <em>Custom…</em> if they differ.
+    index (<code>E1</code> = material, <code>E2</code> = WC, <code>E3</code> = DM, …),
+    as listed on the Transfer Coefficients pages.
+    Use <em>Custom…</em> for a name that is not in the list.
     <em>Start / End Year</em> are optional; leave blank to apply to all years.
   </p>
 </div>
@@ -25,7 +25,7 @@
 <details class="card" open
          style="margin-bottom:1rem;border-left:4px solid {{ 'var(--danger)' if issues | selectattr('level','equalto','error') | list else '#e07b20' }}">
   <summary style="cursor:pointer;font-weight:600">
-    Consistency —
+    Consistency:
     {{ issues | selectattr('level','equalto','error') | list | length }} error(s),
     {{ issues | selectattr('level','equalto','warn') | list | length }} warning(s)
   </summary>
@@ -158,7 +158,7 @@
       <summary style="cursor:pointer;font-weight:600">
         Uncertain levers
         <span class="muted" style="font-weight:400;font-size:0.85rem">
-          — distributions on this scenario's own values (Monte Carlo only)
+          (distributions on this scenario's own values, Monte Carlo only)
         </span>
       </summary>
 
@@ -166,7 +166,7 @@
         Use <strong>±</strong> on a modification above to give its value a
         distribution. Background uncertainty that applies to the baseline as well
         belongs in the <a href="/{{ cfg.name }}/mc_parameters">MC parameters</a>
-        editor instead — that is the part which cancels when the scenario effect
+        editor instead: that is the part which cancels when the scenario effect
         is reported as a difference.
         <em>Group</em> is optional: two rows sharing a group name draw the same
         value, so two scenarios keyed to the same uncertain quantity stay paired.

@@ -106,7 +106,7 @@
           {% elif defined | length == outgoing | length %}
           <span style="color:var(--primary)">✓ {{ defined | length }}</span>
           {% elif all_entries | length == outgoing | length %}
-          <span style="color:orange" title="TC entries exist but have no data rows — open and re-save with values">⚠ {{ defined | length }} / {{ outgoing | length }} (empty)</span>
+          <span style="color:orange" title="TC entries exist but have no data rows. Open and re-save with values.">⚠ {{ defined | length }} / {{ outgoing | length }} (empty)</span>
           {% else %}
           <span style="color:var(--danger)">{{ defined | length }} / {{ outgoing | length }}</span>
           {% endif %}

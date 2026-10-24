@@ -11,7 +11,7 @@
     ({{ cfg.model.start_year - 1 }}) for this process (<code>{{ process.stock.value }}</code>);
     stocks are measured at year end and flows during the year, as in ODYM. It takes part in the
     first simulation year. Set the total material quantity and the
-    element composition — each level is <strong>% of its parent</strong>, mirroring the
+    element composition; each level is <strong>% of its parent</strong>, mirroring the
     <a href="/{{ cfg.name }}/elements">element hierarchy</a> (same as
     <a href="/{{ cfg.name }}/compositions">Flow Compositions</a>).
   </p>
@@ -84,12 +84,12 @@
     {% elif process.logic.value in ("DSM", "DSM_Component") %}
     <p class="muted" style="margin:0;font-size:0.85rem">
       One cohort that leaves along the process's own DSM lifetime distribution (all categories,
-      weighted by their inflow split) — set the lifetimes in the process editor.
+      weighted by their inflow split). Set the lifetimes in the process editor.
     </p>
     {% elif process.logic.value == "FOMP" %}
     <p class="muted" style="margin-top:0;font-size:0.85rem">
       Decays in the process's two FOMP pools with their own decay constants. The pools hold dry
-      matter only — keep the WC fraction at 0.
+      matter only, so keep the WC fraction at 0.
     </p>
     <div class="form-grid">
       <div class="field">
