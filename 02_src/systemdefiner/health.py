@@ -83,7 +83,7 @@ def _model_health(cfg) -> list[dict]:
     elems = cfg.model.elements
     if elems and elems[0] != "material":
         err(
-            f"First element is '{elems[0]}' but must be named 'material' "
+            f"First constituent is '{elems[0]}' but must be named 'material' "
             f"(the total mass balance / hierarchy root). Rename it back to 'material' "
             f"and set a readable name in its label field instead."
         )

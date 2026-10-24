@@ -12,10 +12,10 @@
 <div class="card" style="margin-bottom:1.25rem">
   <p class="muted" style="margin:0">
     For each outgoing flow, choose its output type. A <code>target_Product</code> flow defines the
-    <strong>target outflow composition</strong> as element fractions, entered the same way as
+    <strong>target outflow composition</strong> as constituent fractions, entered the same way as
     <a href="/{{ cfg.name }}/compositions">Flow Compositions</a>: each level is
     <strong>% of its parent</strong>, mirroring the
-    <a href="/{{ cfg.name }}/elements">element hierarchy</a>.
+    <a href="/{{ cfg.name }}/elements">constituent hierarchy</a>.
     The <strong>gap</strong> under each parent is <em>100 % − sum(children %)</em>.
     Residue is routed to an <code>Unused_Material</code> flow.
   </p>
@@ -162,7 +162,7 @@ function buildMatrix(flow) {
   if (!SORTED_PATHS.length) {
     // No hierarchy: flat element list
     let html = `<table style="border-collapse:collapse"><thead><tr>` +
-      `<th style="${thSt}">Element</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
+      `<th style="${thSt}">Constituent</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
     ELEMENTS.forEach(e => {
       const isRoot = (e === ROOT_ELEM);
       html += `<tr><td style="${tdSt}">${e}</td><td style="${tdSt}">${inputCell(e, isRoot, false)}</td></tr>`;
@@ -191,7 +191,7 @@ function buildMatrix(flow) {
   const uncovered = ELEMENTS.filter(e => !covered.has(e));
   if (uncovered.length) {
     html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">` +
-            `Other elements (not in hierarchy)</td></tr>`;
+            `Other constituents (not in hierarchy)</td></tr>`;
     uncovered.forEach(e => {
       html += `<tr><td colspan="${LEVELS - 1}" style="${tdSt};color:var(--muted)">${e}</td>` +
               `<td style="${tdSt}">${inputCell(e, e === ROOT_ELEM, false)}</td></tr>`;

@@ -110,11 +110,11 @@
         <div class="warn-text" id="seed-warning" hidden>Paired MC needs a fixed integer seed: with a random seed the baseline and scenario cannot draw the same values.</div>
       </div>
     </div>
-    <label class="check" title="Q_<flow>_<element> columns per iteration">
+    <label class="check" title="Q_<flow>_<constituent> columns per iteration">
       <input type="checkbox" name="mc_record_flows" {% if m.mc_record_flows %}checked{% endif %}>
       Record every flow in every iteration
     </label>
-    <div class="field-help">Needed for an uncertainty band on any flow-based key figure. Costs memory: flows × elements × years × iterations.</div>
+    <div class="field-help">Needed for an uncertainty band on any flow-based key figure. Costs memory: flows × constituents × years × iterations.</div>
     <p class="muted" style="margin-top:0.75rem">
       Which inputs are uncertain is defined in <a href="/{{ cfg.name }}/mc_parameters">5 · MC Parameters</a>.
     </p>
@@ -163,7 +163,7 @@
 <div class="card card-muted">
   <h2 class="card-title">System KPIs</h2>
   <p style="margin-bottom:0.6rem">
-    Calculated for every model after each run, per year and element. Nothing to set here.
+    Calculated for every model after each run, per year and constituent. Nothing to set here.
   </p>
   <ul class="plain-list">
     <li><strong>Total input</strong> and <strong>total output</strong> across the system boundary</li>

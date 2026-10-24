@@ -49,7 +49,7 @@
 
 {% if tc_processes %}
 <p class="muted" style="margin-bottom:1.25rem">
-  Select a process to edit its transfer coefficients. Each element's fractions across all outgoing flows must sum to 1.0.
+  Select a process to edit its transfer coefficients. Each constituent's fractions across all outgoing flows must sum to 1.0.
 </p>
 <div class="card" style="padding:0">
   <table>
@@ -88,9 +88,9 @@
         </td>
         <td>
           {% if p.logic.value == "Splitter" or p.logic.value == "DSM" %}
-          <span class="tag" title="Engine uses material TC only; element composition is inherited from inflow">material only</span>
+          <span class="tag" title="Engine uses material TC only; constituent composition is inherited from inflow">material only</span>
           {% elif p.logic.value == "Transformer" %}
-          <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per element">per element</span>
+          <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per constituent">per constituent</span>
           {% elif p.logic.value == "Splitter_Remainder" %}
           <span class="tag" style="background:var(--primary);color:#fff" title="Shares of the inflow; one remainder flow takes the rest">shares + remainder</span>
           {% elif p.logic.value == "Transformer_Remainder" %}

@@ -12,17 +12,17 @@ sections:
     title: Concepts
     intro: The building blocks every bioDYM model is made of.
     terms:
-      - key: Element hierarchy
+      - key: Constituent hierarchy
         long: >-
-          Every flow and stock is tracked in nested elements. material is the total mass;
+          Every flow and stock is tracked in nested constituents. material is the total mass;
           it splits into WC (water content) and DM (dry matter); DM splits into TC (total
-          carbon) and Ash_content; TC splits into TOC and TIC. Each element is entered as a
+          carbon) and Ash_content; TC splits into TOC and TIC. Each constituent is entered as a
           share of its parent, so the hierarchy stays mass-balanced at every level. CC is an
           older name for TC used in some legacy studies.
       - key: Transfer coefficient (TC)
         long: >-
           The share of a process's inflow that leaves through one outflow. The coefficients
-          of one process sum to 1 per element. Static TCs are constant; dynamic TCs change
+          of one process sum to 1 per constituent. Static TCs are constant; dynamic TCs change
           over time.
       - key: Scenario
         long: >-
@@ -54,9 +54,9 @@ sections:
           Divides the total inflow between its outflows with material transfer coefficients.
           The composition passes through unchanged: every outflow has the inflow's mix.
       - key: Transformer
-        short: changes composition, one share per element
+        short: changes composition, one share per constituent
         long: >-
-          Applies a transfer coefficient per element, so each outflow can have a different
+          Applies a transfer coefficient per constituent, so each outflow can have a different
           composition (for example drying removes water but keeps dry matter). Every
           coefficient is a fixed share. If a number you would enter depends on the inflow
           composition (the DM share of a carbon-only gas, say), use
@@ -118,7 +118,7 @@ sections:
         short: splitter whose remainder outflow takes what the shares leave
         long: >-
           Like Splitter, but one outflow is the remainder: it has no coefficient and takes
-          inflow minus the sum of the other outflows' shares, for every element. Use it when
+          inflow minus the sum of the other outflows' shares, for every constituent. Use it when
           a share is uncertain (a recycling rate, say): in a Monte Carlo run only the shares
           are drawn, the remainder follows, so mass is conserved without rescaling the drawn
           values. Shares stay at or below 100 %; a draw above that is redrawn and counted.
@@ -128,7 +128,7 @@ sections:
           For outflows defined by what they contain rather than by fixed numbers: "only
           carbon goes to the atmosphere", "the vapour is pure water", "everything else goes
           to the soil". Each outflow is a share (coefficients as in a Transformer), pure in
-          some elements (carries only those and the elements below them; parents are
+          some constituents (carries only those and the constituents below them; parents are
           summed, so pure TC gives DM = TC), or the remainder (whatever the other outflows
           leave, no coefficients). Exactly one outflow is the plain remainder, and shares
           stay at or below 100 %. The engine derives pure and remainder flows from the
@@ -170,11 +170,11 @@ sections:
           FlowCap, BOM) rather than from transfer coefficients.
       - key: Static
         short: constant shares
-        long: One value per outflow and element, used in every year.
+        long: One value per outflow and constituent, used in every year.
       - key: Dynamic
         short: shares that change over time
         long: >-
-          A time series per outflow and element. Values between the years you enter are
+          A time series per outflow and constituent. Values between the years you enter are
           interpolated linearly.
 
   - id: mc_distribution

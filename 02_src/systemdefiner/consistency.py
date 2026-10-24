@@ -297,7 +297,7 @@ def check_config_consistency(cfg) -> list[dict]:
     at("general", f"{b}/elements")
     for e in elements:
         if e in seen:
-            err(f"Duplicate element name '{e}'.")
+            err(f"Duplicate constituent name '{e}'.")
         seen.add(e)
 
     # ── Flow-ID / endpoint drift + duplicate edges ───────────────────────────
@@ -513,16 +513,16 @@ def check_config_consistency(cfg) -> list[dict]:
             at("processes", f"{b}/tcs" if "TC" in label else f"{b}/processes")
         if stale:
             err(
-                f"{label}: values stored for unknown element(s) "
+                f"{label}: values stored for unknown constituent(s) "
                 f"{', '.join(sorted(stale))}; they are silently ignored by the "
-                f"engine (element renamed/removed without updating the data?)."
+                f"engine (constituent renamed or removed without updating the data?)."
             )
     at("flows", f"{b}/flow_data")
     for fd in cfg.flow_data:
         if fd.element and fd.element not in element_set:
             err(
-                f"Flow data {fd.flow_id}: element '{fd.element}' is not in the "
-                f"element list."
+                f"Flow data {fd.flow_id}: constituent '{fd.element}' is not in the "
+                f"constituent list."
             )
     at("processes", f"{b}/processes")
     for p in cfg.processes:
@@ -530,8 +530,8 @@ def check_config_consistency(cfg) -> list[dict]:
             for comp in p.dsm.components:
                 if comp.element and comp.element not in element_set:
                     err(
-                        f"P{p.id} {p.name}: DSM component element '{comp.element}' "
-                        f"is not in the element list."
+                        f"P{p.id} {p.name}: DSM component constituent '{comp.element}' "
+                        f"is not in the constituent list."
                     )
 
     # ── DSM component spare-part flow pointers ───────────────────────────────
@@ -942,13 +942,13 @@ def check_config_consistency(cfg) -> list[dict]:
             child_parents.setdefault(child, []).append(rule.parent)
     for member in sorted(hier_members - element_set):
         err(
-            f"Element hierarchy references '{member}', which is not in the "
-            f"element list."
+            f"Constituent hierarchy references '{member}', which is not in the "
+            f"constituent list."
         )
     for child, parents in sorted(child_parents.items()):
         if len(parents) > 1:
             err(
-                f"Element '{child}' has multiple parents in the hierarchy "
+                f"Constituent '{child}' has multiple parents in the hierarchy "
                 f"({', '.join(sorted(parents))}); the hierarchy must be a tree."
             )
     # Cycle detection over the child→parent chain
@@ -960,8 +960,8 @@ def check_config_consistency(cfg) -> list[dict]:
             hops += 1
             if cur == start or hops > len(parent_of):
                 err(
-                    f"Element hierarchy contains a cycle involving '{start}'; "
-                    f"fix the parent/child rows on the Elements page."
+                    f"Constituent hierarchy contains a cycle involving '{start}'; "
+                    f"fix the parent/child rows on the Constituents page."
                 )
                 break
 

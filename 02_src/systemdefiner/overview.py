@@ -70,7 +70,7 @@ def section_rows(cfg, health: list[dict] | None = None) -> list[dict]:
     general = [
         f"{m.start_year}–{m.end_year}",
         m.unit_of_measurement or "no unit set",
-        _plural(len(m.elements), "element") + (f" ({', '.join(m.elements)})" if m.elements else ""),
+        _plural(len(m.elements), "constituent") + (f" ({', '.join(m.elements)})" if m.elements else ""),
         _plural(len(cfg.element_hierarchy), "hierarchy rule"),
     ]
 

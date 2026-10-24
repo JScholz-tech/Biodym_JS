@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Elements & Hierarchy — {{ cfg.name }}{% endblock %}
+{% block title %}Constituents & Hierarchy — {{ cfg.name }}{% endblock %}
 
 {% block content %}
-<h1>Elements &amp; Hierarchy</h1>
+<h1>Constituents &amp; Hierarchy</h1>
 
 <form method="post" action="/{{ cfg.name }}/elements" id="elem-form">
 
   {# ── Element List ─────────────────────────────────────────────────── #}
   <div class="card" style="margin-bottom:1.25rem">
-    <h2 style="margin-top:0">Element List</h2>
+    <h2 style="margin-top:0">Constituent List</h2>
     <p class="muted" style="margin-bottom:1rem">
-      The ordered set of tracked elements. The first element is always the total material balance.
+      The ordered set of tracked constituents. The first constituent is always the total mass balance.
       Use ↑↓ to reorder; changes update the path dropdowns below. The second field is the name
       shown in plot labels ("Dry matter (Mg)"); blank uses the built-in name or the code.
     </p>
@@ -25,7 +25,7 @@
         <input type="hidden" name="element_0_orig" value="material">
         <input type="text" name="element_0" value="material" readonly
                style="flex:1;font-family:monospace;background:var(--bg);color:var(--muted)"
-               title="The first element is the total mass balance and hierarchy root; its name is fixed to 'material'.">
+               title="The first constituent is the total mass balance and hierarchy root; its name is fixed to 'material'.">
         <input type="text" class="elem-label" name="element_{{ loop.index0 }}_label"
                value="{{ cfg.model.element_labels.get(elem, '') }}"
                placeholder="{{ default_labels.get(elem, elem) }}" style="flex:1"
@@ -54,7 +54,7 @@
     </div>
 
     <div style="display:flex;gap:0.5rem;align-items:center;max-width:480px">
-      <input type="text" id="new-elem-input" placeholder="New element name"
+      <input type="text" id="new-elem-input" placeholder="New constituent name"
              style="flex:1;font-family:monospace"
              onkeydown="if(event.key==='Enter'){event.preventDefault();addElem();}">
       <button type="button" class="btn btn-secondary" onclick="addElem()">+ Add</button>
@@ -84,14 +84,14 @@
             <li>Give a parent any number of children.</li>
             <li>Leave trailing cells empty for shallower branches
                 (<code>material → HDD → —</code>).</li>
-            <li>Rename, reorder or delete elements above; all stored values follow.</li>
+            <li>Rename, reorder or delete constituents above; all stored values follow.</li>
           </ul>
         </div>
         <div style="flex:1;min-width:260px">
           <strong>🚫 You cannot</strong>
           <ul style="margin:0.4rem 0 0 1.1rem;padding:0">
-            <li>Give one element <em>two different parents</em>. The hierarchy is a tree:
-                each element is a sub-quantity of exactly one parent. If two components
+            <li>Give one constituent <em>two different parents</em>. The hierarchy is a tree:
+                each constituent is a sub-quantity of exactly one parent. If two components
                 both contain iron, use distinct names (<code>HDD_FE</code>, <code>Casing_FE</code>).</li>
             <li>Create cycles: <code>material</code> is the root and can never be a child.</li>
             <li>Leave a gap inside a row: an empty cell breaks the chain; nothing links across it.</li>
@@ -148,7 +148,7 @@
   </div>
 
   <div class="btn-row save-bar">
-    <button type="submit" class="btn btn-primary">Save Elements &amp; Hierarchy</button>
+    <button type="submit" class="btn btn-primary">Save Constituents &amp; Hierarchy</button>
     <a href="/{{ cfg.name }}" class="btn btn-secondary">Cancel</a>
     <span class="dirty-note">Unsaved changes</span>
   </div>
@@ -462,9 +462,9 @@ function validateMatrix() {
   for (const [child, ps] of Object.entries(parentsOf)) {
     if (ps.size > 1) {
       errors.push(`“${child}” is placed under ${ps.size} different parents ` +
-        `(${[...ps].join(', ')}). The hierarchy is a tree: each element is a ` +
+        `(${[...ps].join(', ')}). The hierarchy is a tree: each constituent is a ` +
         `sub-quantity of exactly ONE parent. If several components contain ` +
-        `“${child}”, give each its own element (e.g. ${[...ps].map(p => p + '_' + child).join(', ')}).`);
+        `“${child}”, give each its own constituent (e.g. ${[...ps].map(p => p + '_' + child).join(', ')}).`);
     }
   }
 
@@ -491,7 +491,7 @@ function validateMatrix() {
   }
   Object.keys(childrenOf).forEach(n => { if (!visited.has(n)) dfs(n, [n]); });
   cycleHits.forEach(c =>
-    errors.push(`Cycle: ${c}. An element cannot be its own ancestor.`));
+    errors.push(`Cycle: ${c}. An constituent cannot be its own ancestor.`));
 
   return { errors, warnings };
 }

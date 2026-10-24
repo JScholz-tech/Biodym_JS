@@ -11,8 +11,8 @@
     ({{ cfg.model.start_year - 1 }}) for this process (<code>{{ process.stock.value }}</code>);
     stocks are measured at year end and flows during the year, as in ODYM. It takes part in the
     first simulation year. Set the total material quantity and the
-    element composition; each level is <strong>% of its parent</strong>, mirroring the
-    <a href="/{{ cfg.name }}/elements">element hierarchy</a> (same as
+    constituent composition; each level is <strong>% of its parent</strong>, mirroring the
+    <a href="/{{ cfg.name }}/elements">constituent hierarchy</a> (same as
     <a href="/{{ cfg.name }}/compositions">Flow Compositions</a>).
   </p>
 </div>
@@ -263,7 +263,7 @@ function buildMatrix() {
   }
 
   if (!SORTED_PATHS.length) {
-    let html = `<table style="border-collapse:collapse"><thead><tr><th style="${thSt}">Element</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
+    let html = `<table style="border-collapse:collapse"><thead><tr><th style="${thSt}">Constituent</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
     ELEMENTS.forEach(e => { html += `<tr><td style="${tdSt}">${e}</td><td style="${tdSt}">${cell(e, e === ROOT_ELEM, false)}</td></tr>`; });
     return html + '</tbody></table>';
   }
@@ -286,7 +286,7 @@ function buildMatrix() {
   const covered = new Set(SORTED_PATHS.flat().filter(Boolean));
   const uncovered = ELEMENTS.filter(e => !covered.has(e));
   if (uncovered.length) {
-    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other elements (not in hierarchy)</td></tr>`;
+    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other constituents (not in hierarchy)</td></tr>`;
     uncovered.forEach(e => {
       html += `<tr><td colspan="${LEVELS - 1}" style="${tdSt};color:var(--muted)">${e}</td><td style="${tdSt}">${cell(e, e === ROOT_ELEM, false)}</td></tr>`;
     });

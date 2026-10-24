@@ -54,7 +54,7 @@ def _duplicate_id_errors(cfg) -> list[str]:
     seen = set()
     for e in cfg.model.elements:
         if e in seen:
-            msgs.append(f"duplicate element name '{e}'")
+            msgs.append(f"duplicate constituent name '{e}'")
         seen.add(e)
     return msgs
 

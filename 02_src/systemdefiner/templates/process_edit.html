@@ -257,7 +257,7 @@
         <table id="edit-dsm-comp-table" style="width:100%;margin-bottom:0.5rem;font-size:0.88rem">
           <thead>
             <tr>
-              <th>Element</th><th>Mean lifetime (yr)</th><th>Distribution</th><th>Std (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
+              <th>Constituent</th><th>Mean lifetime (yr)</th><th>Distribution</th><th>Std (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
             </tr>
           </thead>
           <tbody id="edit-dsm-comp-body">
@@ -455,7 +455,7 @@
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.residual_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
-            <small class="muted">This process's boundary outflow, with the same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page, including per-element series for any element that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
+            <small class="muted">This process's boundary outflow, with the same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page, including per-element series for any constituent that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
           </div>
           <div class="field">
             <label>Substitution flow (secondary/recycled amount → downstream consumer)</label>

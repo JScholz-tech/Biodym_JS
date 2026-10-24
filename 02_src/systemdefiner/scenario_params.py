@@ -146,7 +146,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                                 f"{tc_pname} — {flow.name} | {elem} (E{n})"
                                 f"{via_note}{cur_str}"
                             ),
-                            "group": f"TCs — Transformer (per element){group_note}",
+                            "group": f"TCs — Transformer (per constituent){group_note}",
                             "type": "TC",
                             "hint": f"fraction 0–1  ({elem})",
                             "step": "any",

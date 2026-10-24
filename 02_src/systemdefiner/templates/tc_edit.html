@@ -9,7 +9,7 @@
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Splitter with a remainder: material TC only.</strong>
   Each <em>Share</em> row is the fraction of the inflow that flow takes, the same for
-  every element (composition is inherited). Exactly one flow is the
+  every constituent (composition is inherited). Exactly one flow is the
   <em>Remainder</em>: it takes whatever the shares leave and has no coefficient.
   The shares must stay <strong>≤ 100 %</strong>. In a Monte Carlo run only the
   shares are drawn; the remainder follows in every draw.
@@ -18,15 +18,15 @@
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Splitter / DSM mode: material TC only.</strong>
   The engine splits the material flow using the <em>material</em> column only.
-  Element composition is inherited from the inflow automatically.
+  Constituent composition is inherited from the inflow automatically.
   Non-material columns are disabled and ignored on save.
 </div>
 {% elif not roles_supported %}
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Transformer mode: per-element TCs.</strong>
-  Each <em>element</em> column is applied independently and must sum to 100 %.
+  Each <em>constituent</em> column is applied independently and must sum to 100 %.
   The <em>material</em> column is derived by the engine (sum of the top-level
-  elements, e.g. WC + DM), so it is disabled here.
+  constituents, e.g. WC + DM), so it is disabled here.
   {% if not roles_supported %}
   If a coefficient you would enter depends on the inflow composition (e.g. the DM
   share of a carbon-only gas), use the logic
@@ -39,7 +39,7 @@
 <div class="alert alert-info" style="margin-bottom:1rem;background:var(--bg);border-left:3px solid var(--primary)">
   <strong>Transformer with a remainder: outflows defined by a rule.</strong>
   <em>Share</em> is the normal coefficient row. <em>Pure</em> flows carry only the
-  listed elements (and the ones below them; parents are summed, so pure TC gives
+  listed constituents (and the ones below them; parents are summed, so pure TC gives
   DM = TC). A <em>remainder</em> takes what the other outflows leave and has no
   coefficients; exactly one outflow is the plain <em>Remainder</em>.
   Share columns must stay <strong>≤ 100 %</strong> instead of summing to 100 %. The engine derives the greyed rows from the actual inflow in
@@ -74,10 +74,10 @@
     {% elif is_splitter %}
     The <strong>material</strong> column must sum to 100 %. Non-material columns are greyed out.
     {% elif roles_supported %}
-    Share columns must stay at or below 100 % per element.
+    Share columns must stay at or below 100 % per constituent.
     The <strong>material</strong> column is derived and greyed out.
     {% else %}
-    Each <strong>element</strong> column must sum to 100 %.
+    Each <strong>constituent</strong> column must sum to 100 %.
     The <strong>material</strong> column is derived and greyed out.
     {% endif %}
     {% if is_input_specific %}Sums are taken <strong>within each inflow block</strong>.{% endif %}

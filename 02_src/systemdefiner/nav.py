@@ -49,7 +49,7 @@ class Section:
 SECTIONS: list[Section] = [
     Section("general", "General System Configuration", "General", [
         Page("general", "General", "/general", ("/diagram",)),
-        Page("elements", "Elements & Hierarchy", "/elements", ("/hierarchy",)),
+        Page("elements", "Constituents & Hierarchy", "/elements", ("/hierarchy",)),
     ]),
     Section("calculation", "Calculation Settings", "Calculation", [
         Page("calculation", "Calculation Settings", "/calculation"),

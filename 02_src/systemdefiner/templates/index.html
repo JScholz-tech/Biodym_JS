@@ -121,9 +121,9 @@
         <input id="new-name" type="text" name="name" required placeholder="wheat_straw_berlin">
       </div>
       <div class="field">
-        <label for="new-elements">Elements (comma-separated)</label>
+        <label for="new-elements">Constituents (comma-separated)</label>
         <input id="new-elements" type="text" name="elements" value="material, WC, DM, TC">
-        <div class="field-help">Total mass first; child elements are shares of their parent.</div>
+        <div class="field-help">Total mass first; child constituents are shares of their parent.</div>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -141,7 +141,7 @@
     <form class="card" method="post" action="/create-from-excel" enctype="multipart/form-data">
       <h3 class="card-title">From an Excel file</h3>
       <p class="muted" style="margin-bottom:0.75rem">
-        Reads elements, years, processes and flows from a bioDYM <code>.xlsx</code> / <code>.xlsm</code> Systemmanager.
+        Reads constituents, years, processes and flows from a bioDYM <code>.xlsx</code> / <code>.xlsm</code> Systemmanager.
       </p>
       <div class="field">
         <label for="xl-name">Name</label>

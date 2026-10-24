@@ -117,7 +117,7 @@ def normalized_groups(cfg: CaseStudyConfig) -> list[SensitivityGroup]:
             continue  # at most one member varies: nothing to disentangle
         elem_label = (
             elements[elem - 1] if elem and 0 < elem <= len(elements) else
-            (f"E{elem}" if elem else "all elements")
+            (f"E{elem}" if elem else "all constituents")
         )
         parts = [pname(frm), elem_label]
         if via is not None:
