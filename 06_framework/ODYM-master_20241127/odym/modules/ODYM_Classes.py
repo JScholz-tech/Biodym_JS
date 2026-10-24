@@ -334,12 +334,6 @@ class MFAsystem(Obj):
 
         for key in self.StockDict:  # Add all stock changes to the mass balance
             if self.StockDict[key].Type == 1:
-                print(f"Prüfe Stock-Änderung: {key}")
-                print(f"  Indices String: '{self.StockDict[key].Indices}'")
-                if hasattr(self.StockDict[key].Values, "shape"):
-                    print(f"  Values Shape: {self.StockDict[key].Values.shape}")
-                else:
-                    print("  Values sind None oder kein numpy Array")
                 Bal[:, self.StockDict[key].P_Res, :] -= self.Stock_Sum_By_Element(
                     key
                 )  # 1: net stock change or addition to stock
