@@ -171,18 +171,18 @@ from the repository root.
   - `plotting/` - Visualization modules and interactive charts
   - `reporting/` - KPI dashboards and reports
   - `systemdefiner/` - bioDYM SystemDefiner web app
-- **`06_framework/`** - ODYM framework and BioDYM extensions
-- **`04_tests/`** - Comprehensive test suite with unit and integration tests
+- **`06_framework/`** - Vendored copy of the ODYM framework (MIT; `LICENSE` and `PROVENANCE.md` inside)
+- **`04_tests/`** - Test suite: unit and integration tests, golden regression references, analytical benchmarks
 
 ### Data & Configuration
 - **`01_data/`** - Input/output data and examples
   - `01_input/template/` - Excel Systemmanager template (deprecated input, removed in v1.7.0)
-  - `01_input/case_studies/T01_…T14_*/` - Tutorial studies (pre-loaded in SystemDefiner)
-  - `02_output/` - Analysis results and exports
-- **`03_studies/`** - Published case studies
+  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM09` (pre-loaded in the SystemDefiner); your own studies are saved here too
+  - `02_output/<study>/` - Results and exports, one folder per study (layout in `02_output/README.md`)
+- **`03_studies/`** - Published case studies with input, figures and citation (see `03_studies/README.md`)
 
 ### Documentation & Notebooks
-- **`05_docs/`** - User manual (PDF) and documentation
+- **`05_docs/`** - User manual (PDF), data-structure diagram and documentation index
 - **`00_BioDYM_Workflow.ipynb`** - Main analysis notebook
 - **`01_BioDYM_Dashboard.ipynb`** - Voilà dashboard
 - **`GETTING_STARTED_FROM_ZERO.md`** - Step-by-step onboarding guide

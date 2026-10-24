@@ -213,5 +213,6 @@ tools/
 # Ignore all studies except the published Weizenstroh DGAW study
 03_studies/*/
 03_studies/*.*
+!03_studies/README.md
 !03_studies/26_Weizenstroh_DGAW/
 !03_studies/26_Weizenstroh_DGAW/**
