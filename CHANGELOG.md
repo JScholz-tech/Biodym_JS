@@ -129,6 +129,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `04_tests/plot_harness.py` renders every dashboard plot and checks units, IDs,
   palette, legend and MC notes; `plot-check` skill for the visual review.
 
+### Deprecated
+- **Excel workbooks as model input** (Excel Systemmanager, `.xlsm`/`.xlsx`). They still
+  load in this version, but `config.load_configuration` now raises a `FutureWarning` and
+  prints a line naming v1.7.0, which removes Excel input. The SystemDefiner with
+  `config.yaml` is the model input; an existing workbook can be imported there once.
+  The workflow notebook's default input is now `T01_First_MFA/config.yaml` instead of
+  the Excel template; README, GETTING_STARTED and `01_data/01_input/README.md` describe
+  the YAML path first. A parity check found no engine input that exists only in Excel.
+
 ### Fixed
 - **Paired Monte Carlo: an untouched bounded TC group no longer differs between
   baseline and scenarios.** The rejection retry of a bounded TC group
