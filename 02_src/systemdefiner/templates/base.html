@@ -138,7 +138,9 @@
     Array.prototype.forEach.call(document.forms, function (f) {
       if (f.hasAttribute('data-allow-locked')) return;
       f.setAttribute('data-no-guard', '');
-      Array.prototype.forEach.call(f.elements, function (el) { el.disabled = true; });
+      Array.prototype.forEach.call(f.elements, function (el) {
+        if (!el.hasAttribute('data-view-control')) el.disabled = true;  // e.g. a unit switch
+      });
     });
   }
 
