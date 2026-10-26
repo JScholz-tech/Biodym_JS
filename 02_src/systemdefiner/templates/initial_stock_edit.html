@@ -83,8 +83,10 @@
     <div class="muted" style="font-size:0.8rem">Normal / LogNormal use mean and std dev; Uniform and Exponential use max age.</div>
     {% elif process.logic.value in ("DSM", "DSM_Component") %}
     <p class="muted" style="margin:0;font-size:0.85rem">
-      One cohort that leaves along the process's own DSM lifetime distribution (all categories,
-      weighted by their inflow split). Set the lifetimes in the process editor.
+      One cohort of age 0: the stock leaves along the process's own DSM lifetime distribution
+      (all categories, weighted by their inflow split), as a year's inflow would. Set the
+      lifetimes in the process editor. For a stock with an age distribution, choose
+      <code>Stock_with_InitialStock_Cohort</code> as the stock configuration.
     </p>
     {% elif process.logic.value == "FOMP" %}
     <p class="muted" style="margin-top:0;font-size:0.85rem">
@@ -99,34 +101,6 @@
         <div class="muted" style="font-size:0.8rem">0 = all recalcitrant (the usual reading of old soil carbon).</div>
       </div>
     </div>
-    {% if process.fomp %}
-    <details style="margin-top:0.75rem">
-      <summary>Fill from steady state with a constant inflow</summary>
-      <div class="details-body">
-        <p class="muted" style="margin-top:0;font-size:0.85rem">
-          A pool that has received the same inflow for a long time holds
-          S* = I·g(k)/(1−e<sup>−k</sup>) per pool (g = share of a year's inflow left at year end,
-          per the inflow timing). Uses this process's FOMP parameters
-          (f labile {{ process.fomp.f_labile }}, k labile {{ process.fomp.k_labile }},
-          k recalcitrant {{ process.fomp.k_recalcitrant }}, timing {{ process.fomp.inflow_timing }}).
-        </p>
-        <div class="form-grid">
-          <div class="field">
-            <label>Annual DM inflow (Mg DM/yr)</label>
-            <input type="number" id="eq_inflow" step="any" min="0">
-          </div>
-          <div class="field">
-            <label>Carbon content (TC/DM)</label>
-            <input type="number" id="eq_cdm" step="any" min="0" max="1">
-          </div>
-          <div class="field" style="align-self:end">
-            <button type="button" class="btn btn-secondary" onclick="fillEquilibrium()">Fill</button>
-          </div>
-        </div>
-        <div id="eq_result" class="muted" style="font-size:0.85rem"></div>
-      </div>
-    </details>
-    {% endif %}
     {% else %}
     <p class="muted" style="margin:0;font-size:0.85rem">
       {{ process.logic.value }} has no decay of its own: the initial stock stays and only the
@@ -313,36 +287,5 @@ updateGaps();
   dist.addEventListener('change', sync); sync();
 })();
 
-const FOMP = {{ (process.fomp.model_dump() if process.fomp else none) | tojson }};
-function setPct(elem, v) {
-  const inp = document.getElementById(`is_ci_${elem}`);
-  if (inp && !inp.readOnly) inp.value = v.toFixed(4);
-}
-function fillEquilibrium() {
-  const I = parseFloat(document.getElementById('eq_inflow').value);
-  const cdm = parseFloat(document.getElementById('eq_cdm').value);
-  const out = document.getElementById('eq_result');
-  if (!FOMP || !(I > 0) || !(cdm >= 0 && cdm <= 1)) { out.textContent = 'Enter an inflow > 0 and TC/DM in 0–1.'; return; }
-  const g = (k) => FOMP.inflow_timing === 'middle' ? Math.exp(-k / 2)
-                 : FOMP.inflow_timing === 'uniform' ? (k === 0 ? 1 : -Math.expm1(-k) / k)
-                 : Math.exp(-k);
-  const pool = (i, k) => k > 0 ? i * g(k) / -Math.expm1(-k) : NaN;
-  const sL = pool(I * FOMP.f_labile, FOMP.k_labile);
-  const sR = pool(I * (1 - FOMP.f_labile), FOMP.k_recalcitrant);
-  if (!isFinite(sL + sR)) { out.textContent = 'Steady state needs both decay constants > 0.'; return; }
-  const total = sL + sR;
-  document.querySelector('input[name="is_material_quantity"]').value = total.toPrecision(10);
-  document.getElementById('is_labile_share').value = (sL / total).toPrecision(6);
-  // Composition: dry matter only, carbon share of DM as given.
-  const carbon = ['TC', 'CC'].find(e => ELEMENTS.includes(e));
-  setPct('WC', 0); setPct('DM', 100);
-  if (carbon) setPct(carbon, cdm * 100);
-  if (ELEMENTS.includes('Ash_content')) setPct('Ash_content', 100 - cdm * 100);
-  if (ELEMENTS.includes('TOC')) setPct('TOC', 100);
-  if (ELEMENTS.includes('TIC')) setPct('TIC', 0);
-  updateGaps();
-  out.textContent = `S* = ${total.toFixed(1)} Mg DM (labile ${sL.toFixed(1)}, recalcitrant ${sR.toFixed(1)}), ` +
-                    `${(total * cdm).toFixed(1)} Mg C. Check the composition matrix, then save.`;
-}
 </script>
 {% endblock %}

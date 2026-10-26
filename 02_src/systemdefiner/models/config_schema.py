@@ -332,7 +332,10 @@ class ModelSettings(BaseModel):
     reference_year: Optional[int] = None
     # Time-axis window [from, to] for line plots. Empty → the whole study.
     plot_x_range: list[int] = []
-    hierarchy_level_names: list[str] = ["Product", "Component", "Material", "Element"]
+    # Column names of the hierarchy editor and the composition tables. New studies
+    # start neutral ("Level 1" …) and name the levels themselves; studies that
+    # stored names keep them.
+    hierarchy_level_names: list[str] = ["Level 1", "Level 2", "Level 3", "Level 4"]
 
     @field_validator("hierarchy_level_names", mode="before")
     @classmethod
@@ -341,20 +344,13 @@ class ModelSettings(BaseModel):
         # in the editor) is not capped. We only guarantee a sane minimum so the
         # matrix editor always has at least a root + one child level to render.
         MIN_LEVELS = 2
-        defaults = ["Product", "Component", "Material", "Element"]
         if not isinstance(v, list):
             v = []
         # Strip blanks but preserve user order and any additional levels.
         names = [str(n).strip() for n in v if str(n).strip()]
-        if len(names) < MIN_LEVELS:
-            # Backfill from defaults, then generic "Level N" labels if needed.
-            for d in defaults:
-                if len(names) >= MIN_LEVELS:
-                    break
-                if d not in names:
-                    names.append(d)
-            while len(names) < MIN_LEVELS:
-                names.append(f"Level {len(names) + 1}")
+        # Backfill with neutral "Level N" labels.
+        while len(names) < MIN_LEVELS:
+            names.append(f"Level {len(names) + 1}")
         return names
 
     input_file: str = ""

@@ -154,10 +154,12 @@ sections:
           Starts the horizon with an existing stock whose age distribution you set, so old
           products already leave in the first years (DSM age-cohort method).
       - key: Stock_with_InitialStock_Decay
-        short: starts with a stock that decays
+        short: starts with a stock (DSM one cohort of age 0, FOMP decays in its pools)
         long: >-
-          Starts the horizon with an existing stock treated as one cohort that leaves along
-          the lifetime distribution, or with a decay constant.
+          Starts the horizon with an existing stock. In a DSM process it is one cohort of
+          age 0 that leaves along the process's lifetime distribution, like a year's
+          inflow; for an age-distributed stock use Stock_with_InitialStock_Cohort. In a
+          FOMP process it decays in the labile and recalcitrant pools.
 
   - id: tc_config
     title: Transfer coefficient type
