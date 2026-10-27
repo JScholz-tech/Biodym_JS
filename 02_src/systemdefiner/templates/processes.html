@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Processes — {{ cfg.name }}{% endblock %}
+{% block title %}Processes · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
@@ -16,8 +16,8 @@
 {% if has_id_gap %}
 <div class="alert alert-warn" style="margin-bottom:1.25rem">
   ⚠️ Process IDs are not contiguous (a deletion left a gap). The engine expects
-  0-based contiguous IDs, so this study won't run until the gap is closed —
-  click <strong>↻ Compact IDs</strong> above to renumber automatically.
+  0-based contiguous IDs, so this study won't run until the gap is closed.
+  Click <strong>↻ Compact IDs</strong> above to renumber automatically.
 </div>
 {% endif %}
 
@@ -63,7 +63,7 @@
   </table>
 </div>
 {% else %}
-<div class="alert alert-warn">No processes yet — add one below.</div>
+<div class="alert alert-warn">No processes yet. Add one below.</div>
 {% endif %}
 
 <div class="card">
@@ -81,8 +81,12 @@
       <div class="field">
         <label>Logic Type</label>
         <select name="logic" data-terms="logic">
-          {% for opt in logic_options %}
-          <option value="{{ opt.value }}">{{ term_label("logic", opt) }}</option>
+          {% for group, opts in grouped_options("logic", logic_options) %}
+          {% if group %}<optgroup label="{{ group }}">{% endif %}
+          {% for opt in opts %}
+          <option value="{{ opt.value }}" title="{{ term_short("logic", opt) }}">{{ opt.value }}</option>
+          {% endfor %}
+          {% if group %}</optgroup>{% endif %}
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -91,7 +95,7 @@
         <label>Stock Configuration</label>
         <select name="stock" data-terms="stock">
           {% for opt in stock_options %}
-          <option value="{{ opt.value }}">{{ term_label("stock", opt) }}</option>
+          <option value="{{ opt.value }}" title="{{ term_short("stock", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -100,7 +104,7 @@
         <label>TC Configuration</label>
         <select name="tc_config" data-terms="tc_config">
           {% for opt in tc_options %}
-          <option value="{{ opt.value }}">{{ term_label("tc_config", opt) }}</option>
+          <option value="{{ opt.value }}" title="{{ term_short("tc_config", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>

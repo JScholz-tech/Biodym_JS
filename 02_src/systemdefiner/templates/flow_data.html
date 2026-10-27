@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Flow Data — {{ cfg.name }}{% endblock %}
+{% block title %}Flow Data · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Input Flow Time Series</h1>
@@ -9,8 +9,8 @@
   <p class="muted" style="margin:0">
     Define time-series values for flows that originate from <strong>Input</strong> processes,
     plus the "virgin material still needed" outflow of any <strong>Input_Substitution</strong>
-    process (its demand target — same mechanism as a plain Input flow).
-    You only need to enter <em>key years</em> — values are linearly interpolated between points,
+    process (its demand target, same mechanism as a plain Input flow).
+    You only need to enter <em>key years</em>: values are linearly interpolated between points,
     and the nearest defined value is extended to the start/end of the time frame.
     The chart updates live as you type so you can verify the shape of the input curve.
   </p>

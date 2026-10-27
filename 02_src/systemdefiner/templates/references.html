@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}References — {{ cfg.name }}{% endblock %}
+{% block title %}References · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>References</h1>
@@ -33,13 +33,13 @@
     <ol style="font-size:0.9rem;line-height:1.65;margin:0;padding-left:1.4rem">
       <li id="zl-step-zotero">
         Install and start <a href="#" id="zl-zotero-link" target="_blank">Zotero 7</a>
-        (desktop app — the browser connector alone is not enough).
+        (the desktop app; the browser connector alone is not enough).
       </li>
       <li>
         Download the Better BibTeX plugin file:
         <a href="#" id="zl-xpi-link" target="_blank" class="btn btn-primary btn-sm"
            style="margin-left:0.3rem">⬇ Get <code>.xpi</code></a>
-        <span class="muted">— take the <code>zotero-better-bibtex-*.xpi</code> asset of the latest release.</span>
+        <span class="muted">(take the <code>zotero-better-bibtex-*.xpi</code> asset of the latest release)</span>
       </li>
       <li>
         In Zotero: <code>Tools ▸ Plugins</code> (Zotero 6: <code>Tools ▸ Add-ons</code>) ▸ gear icon ▸
@@ -128,7 +128,7 @@
     <span class="tag" style="font-size:0.85rem;font-weight:400;margin-left:0.4rem">{{ literature | length }}</span>
   </h2>
   {% if not literature %}
-  <p class="muted">No literature references yet — search Zotero above to add some.</p>
+  <p class="muted">No literature references yet. Search Zotero above to add some.</p>
   {% endif %}
   {% for ref in literature %}{{ ref_card(ref, loop.index, cfg.name) }}{% endfor %}
 </div>
@@ -140,7 +140,7 @@
     <span class="tag" style="font-size:0.85rem;font-weight:400;margin-left:0.4rem">{{ assumptions | length }}</span>
   </h2>
   <p class="muted" style="font-size:0.88rem;margin-top:0">
-    Your own modelling assumptions / explanations — labelled A, B, C… to set them apart from the numbered
+    Your own modelling assumptions and explanations, labelled A, B, C… to set them apart from the numbered
     literature. Link them to parameters via the same "Source reference" field, just like a citation.
   </p>
 
@@ -164,7 +164,7 @@
   </form>
 
   {% if not assumptions %}
-  <p class="muted">No assumptions yet — add one above.</p>
+  <p class="muted">No assumptions yet. Add one above.</p>
   {% endif %}
   {% for ref in assumptions %}{{ ref_card(ref, (_letters[loop.index0] if loop.index0 < 26 else loop.index), cfg.name) }}{% endfor %}
 </div>
@@ -226,11 +226,11 @@ async function searchZotero() {
   try {
     const resp = await fetch(`/api/zotero/search?q=${encodeURIComponent(q)}`);
     const items = await resp.json();
-    status.textContent = items.length ? `${items.length} result(s)` : 'No results — check the Zotero link above.';
+    status.textContent = items.length ? `${items.length} result(s)` : 'No results. Check the Zotero link above.';
     results.innerHTML = items.map(it => renderResult(it)).join('');
     if (!items.length) checkZoteroLink();
   } catch(e) {
-    status.textContent = 'Could not reach Zotero — make sure it is open.';
+    status.textContent = 'Could not reach Zotero. Make sure it is open.';
     checkZoteroLink();
   }
 }

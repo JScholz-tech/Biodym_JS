@@ -37,7 +37,7 @@ def test_all_t14_pages_render(client, t14):
     pages = [
         "", "/general", "/elements", "/calculation", "/processes", "/tcs",
         "/flows", "/compositions", "/flow_data", "/scenarios", "/mc_parameters",
-        "/indicators", "/references",
+        "/references",
         "/processes/2/edit", "/tcs/1", "/initial_stock/2",
         "/scenarios/More%20to%20soil",
     ]
@@ -49,9 +49,9 @@ def test_all_t14_pages_render(client, t14):
 # ── Overview ──────────────────────────────────────────────────────────────────
 
 class TestOverview:
-    def test_is_a_read_view_with_seven_sections(self, client, t14):
+    def test_is_a_read_view_with_six_sections(self, client, t14):
         html = client.get(f"/{t14}").text
-        assert html.count('class="section-row') == 7
+        assert html.count('class="section-row') == 6
         assert "<form" not in html.split('<main>')[1]          # no forms on the overview
         assert "Ready to calculate" in html or "error" in html
 
@@ -141,10 +141,11 @@ class TestCalculation:
         assert "Switched off" in html
 
 
-# ── §6 and §5 framing ─────────────────────────────────────────────────────────
+# ── System KPIs on §2 and §5 framing ──────────────────────────────────────────
 
 def test_indicators_page_and_what_you_get_box(client, t14):
-    assert "System KPIs" in client.get(f"/{t14}/indicators").text
+    assert "System KPIs" in client.get(f"/{t14}/calculation").text
+    assert client.get(f"/{t14}/indicators").status_code == 404
     html = client.get(f"/{t14}/mc_parameters").text
     assert "Sensitivity" in html and "comparison of outputs" in html
 

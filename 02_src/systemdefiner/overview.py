@@ -2,7 +2,8 @@
 
 The overview is a read view — it answers "what is this model, and where is
 something missing?" without any form on it. Each row links to its section;
-the numbering comes from ``nav.SECTIONS`` so it cannot drift from the tabs.
+rows, numbers and titles come from ``nav.SECTIONS`` so they cannot drift from
+the tabs, and a section registered by a private track gets a row too.
 """
 from __future__ import annotations
 
@@ -41,14 +42,14 @@ def _tc_status(cfg) -> tuple[int, int]:
 
 
 def issues_by_section(health: list[dict]) -> dict:
-    """{section number or None: [issues, errors first]} for the overview."""
+    """{section key or None: [issues, errors first]} for the overview."""
     grouped: dict = {}
     for issue in sorted(health, key=lambda i: i["level"] != "error"):
         grouped.setdefault(issue.get("section"), []).append(issue)
     return grouped
 
 
-def error_sections(cfg) -> set[int]:
+def error_sections(cfg) -> set[str]:
     """Sections with at least one error — red dots in the tab bar."""
     from systemdefiner.health import _model_health
 
@@ -63,14 +64,13 @@ def section_rows(cfg, health: list[dict] | None = None) -> list[dict]:
     from systemdefiner.routers.flows import _input_flows
 
     m = cfg.model
-    titles = {s.num: s for s in nav.SECTIONS}
-    href = {s["num"]: s["href"] for s in nav.study_nav(cfg.name, f"/{cfg.name}")["sections"]}
+    sections = nav.study_nav(cfg.name, f"/{cfg.name}")["sections"]
 
     # 1 General
     general = [
         f"{m.start_year}–{m.end_year}",
         m.unit_of_measurement or "no unit set",
-        _plural(len(m.elements), "element") + (f" ({', '.join(m.elements)})" if m.elements else ""),
+        _plural(len(m.elements), "constituent") + (f" ({', '.join(m.elements)})" if m.elements else ""),
         _plural(len(cfg.element_hierarchy), "hierarchy rule"),
     ]
 
@@ -113,30 +113,30 @@ def section_rows(cfg, health: list[dict] | None = None) -> list[dict]:
     scen = [_plural(len(cfg.scenarios), "scenario"),
             _plural(len(cfg.mc_parameters), "MC parameter") + (f" ({enabled_mc} enabled)" if cfg.mc_parameters else "")]
 
-    # 6 Indicators (private tracks append their own frameworks via nav)
-    extra = [p.label for p in titles[6].pages if p.key != "indicators"]
-    indicators = ["system KPIs"] + extra
-
-    # 7 References
+    # References
     refs = [_plural(len(cfg.references), "reference")]
 
-    status = {1: general, 2: calc, 3: proc, 4: flows, 5: scen, 6: indicators, 7: refs}
+    status = {"general": general, "calculation": calc, "processes": proc, "flows": flows,
+              "scenarios": scen, "references": refs}
     empty = {
-        3: not cfg.processes,
-        4: not cfg.flows,
-        5: not cfg.scenarios and not cfg.mc_parameters,
-        7: not cfg.references,
+        "processes": not cfg.processes,
+        "flows": not cfg.flows,
+        "scenarios": not cfg.scenarios and not cfg.mc_parameters,
+        "references": not cfg.references,
     }
     grouped = issues_by_section(health or [])
     rows = []
-    for n in sorted(status):
-        found = grouped.get(n, [])
+    for sec in sections:
+        key = sec["key"]
+        found = grouped.get(key, [])
+        # A section registered by a private track lists its pages as status.
+        lines = status.get(key) or [p["label"] for p in sec["pages"]]
         rows.append({
-            "num": n,
-            "title": titles[n].title,
-            "href": href[n],
-            "status": " · ".join(status[n]),
-            "empty": empty.get(n, False),
+            "num": sec["num"],
+            "title": sec["title"],
+            "href": sec["href"],
+            "status": " · ".join(lines),
+            "empty": empty.get(key, False),
             "issues": found,
             "n_errors": sum(1 for i in found if i["level"] == "error"),
             "n_warns": sum(1 for i in found if i["level"] != "error"),

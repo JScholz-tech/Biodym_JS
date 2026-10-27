@@ -17,23 +17,23 @@ from systemdefiner.models.config_schema import (
 # Supported units of measurement (mass). Used as a label only — the engine does
 # not convert between units, so this just keeps the model's unit consistent.
 _UOM_OPTIONS = [
-    ("g", "g — grams"),
-    ("kg", "kg — kilograms"),
-    ("t", "t — tonnes"),
-    ("Mg", "Mg — megagrams (= tonnes)"),
-    ("kt", "kt — kilotonnes"),
-    ("Gg", "Gg — gigagrams (= kilotonnes)"),
-    ("Mt", "Mt — megatonnes"),
-    ("Tg", "Tg — teragrams (= megatonnes)"),
+    ("g", "g: grams"),
+    ("kg", "kg: kilograms"),
+    ("t", "t: tonnes"),
+    ("Mg", "Mg: megagrams (= tonnes)"),
+    ("kt", "kt: kilotonnes"),
+    ("Gg", "Gg: gigagrams (= kilotonnes)"),
+    ("Mt", "Mt: megatonnes"),
+    ("Tg", "Tg: teragrams (= megatonnes)"),
 ]
 
 # Plot layout and display unit (plan 261006). The display unit converts the
 # data unit for the axes only; it never touches the model.
 _PLOT_THEME_OPTIONS = [
-    ("exploratory", "Exploratory — wide, with titles"),
-    ("jie", "JIE — 174 mm journal column"),
+    ("exploratory", "Exploratory: wide, with titles"),
+    ("jie", "JIE: 174 mm journal column"),
 ]
-_DISPLAY_UNIT_OPTIONS = [("auto", "Auto — unit of measurement")] + [
+_DISPLAY_UNIT_OPTIONS = [("auto", "Auto: unit of measurement")] + [
     (v, label) for v, label in _UOM_OPTIONS
 ]
 
@@ -43,7 +43,7 @@ def _model_health(cfg) -> list[dict]:
 
     Each issue is ``{level, message, section, url}``: level is 'error' (likely
     breaks the engine) or 'warn' (probably unintended); section is the study
-    section number (nav.SECTIONS) it belongs to, url the page that fixes it
+    section key (nav.SECTIONS) it belongs to, url the page that fixes it
     (None = the section's first page). ``at()`` sets both for a block of checks.
     """
     issues: list[dict] = []
@@ -68,10 +68,10 @@ def _model_health(cfg) -> list[dict]:
     flow_ids = {f.id for f in cfg.flows}
     boundary = proc_ids | {0}  # process 0 is the implicit system boundary
 
-    at(3, f"{b}/processes")
+    at("processes", f"{b}/processes")
     if not cfg.processes:
         err("No processes defined.")
-    at(4, f"{b}/flows")
+    at("flows", f"{b}/flows")
     if cfg.processes and not cfg.flows:
         warn("No flows defined.")
 
@@ -79,17 +79,17 @@ def _model_health(cfg) -> list[dict]:
     # root. The engine hard-codes the name "material" (index lookups plus
     # element == "material" gates), so renaming it breaks FOMP, composition
     # plots, flow-data matching and hierarchy recalculation.
-    at(1, f"{b}/elements")
+    at("general", f"{b}/elements")
     elems = cfg.model.elements
     if elems and elems[0] != "material":
         err(
-            f"First element is '{elems[0]}' but must be named 'material' "
+            f"First constituent is '{elems[0]}' but must be named 'material' "
             f"(the total mass balance / hierarchy root). Rename it back to 'material' "
-            f"— set a readable name in its label field instead."
+            f"and set a readable name in its label field instead."
         )
 
     # Plot settings (§1 General). Never block a run — they only affect figures.
-    at(1, f"{b}/general")
+    at("general", f"{b}/general")
     m = cfg.model
     _mass = {v for v, _ in _UOM_OPTIONS}
     if m.display_unit != "auto" and (m.unit_of_measurement or "").split(" ")[0] not in _mass:
@@ -103,7 +103,7 @@ def _model_health(cfg) -> list[dict]:
              f"({m.start_year}–{m.end_year}); plots show the whole study instead.")
 
     # Flows pointing at processes that don't exist
-    at(4)
+    at("flows")
     for f in cfg.flows:
         if f.from_process not in boundary:
             err(f"Flow {f.id}: source process P{f.from_process} does not exist.",
@@ -114,7 +114,7 @@ def _model_health(cfg) -> list[dict]:
 
     # Disconnected processes
     touched = {f.from_process for f in cfg.flows} | {f.to_process for f in cfg.flows}
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.id not in touched:
             warn(f"P{p.id} {p.name}: no flows (disconnected).", edit(p.id))
@@ -166,13 +166,13 @@ def _model_health(cfg) -> list[dict]:
         if p.logic == ProcessLogic.dsm_component and p.dsm
         for c in p.dsm.components
     }
-    at(4, f"{b}/flow_data")
+    at("flows", f"{b}/flow_data")
     for f in cfg.flows:
         if f.from_process in input_pids and f.id not in fd_ids and f.id not in spare_inflows:
             warn(f"Input flow {f.id} has no flow data.")
 
     # BOM processes without a target_Product
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.logic == ProcessLogic.bom_assembler:
             # The BOM Assembler derives its element split from transfer
@@ -192,7 +192,7 @@ def _model_health(cfg) -> list[dict]:
                      f"{b}/bom/{p.id}")
 
     # FOMP processes: must have parameters and a (sensible) primary outflow
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.logic == ProcessLogic.fomp:
             here["url"] = edit(p.id)
@@ -225,7 +225,7 @@ def _model_health(cfg) -> list[dict]:
             return max(fd.values.values())
         return None
 
-    at(5, f"{b}/mc_parameters")
+    at("scenarios", f"{b}/mc_parameters")
     for mp in cfg.mc_parameters:
         pid = (mp.parameter_id or "").strip()
         if not pid:
@@ -255,8 +255,8 @@ def _model_health(cfg) -> list[dict]:
             if over:
                 shown = ", ".join(f"{k}={v:g}" for k, v in over.items())
                 warn(
-                    f"MC {pid}: transfer coefficients are fractions 0–1, but {shown} > 1 "
-                    f"— did you enter a percentage? (use 0.3, not 30)."
+                    f"MC {pid}: transfer coefficients are fractions 0–1, but {shown} > 1. "
+                    f"Did you enter a percentage? (Use 0.3, not 30.)"
                 )
             if any(v < 0 for v in vals.values()):
                 warn(f"MC {pid}: transfer coefficient has a negative value.")
@@ -274,11 +274,11 @@ def _model_health(cfg) -> list[dict]:
                     if ratio > 10 or ratio < 0.1:
                         warn(
                             f"MC {pid}: mean={mean_lin:g} is {ratio:.0f}× the baseline flow "
-                            f"(~{base:g}) — check the units/magnitude."
+                            f"(~{base:g}); check the units and magnitude."
                         )
 
     # InitialStock processes without a defined stock
-    at(3)
+    at("processes")
     for p in cfg.processes:
         if p.stock in (
             StockConfig.initial_stock_cohort,
@@ -294,7 +294,7 @@ def _model_health(cfg) -> list[dict]:
                 url = f"{b}/initial_stock/{p.id}"
                 if p.stock == StockConfig.initial_stock_cohort:
                     warn(
-                        f"P{p.id} {p.name}: age cohorts apply to DSM only — a FOMP initial "
+                        f"P{p.id} {p.name}: age cohorts apply to DSM only. A FOMP initial "
                         f"stock decays in its pools; use Stock_with_InitialStock_Decay.",
                         edit(p.id),
                     )
@@ -302,13 +302,13 @@ def _model_health(cfg) -> list[dict]:
                 carbon = next((c for c in ("TC", "CC") if c in comp), None)
                 if (comp.get("WC") or 0) > 0:
                     warn(
-                        f"P{p.id} {p.name}: FOMP pools hold dry matter only — the initial "
+                        f"P{p.id} {p.name}: FOMP pools hold dry matter only, so the initial "
                         f"stock's water (WC {comp['WC']:g}) is ignored; set it to 0.",
                         url,
                     )
                 if carbon and (comp.get(carbon) or 0) > (comp.get("DM") or 0):
                     warn(
-                        f"P{p.id} {p.name}: initial stock has more {carbon} than DM — "
+                        f"P{p.id} {p.name}: initial stock has more {carbon} than DM; "
                         f"the run will stop on this.",
                         url,
                     )
@@ -339,7 +339,7 @@ def _model_health(cfg) -> list[dict]:
         ):
             warn(
                 f"P{s.process_id} {p.name}: has an initial-stock entry but its stock "
-                f"config is '{p.stock.value}' — the entry is ignored (set an InitialStock "
+                f"config is '{p.stock.value}', so the entry is ignored (set an InitialStock "
                 f"stock config, or remove it via the process editor).",
                 edit(s.process_id),
             )
@@ -400,7 +400,7 @@ def _model_health(cfg) -> list[dict]:
                     err(
                         f"P{p.id} {p.name}: Input_Substitution expects exactly one other "
                         f"outflow (the System input flow) besides the substitution/"
-                        f"overflow flows, found {len(residual_candidates)} — the engine "
+                        f"overflow flows, found {len(residual_candidates)}, so the engine "
                         f"will skip this process."
                     )
                     continue
@@ -418,7 +418,7 @@ def _model_health(cfg) -> list[dict]:
             if residual_flow.id not in _flow_data_ids:
                 warn(
                     f"P{p.id} {p.name}: no demand target defined for the System input "
-                    f"flow '{residual_flow.id}' — add its time series on the Input Flow "
+                    f"flow '{residual_flow.id}'. Add its time series on the Input Flow "
                     f"Time Series page.",
                     f"{b}/flow_data",
                 )
@@ -436,7 +436,7 @@ def _model_health(cfg) -> list[dict]:
                     err(
                         f"P{p.id} {p.name}: supply flow '{fid}' "
                         f"(P{supply_flow.from_process} → P{supply_flow.to_process}) "
-                        f"is not an inflow of this process — it will be ignored (or, if "
+                        f"is not an inflow of this process, so it will be ignored (or, if "
                         f"it's this process's own outflow, cause the solver to never "
                         f"converge)."
                     )
@@ -477,7 +477,7 @@ def _model_health(cfg) -> list[dict]:
                 _chk(p.id, p.name, "Input_Substitution supply flow", fid)
 
     # Selected scenarios that aren't defined
-    at(2, f"{b}/calculation")
+    at("calculation", f"{b}/calculation")
     # A low pass cap leaves strong recycling loops unconverged (the solver only
     # warns unless solver_strict). 30 was the default before v1.5.1 and is
     # stored in most older configs.

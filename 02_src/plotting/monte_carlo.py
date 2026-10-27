@@ -203,7 +203,7 @@ def plot_interactive_mc_histogram(mc_results_df, mfa_system_results=None):
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     fig_widget = go.FigureWidget()
 
     def update_plot(change):
@@ -571,7 +571,7 @@ def plot_interactive_tornado(mc_results_df, method="prcc", outputs=None, methods
             _draw(None)
             with message:
                 names = {c: lbl for lbl, c in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
-                print(f"{names.get(output_var, output_var)} does not vary across the runs — nothing to rank.")
+                print(f"{names.get(output_var, output_var)} does not vary across the runs; nothing to rank.")
             return
         labels_by_col = {v: k for k, v in output_vars} if output_vars and isinstance(output_vars[0], tuple) else {}
         fig = _tornado_figure(table, output_var, m, top_n=top_n,
@@ -666,7 +666,7 @@ def plot_sensitivity_heatmap(
             verbose=False,
         )
     if table.empty:
-        print("No varying output — nothing to plot.")
+        print("No varying output; nothing to plot.")
         return None
 
     matrix = sensitivity_matrix(table, method)
@@ -706,7 +706,7 @@ def plot_sensitivity_heatmap(
     layout_config = get_publication_layout(
         size="large",
         show_grid=False,
-        custom_title=f"Sensitivity matrix — {_SENSITIVITY_AXIS_LABELS[method]}",
+        custom_title=f"Sensitivity matrix · {_SENSITIVITY_AXIS_LABELS[method]}",
         x_title="Output",
         y_title="Input Parameter",
     )
@@ -800,7 +800,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
     # --- Create Widgets ---
     stock_dropdown = Dropdown(options=stock_display_names, description="Process:")
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     fig_widget = go.FigureWidget()
 
     def update_plot(change):
@@ -960,7 +960,7 @@ def plot_interactive_mc_paths(mc_results_df, mfa_system_results=None, year_index
                 size="large",
                 show_grid=True,
                 scientific_y=True,
-                custom_title=f"Simulation Trajectories - {display_name} ({element_label(element)})",
+                custom_title=f"Simulation Trajectories · {display_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
             )
@@ -1073,7 +1073,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
 
     # --- Create Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
         value=[stock_display_names[0]] if stock_display_names else [],
@@ -1128,7 +1128,7 @@ def plot_interactive_mc_multiple_histograms(mc_results_df, mfa_system_results=No
             layout_config = get_publication_layout(
                 size="medium",
                 show_grid=True,
-                custom_title=f"MC Distribution — {display_name} ({element_label(element)})",
+                custom_title=f"MC Distribution · {display_name} ({element_label(element)})",
                 x_title=y_label(element.upper()),
                 y_title="Frequency",
             )
@@ -1252,7 +1252,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
 
     # --- Create Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
         value=[stock_display_names[0]] if stock_display_names else [],
@@ -1316,7 +1316,7 @@ def plot_interactive_mc_stock_comparison(mc_results_df, mfa_system_results=None,
                 size="large",
                 show_grid=True,
                 scientific_x=True,
-                custom_title=f"Stock Uncertainty Comparison - {element_label(element)}",
+                custom_title=f"Stock Uncertainty Comparison · {element_label(element)}",
                 x_title=y_label(element.upper()),
                 y_title="Frequency (Count)",
             )
@@ -1441,7 +1441,7 @@ def plot_interactive_mc_boxplot(mc_results_df, mfa_system_results=None, year_ind
 
     # --- Widgets ---
     elements = _order_elements(elements, mfa_system_results)
-    element_dropdown = Dropdown(options=elements, description="Element:")
+    element_dropdown = Dropdown(options=elements, description="Constituent:")
     default_selection = stock_display_names[: min(4, len(stock_display_names))]
     stock_multiselect = SelectMultiple(
         options=stock_display_names,
@@ -1679,7 +1679,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
                 effects.add_trace(
                     go.Histogram(
                         x=rel,
-                        name=f"{scenario} — {rel.mean():+.2f}% (sign held {share:.0%})",
+                        name=f"{scenario}: {rel.mean():+.2f}% (sign held {share:.0%})",
                         opacity=0.7,
                         marker_color=colour,
                     )
@@ -1690,7 +1690,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             lvl_layout = get_publication_layout(
                 size="large",
                 show_grid=True,
-                custom_title=f"Levels — baseline vs scenario · {_label(metric)}",
+                custom_title=f"Levels: baseline vs scenario · {_label(metric)}",
                 x_title=y_label(element),
                 y_title="Iterations",
             )
@@ -1704,7 +1704,7 @@ def plot_paired_scenario_effect(paired_results, mfa_system_results=None, metrics
             eff_layout = get_publication_layout(
                 size="large",
                 show_grid=True,
-                custom_title=f"Paired effect — per-iteration difference · {_label(metric)}",
+                custom_title=f"Paired effect: per-iteration difference · {_label(metric)}",
                 x_title="Effect relative to baseline [%]",
                 y_title="Iterations",
             )
@@ -1872,7 +1872,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
     element_dropdown = Dropdown(
         options=recorded_elements,
         value=recorded_elements[0],
-        description="Element:",
+        description="Constituent:",
     )
     top_n_dropdown = Dropdown(
         options=[n for n in (10, 20, 30, 40, 60) if n <= max_slider_max]
@@ -1922,7 +1922,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
             fig_widget.layout.annotations = []
             if not rows:
                 fig_widget.update_layout(
-                    title_text=f"No recorded flow carries element {element}"
+                    title_text=f"No recorded flow carries constituent {element}"
                 )
                 return
 
@@ -1983,7 +1983,7 @@ def plot_interactive_mc_flow_intervals(mc_results_df, mfa_system_results=None, y
             title = f"Flow Uncertainty ({element_label(element)})"
             if shown < total:
                 which = "most uncertain" if rank_by == "cv" else "largest"
-                title += f" — {shown} {which} of {total}"
+                title += f" · {shown} {which} of {total}"
 
             layout_config = get_publication_layout(
                 size="large",

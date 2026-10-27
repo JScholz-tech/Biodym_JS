@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}General — {{ cfg.name }}{% endblock %}
+{% block title %}General · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <h1>General System Configuration</h1>
-  <p class="muted">What the model is about, when it runs, and in which unit. Elements and their hierarchy are on the next tab.</p>
+  <p class="muted">What the model is about, when it runs, and in which unit. Constituents and their hierarchy are on the next tab.</p>
 </div>
 
 <form method="post" action="/{{ cfg.name }}/general" class="card">
@@ -101,7 +101,7 @@
     An image of the system (for example a draw.io PNG export), shown on the study overview.
   </p>
   {% if study_has_diagram(cfg.name) %}
-  <img class="diagram-preview" src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}">
+  <img class="diagram-preview" src="/{{ cfg.name }}/diagram" alt="System diagram of {{ cfg.name }}">
   {% endif %}
   <div class="btn-row">
     <form method="post" action="/{{ cfg.name }}/diagram" enctype="multipart/form-data" class="btn-row" data-no-guard>

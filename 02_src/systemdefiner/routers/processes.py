@@ -29,16 +29,22 @@ from systemdefiner.models.config_schema import (
 
 router = APIRouter()
 
-#: Logics offerable when creating a NEW process.
-#:
-#: The input-specific logics are withheld until the TC editor can render an
-#: inflow x outflow matrix: selecting one today would give a process whose TC
-#: page shows a single aggregate column, so the per-inflow rows the engine needs
-#: could not be entered and the process would silently route nothing. They are
-#: authored in config.yaml in the meantime.
-_SELECTABLE_LOGICS = [
-    logic for logic in ProcessLogic if logic not in INPUT_SPECIFIC_LOGICS
-]
+#: Logics offerable when creating a NEW process. All of them: the static TC
+#: editor renders one block per inflow for the input-specific logics. Their
+#: *dynamic* per-inflow TCs still have no editor, so those processes are created
+#: and switched with static TCs (_tc_for).
+_SELECTABLE_LOGICS = list(ProcessLogic)
+
+
+def _tc_for(logic, tc_config, was_input_specific=False):
+    """Static TCs for a process that becomes input-specific in the editor.
+
+    A process that already was input-specific keeps its TC configuration, so a
+    dynamic matrix authored in config.yaml is never rewritten by a save.
+    """
+    if logic in INPUT_SPECIFIC_LOGICS and not was_input_specific and tc_config == TCConfig.dynamic:
+        return TCConfig.static
+    return tc_config
 
 
 def _logic_options_for(process):
@@ -105,7 +111,7 @@ async def process_new(request: Request, name: str):
         stock=StockConfig(stock_raw)
         if stock_raw in _valid_stock
         else StockConfig.no_stock,
-        tc_config=TCConfig(tc_raw) if tc_raw in _valid_tc else TCConfig.no_tc,
+        tc_config=_tc_for(logic, TCConfig(tc_raw) if tc_raw in _valid_tc else TCConfig.no_tc),
         fomp=_parse_fomp(form) if logic == ProcessLogic.fomp else None,
         dsm=_parse_dsm_component(form) if logic == ProcessLogic.dsm_component
             else _parse_dsm(form) if logic == ProcessLogic.dsm else None,
@@ -157,12 +163,15 @@ async def process_edit_save(request: Request, name: str, pid: int):
     logic = ProcessLogic(logic_raw) if logic_raw in _valid_logic else process.logic
     stock_raw = form.get("stock", process.stock.value)
     tc_raw = form.get("tc_config", process.tc_config.value)
+    was_input_specific = process.logic in INPUT_SPECIFIC_LOGICS
     process.name = form.get("name", process.name)
     process.logic = logic
     process.stock = (
         StockConfig(stock_raw) if stock_raw in _valid_stock else process.stock
     )
-    process.tc_config = TCConfig(tc_raw) if tc_raw in _valid_tc else TCConfig.no_tc
+    process.tc_config = _tc_for(
+        logic, TCConfig(tc_raw) if tc_raw in _valid_tc else TCConfig.no_tc, was_input_specific
+    )
     process.fomp = _parse_fomp(form) if logic == ProcessLogic.fomp else None
     process.dsm = (
         _parse_dsm_component(form) if logic == ProcessLogic.dsm_component

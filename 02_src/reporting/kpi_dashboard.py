@@ -270,6 +270,7 @@ def calculate_stock_analysis(mfa_results):
         )
 
         stock_obj = mfa_results.StockDict[stock_key]
+        ds_obj = mfa_results.StockDict.get(f"dS_{process_id}")
 
         for element_idx, element_name in enumerate(elements):
             stock_ts = stock_obj.Values[:, element_idx]
@@ -277,7 +278,14 @@ def calculate_stock_analysis(mfa_results):
             if stock_ts.max() < 1e-6:  # Skip if essentially zero
                 continue
 
-            initial_stock = stock_ts[0]
+            # Stocks are year-end values (ODYM), so stock_ts[0] already holds the
+            # first year's net addition. The opening stock (= the defined initial
+            # stock, 0 without one) is that value minus the first year's change.
+            end_first_year = stock_ts[0]
+            initial_stock = (
+                end_first_year - ds_obj.Values[0, element_idx]
+                if ds_obj is not None else end_first_year
+            )
             final_stock = stock_ts[-1]
             peak_stock = stock_ts.max()
             peak_year = years[stock_ts.argmax()]
@@ -298,6 +306,7 @@ def calculate_stock_analysis(mfa_results):
                     "Process_Name": process_name,
                     "Element": element_name,
                     "Initial_Stock": initial_stock,
+                    "First_Year_End_Stock": end_first_year,
                     "Final_Stock": final_stock,
                     "Peak_Stock": peak_stock,
                     "Peak_Year": peak_year,
@@ -481,3 +490,81 @@ def generate_kpi_dashboard(mfa_results, process_logic_map, output_path):
         import traceback
 
         traceback.print_exc()
+
+
+# ==============================================================================
+# DISPLAY FORMATTING (dashboard tables; the Excel export keeps raw numbers)
+# ==============================================================================
+
+# Columns that are not masses: never scaled to the display unit.
+_NON_MASS_COLUMNS = {"Year", "Process_ID", "Process_Name", "Element", "Unit"}
+
+
+def _is_year_column(name) -> bool:
+    n = str(name)
+    return n == "Year" or n.endswith("_Year") or n.startswith("Year_")
+
+
+def _is_integer_column(name) -> bool:
+    """Years and IDs: shown without decimals or thousands separators."""
+    return _is_year_column(name) or str(name).endswith("_ID")
+
+
+# Below this magnitude a value is floating-point residue (a stock decayed to
+# 1e-60, say), shown as 0. Mass-balance errors of 1e-13 stay visible.
+_RESIDUE = 1e-15
+
+
+def _is_mass_column(name) -> bool:
+    n = str(name)
+    return not (
+        n in _NON_MASS_COLUMNS or _is_year_column(n)
+        or "Percent" in n or "(%)" in n or "Years" in n
+    )
+
+
+def _format_value(v, decimals="auto"):
+    """One cell: thousands separators, sensible precision, exact zero as 0."""
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return ""
+    if not isinstance(v, (int, float, np.integer, np.floating)):
+        return str(v)
+    a = abs(float(v))
+    if a < _RESIDUE:
+        return "0"
+    if decimals != "auto":
+        return f"{v:,.{int(decimals)}f}"
+    if a < 0.01:
+        return f"{v:.2e}"
+    if a < 1:
+        return f"{v:.3f}"
+    return f"{v:,.2f}"
+
+
+def kpi_table_style(df, decimals="auto", scale=1.0, unit=None, caption=None):
+    """Styler for a KPI table as shown in the dashboard.
+
+    Mass columns are multiplied by ``scale`` (the plots' display unit, from
+    ``plotting.get_mass_display()``) and a ``Unit`` column is relabelled to
+    ``unit``; years and IDs stay integers. ``decimals`` is ``"auto"``
+    (thousands separators, two decimals from 1 upward, three below 1,
+    scientific below 0.01) or a fixed number of decimals; values below 1e-15
+    (floating-point residue) are shown as 0 either way. "Element" columns are
+    headed "Constituent", as in the rest of the interface.
+    """
+    shown = df.copy()
+    numeric = [c for c in shown.columns if pd.api.types.is_numeric_dtype(shown[c])]
+    mass_cols = [c for c in numeric if _is_mass_column(c)]
+    if scale != 1.0 and mass_cols:
+        shown[mass_cols] = shown[mass_cols] * scale
+    if unit and "Unit" in shown.columns:
+        shown["Unit"] = unit
+    fmt = {c: (lambda v, d=decimals: _format_value(v, d))
+           for c in numeric if not _is_integer_column(c)}
+    fmt.update({c: "{:.0f}" for c in numeric if _is_integer_column(c)})
+    styler = shown.style.format(fmt).hide(axis="index")
+    styler = styler.relabel_index(
+        ["Constituent" if c == "Element" else c for c in shown.columns], axis="columns")
+    if caption:
+        styler = styler.set_caption(caption + (f" [{unit}]" if unit else ""))
+    return styler

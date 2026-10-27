@@ -1,16 +1,21 @@
 """Study navigation: the numbered sections and their sub-pages, in one place.
 
 Every study page renders the same two-level tab bar from this definition, so
-the numbering on the tabs, the overview and the docs cannot drift apart.
+the numbering on the tabs, the overview and the docs cannot drift apart. A
+section's number is its position in ``SECTIONS``; everything else (health
+issues, overview rows, private tracks) refers to a section by its ``key``.
 
 A sub-page is matched to the current request by URL prefix (``match``); the
 longest matching prefix wins, so ``/tcs`` pages light up "Transfer
 Coefficients" and every other per-process page lights up "Processes".
 
-Private tracks add sub-pages without editing this file::
+Private tracks add sections and sub-pages without editing this file::
 
     from systemdefiner import nav
-    nav.register_subtab(6, "buf", "BUF / CUF", "/analysis")
+    nav.register_section(nav.Section("frameworks", "Indicator Frameworks", "Indicators",
+                                     [nav.Page("example", "Example", "/example")]),
+                         before="references")
+    nav.register_subtab("frameworks", "other", "Other framework", "/other")
 
 Paths are relative to the study (``/{study}`` is prepended). A section whose
 pages all have ``path=None`` is shown greyed out until its page exists.
@@ -30,54 +35,75 @@ class Page:
 
 @dataclass
 class Section:
-    num: int
     key: str
     title: str
     short: str                           # tab label
     pages: list[Page] = field(default_factory=list)
 
+    @property
+    def num(self) -> int:
+        """Tab number = position in SECTIONS (1-based)."""
+        return next(i for i, s in enumerate(SECTIONS, 1) if s.key == self.key)
+
 
 SECTIONS: list[Section] = [
-    Section(1, "general", "General System Configuration", "General", [
+    Section("general", "General System Configuration", "General", [
         Page("general", "General", "/general", ("/diagram",)),
-        Page("elements", "Elements & Hierarchy", "/elements", ("/hierarchy",)),
+        Page("elements", "Constituents & Hierarchy", "/elements", ("/hierarchy",)),
     ]),
-    Section(2, "calculation", "Calculation Settings", "Calculation", [
+    Section("calculation", "Calculation Settings", "Calculation", [
         Page("calculation", "Calculation Settings", "/calculation"),
     ]),
-    Section(3, "processes", "Process Definition", "Processes", [
+    Section("processes", "Process Definition", "Processes", [
         Page("processes", "Processes", "/processes", ("/bom", "/initial_stock")),
         Page("tcs", "Transfer Coefficients", "/tcs"),
     ]),
-    Section(4, "flows", "Flow Definition", "Flows", [
+    Section("flows", "Flow Definition", "Flows", [
         Page("flows", "Flows", "/flows"),
         Page("compositions", "Compositions", "/compositions"),
         Page("flow_data", "Input Data", "/flow_data"),
     ]),
-    Section(5, "scenarios", "Scenario & Uncertainty Management", "Scenarios & Uncertainty", [
+    Section("scenarios", "Scenario, Uncertainty & Sensitivity Management", "Scenarios & Uncertainty", [
         Page("scenarios", "Scenarios", "/scenarios"),
         Page("mc", "MC Parameters", "/mc_parameters"),
         Page("sensitivity", "Sensitivity", "/sensitivity"),
     ]),
-    Section(6, "indicators", "Indicator Frameworks", "Indicators", [
-        Page("indicators", "Indicator Frameworks", "/indicators"),
-    ]),
-    Section(7, "references", "Reference Manager", "References", [
+    Section("references", "Reference Manager", "References", [
         Page("references", "References", "/references"),
     ]),
 ]
 
 
-def register_subtab(section_num: int, key: str, label: str, path: str,
+def section(key: str) -> Section:
+    """The section with this key (KeyError naming the known keys otherwise)."""
+    for s in SECTIONS:
+        if s.key == key:
+            return s
+    raise KeyError(f"no study section {key!r}; known: {[s.key for s in SECTIONS]}")
+
+
+def register_section(new: Section, before: str | None = None) -> None:
+    """Insert a section (used by private tracks); later sections renumber.
+
+    ``before`` is the key of the section it goes in front of; None appends.
+    Idempotent per key, so re-importing a router does not duplicate the tab.
+    """
+    if any(s.key == new.key for s in SECTIONS):
+        return
+    index = SECTIONS.index(section(before)) if before else len(SECTIONS)
+    SECTIONS.insert(index, new)
+
+
+def register_subtab(section_key: str, key: str, label: str, path: str,
                     match: tuple[str, ...] = ()) -> None:
-    """Add a sub-page to a section (used by private tracks, e.g. BUF/CUF in §6).
+    """Add a sub-page to a section (used by private tracks).
 
     Idempotent per key, so re-importing a router does not duplicate the tab.
     """
-    section = next(s for s in SECTIONS if s.num == section_num)
-    if any(p.key == key for p in section.pages):
+    target = section(section_key)
+    if any(p.key == key for p in target.pages):
         return
-    section.pages.append(Page(key, label, path, match))
+    target.pages.append(Page(key, label, path, match))
 
 
 def _href(study: str, path: str | None) -> str | None:
@@ -97,7 +123,7 @@ def study_nav(study: str, url_path: str) -> dict:
                     best = (len(pre), s, p)
     _, active_s, active_p = best
     sections = []
-    for s in SECTIONS:
+    for num, s in enumerate(SECTIONS, 1):
         pages = [
             {"key": p.key, "label": p.label, "href": _href(study, p.path),
              "active": p is active_p}
@@ -105,7 +131,7 @@ def study_nav(study: str, url_path: str) -> dict:
         ]
         first = next((pg["href"] for pg in pages if pg["href"]), None)
         sections.append({
-            "num": s.num, "key": s.key, "title": s.title, "short": s.short,
+            "num": num, "key": s.key, "title": s.title, "short": s.short,
             "href": first, "active": s is active_s, "pages": pages,
         })
     current = next((sec for sec in sections if sec["active"]), None)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Transfer Coefficients — {{ cfg.name }}{% endblock %}
+{% block title %}Transfer Coefficients · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Transfer Coefficients</h1>
@@ -27,7 +27,7 @@
       {% set n_out = cfg.flows | selectattr("from_process", "equalto", p.id) | list | length %}
       {% set rows = cfg.transfer_coefficients | selectattr("process_id", "equalto", p.id) | list %}
       <tr>
-        <td><strong>P{{ p.id }} — {{ p.name }}</strong></td>
+        <td><strong>P{{ p.id }} · {{ p.name }}</strong></td>
         <td><span class="tag">{{ p.logic.value }}</span></td>
         <td>{{ n_in }}</td>
         <td>{{ n_out }}</td>
@@ -49,7 +49,7 @@
 
 {% if tc_processes %}
 <p class="muted" style="margin-bottom:1.25rem">
-  Select a process to edit its transfer coefficients. Each element's fractions across all outgoing flows must sum to 1.0.
+  Select a process to edit its transfer coefficients. Each constituent's fractions across all outgoing flows must sum to 1.0.
 </p>
 <div class="card" style="padding:0">
   <table>
@@ -75,7 +75,7 @@
         {% set defined = all_entries | selectattr("values") | list %}
       {% endif %}
       <tr>
-        <td><strong>P{{ p.id }} — {{ p.name }}</strong></td>
+        <td><strong>P{{ p.id }} · {{ p.name }}</strong></td>
         <td><span class="tag">{{ p.logic.value }}</span></td>
         <td>
           {% if p.tc_config.value == "Dynamic" %}
@@ -88,9 +88,9 @@
         </td>
         <td>
           {% if p.logic.value == "Splitter" or p.logic.value == "DSM" %}
-          <span class="tag" title="Engine uses material TC only; element composition is inherited from inflow">material only</span>
+          <span class="tag" title="Engine uses material TC only; constituent composition is inherited from inflow">material only</span>
           {% elif p.logic.value == "Transformer" %}
-          <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per element">per element</span>
+          <span class="tag" style="background:var(--primary);color:#fff" title="Engine applies TC independently per constituent">per constituent</span>
           {% elif p.logic.value == "Splitter_Remainder" %}
           <span class="tag" style="background:var(--primary);color:#fff" title="Shares of the inflow; one remainder flow takes the rest">shares + remainder</span>
           {% elif p.logic.value == "Transformer_Remainder" %}
@@ -106,7 +106,7 @@
           {% elif defined | length == outgoing | length %}
           <span style="color:var(--primary)">✓ {{ defined | length }}</span>
           {% elif all_entries | length == outgoing | length %}
-          <span style="color:orange" title="TC entries exist but have no data rows — open and re-save with values">⚠ {{ defined | length }} / {{ outgoing | length }} (empty)</span>
+          <span style="color:orange" title="TC entries exist but have no data rows. Open and re-save with values.">⚠ {{ defined | length }} / {{ outgoing | length }} (empty)</span>
           {% else %}
           <span style="color:var(--danger)">{{ defined | length }} / {{ outgoing | length }}</span>
           {% endif %}

@@ -215,7 +215,7 @@ def plot_flow_composition(
     initial_layout = get_publication_layout(
         size="large",
         show_grid=True,
-        custom_title="bioDYM - Flow Composition",
+        custom_title="bioDYM · Flow Composition",
         x_title="Composition (%)",
         y_title="Flows",
     )
@@ -224,7 +224,7 @@ def plot_flow_composition(
     initial_layout["barmode"] = "stack"
     initial_layout["xaxis"]["range"] = [0, 105]  # Slightly over 100% to show errors
     initial_layout["legend"] = {
-        "title": {"text": "Element", "font": {"size": 12}},
+        "title": {"text": "Constituent", "font": {"size": 12}},
         "font": {"size": 10},
         "bgcolor": "rgba(255,255,255,0.9)",
         "bordercolor": BIOYM_COLORS["neutral"],
@@ -404,7 +404,7 @@ def plot_flow_composition(
             # Update title, shapes, and annotations only
             fig.update_layout(
                 title={
-                    "text": f"bioDYM - Flow Composition ({year})",
+                    "text": f"bioDYM · Flow Composition ({year})",
                     "x": 0.5,
                     "xanchor": "center",
                 },
@@ -775,7 +775,7 @@ def _build_composition_sunburst_figure(
         )
     )
     fig.update_layout(
-        title=f"Flow composition — {scope_label} ({year})",
+        title=f"Flow composition · {scope_label} ({year})",
         height=750,  # larger canvas; width follows the container (100% in Voilà)
         margin=dict(t=60, l=10, r=10, b=10),
         font=dict(size=14),

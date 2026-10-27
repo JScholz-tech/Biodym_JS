@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Flow Compositions — {{ cfg.name }}{% endblock %}
+{% block title %}Flow Compositions · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <style>
@@ -32,9 +32,9 @@
 
 <div class="card" style="margin-bottom:1rem">
   <p class="muted" style="margin:0">
-    Element fractions for each <strong>input flow</strong>, laid out along the hierarchy from
-    <a href="/{{ cfg.name }}/elements">Elements &amp; Hierarchy</a>. Values are
-    <strong>% of the parent element</strong> — so each active branch should sum to 100&nbsp;%.
+    Constituent fractions for each <strong>input flow</strong>, laid out along the hierarchy from
+    <a href="/{{ cfg.name }}/elements">Constituents &amp; Hierarchy</a>. Values are
+    <strong>% of the parent constituent</strong>, so each active branch should sum to 100&nbsp;%.
     Empty branches (parent&nbsp;=&nbsp;0&nbsp;%) are inactive and need no values.
     Click a flow in the overview to edit it.
   </p>
@@ -72,7 +72,7 @@
     <div class="comp-card-head">
       <h3 style="margin:0;font-size:1rem">
         <strong>{{ row.flow.id }}</strong>
-        <span class="muted" style="font-weight:400"> — {{ row.flow.name }}</span>
+        <span class="muted" style="font-weight:400"> · {{ row.flow.name }}</span>
       </h3>
       <span id="badge_{{ safe_fid }}"></span>
       <span style="margin-left:auto;font-size:0.83rem;color:var(--muted);display:flex;align-items:center;gap:0.35rem">
@@ -237,7 +237,7 @@ function buildMatrix(fid) {
   // No hierarchy: flat list of every element.
   if (!SORTED_PATHS.length) {
     let html = `<table style="border-collapse:collapse"><thead><tr>` +
-      `<th style="${thSt}">Element</th><th style="${thSt}">Value</th></tr></thead><tbody>`;
+      `<th style="${thSt}">Constituent</th><th style="${thSt}">Value</th></tr></thead><tbody>`;
     ELEMENTS.forEach(e => {
       html += `<tr><td style="${tdSt}">${e}</td><td style="${tdSt}">${inputHtml(e)}</td></tr>`;
     });
@@ -247,8 +247,8 @@ function buildMatrix(fid) {
   let paths = SORTED_PATHS;
   if (COMPACT[fid]) paths = SORTED_PATHS.filter(p => pct(fid, pathTop(p)) > EPS);
   if (!paths.length) {
-    return `<p class="muted" style="margin:0.5rem 0">No materials set yet — use ` +
-      `<strong>Set pure material</strong> above, or tick <strong>show all elements</strong>.</p>`;
+    return `<p class="muted" style="margin:0.5rem 0">No materials set yet. Use ` +
+      `<strong>Set pure material</strong> above, or tick <strong>show all constituents</strong>.</p>`;
   }
 
   const spans = computeSpans(paths), N = paths.length;
@@ -277,7 +277,7 @@ function buildMatrix(fid) {
   const covered = new Set(SORTED_PATHS.flat().filter(Boolean));
   const uncovered = ELEMENTS.filter(e => !covered.has(e) && (!COMPACT[fid] || pct(fid, e) > EPS));
   if (uncovered.length) {
-    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other elements (not in hierarchy)</td></tr>`;
+    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other constituents (not in hierarchy)</td></tr>`;
     uncovered.forEach(e => {
       html += `<tr><td colspan="${LEVELS - 1}" style="${tdSt};color:var(--muted)">${e}</td><td style="${tdSt}">${inputHtml(e)}</td></tr>`;
     });
@@ -296,7 +296,7 @@ function controlsHtml(fid) {
       <button type="button" class="btn btn-secondary btn-sm" onclick="applyQuickSet('${fid}')">Apply 100 %</button>
       <label style="display:flex;align-items:center;gap:0.3rem;cursor:pointer">
         <input type="checkbox" ${COMPACT[fid] ? '' : 'checked'} onchange="toggleCompact('${fid}')">
-        show all elements</label>
+        show all constituents</label>
       <span id="total_${safe}" style="margin-left:auto"></span>
     </div>`;
 }

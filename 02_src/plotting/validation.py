@@ -233,9 +233,9 @@ def plot_optimized_mass_balance_error(
                     line=dict(color=BIOYM_COLORS["dark"], width=2, dash="dash"),
                 )
             ]
-            _footer = "* system boundaries — excluded from error calculation"
+            _footer = "* system boundaries: excluded from error calculation"
             if dynamic_labels:
-                _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
+                _footer += "  |  [DSM]/[FOMP]/[LFG]: dynamic stock processes"
             # The note is a second line of the axis title, so plotly places it
             # below the (rotated, long) process names instead of on top of them.
             layout_config["xaxis"]["automargin"] = True
@@ -278,7 +278,7 @@ def plot_optimized_mass_balance_error(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "60px"},
         layout=Layout(width="300px"),
     )
@@ -507,7 +507,7 @@ def plot_total_mass_balance_error(
     layout_config["xaxis"].pop("range", None)  # categorical axis, not time-series
     layout_config["barmode"] = "stack"
     layout_config["legend"] = {
-        "title": {"text": "Element", "font": {"size": 16}},
+        "title": {"text": "Constituent", "font": {"size": 16}},
         "font": {"size": 14},
         "bgcolor": "rgba(255,255,255,0.8)",
         "bordercolor": BIOYM_COLORS["neutral"],
@@ -521,9 +521,9 @@ def plot_total_mass_balance_error(
     layout_config["xaxis"]["tickangle"] = -60
     layout_config["xaxis"]["automargin"] = True
     layout_config["margin"] = dict(l=100, r=160, t=100, b=60)
-    _footer = "* system boundaries — excluded from error calculation"
+    _footer = "* system boundaries: excluded from error calculation"
     if dynamic_labels:
-        _footer += "  |  [DSM]/[FOMP]/[LFG] — dynamic stock processes"
+        _footer += "  |  [DSM]/[FOMP]/[LFG]: dynamic stock processes"
     # The note is a second line of the axis title, so plotly places it below
     # the (rotated, long) process names instead of on top of them.
     layout_config["xaxis"]["title"] = {
@@ -735,7 +735,7 @@ def plot_dynamic_process_balance(
                 size="large",
                 show_grid=True,
                 scientific_y=False,
-                custom_title=f"Dynamic Process Balance — {process_label} ({element_label(element)})",
+                custom_title=f"Dynamic Process Balance · {process_label} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element, rate=True),
             )
@@ -765,7 +765,7 @@ def plot_dynamic_process_balance(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "70px"},
         layout=Layout(width="200px"),
     )

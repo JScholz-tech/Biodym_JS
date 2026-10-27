@@ -25,7 +25,6 @@ EXPECTED_ROUTES = [
     ("POST", "/{name}/general"),
     ("GET", "/{name}/calculation"),
     ("POST", "/{name}/calculation"),
-    ("GET", "/{name}/indicators"),
     ("POST", "/{name}/group"),
     ("GET", "/{name}/processes"),
     ("POST", "/{name}/processes/new"),

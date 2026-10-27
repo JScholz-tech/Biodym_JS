@@ -1065,7 +1065,7 @@ class TestHierarchyRoundTrip:
             ["material", "A"],
         )
         html = client.get("/hier_ui/elements").text
-        assert "Rules — what the hierarchy can and cannot express" in html
+        assert "Rules: what the hierarchy can and cannot express" in html
         assert "function validateMatrix()" in html
         assert "renderMatrixFeedback" in html
         assert "addEventListener('submit'" in html

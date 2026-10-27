@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}{{ scenario.name }} — {{ cfg.name }}{% endblock %}
+{% block title %}{{ scenario.name }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>{{ scenario.name }}</h1>
@@ -8,12 +8,12 @@
 <div class="card" style="margin-bottom:1rem">
   <p class="muted" style="margin:0">
     Each row defines one parameter modification applied when this scenario runs.
-    Select a parameter from the dropdown — the type and value constraints are filled automatically.
-    <strong>TC names</strong> follow the BioDYM Excel convention
-    <code>TC_E{n}_{from:02d}_{to:02d}</code>, where <em>n</em> is the 1-based element
-    index — <code>E1</code> = material, <code>E2</code> = WC, <code>E3</code> = DM, … —
-    matching the IDs in your <code>2_2_static_TCs</code> / <code>2_3_dynamic_TCs</code> sheets.
-    Use <em>Custom…</em> if they differ.
+    Select a parameter from the dropdown; the type and value constraints are filled automatically.
+    <strong>TC names</strong> follow the convention
+    <code>TC_E{n}_{from:02d}_{to:02d}</code>, where <em>n</em> is the 1-based constituent
+    index (<code>E1</code> = material, <code>E2</code> = WC, <code>E3</code> = DM, …),
+    as listed on the Transfer Coefficients pages.
+    Use <em>Custom…</em> for a name that is not in the list.
     <em>Start / End Year</em> are optional; leave blank to apply to all years.
   </p>
 </div>
@@ -25,7 +25,7 @@
 <details class="card" open
          style="margin-bottom:1rem;border-left:4px solid {{ 'var(--danger)' if issues | selectattr('level','equalto','error') | list else '#e07b20' }}">
   <summary style="cursor:pointer;font-weight:600">
-    Consistency —
+    Consistency:
     {{ issues | selectattr('level','equalto','error') | list | length }} error(s),
     {{ issues | selectattr('level','equalto','warn') | list | length }} warning(s)
   </summary>
@@ -80,7 +80,7 @@
                      class="param-hidden" value="{{ mod.parameter_name }}">
               <select class="param-sel" style="width:100%;margin-bottom:3px"
                       onchange="onParamSelect(this)">
-                <option value="">— select —</option>
+                <option value="">Select…</option>
                 {# filled by JS — avoids duplicating PARAMS list in Jinja #}
               </select>
               <input type="text" class="param-custom" style="width:100%;display:none;font-family:monospace;font-size:0.88rem"
@@ -108,7 +108,7 @@
             <td>
               <input type="number" name="mod_{{ uid }}_new_value"
                      class="val-input" value="{{ mod.new_value }}"
-                     step="any" min="0" style="width:100px">
+                     step="any" style="width:100px">
               <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px">—</span>
             </td>
             {# ── Year range ── #}
@@ -158,7 +158,7 @@
       <summary style="cursor:pointer;font-weight:600">
         Uncertain levers
         <span class="muted" style="font-weight:400;font-size:0.85rem">
-          — distributions on this scenario's own values (Monte Carlo only)
+          (distributions on this scenario's own values, Monte Carlo only)
         </span>
       </summary>
 
@@ -166,7 +166,7 @@
         Use <strong>±</strong> on a modification above to give its value a
         distribution. Background uncertainty that applies to the baseline as well
         belongs in the <a href="/{{ cfg.name }}/mc_parameters">MC parameters</a>
-        editor instead — that is the part which cancels when the scenario effect
+        editor instead: that is the part which cancels when the scenario effect
         is reported as a difference.
         <em>Group</em> is optional: two rows sharing a group name draw the same
         value, so two scenarios keyed to the same uncertain quantity stay paired.
@@ -267,7 +267,7 @@ function refMS(field, selected) {
   const item = (idx, lbl) => {
     const disp = (REF_TITLES[idx] || (REF_LABELS[idx] ? REF_LABELS[idx] + (REF_YEARS[idx] ? ' (' + REF_YEARS[idx] + ')' : '') : '') || ('@' + REFS[idx]));
     const chk = selected.includes(REFS[idx]) ? ' checked' : '';
-    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' — ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
+    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' · ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
       `<input type="checkbox" name="${field}" value="${esc(REFS[idx])}"${chk} onchange="msCount(this)">` +
       `<span class="tag">${lbl}</span> ${esc(disp).slice(0,52)}</label>`;
   };
@@ -288,7 +288,7 @@ PARAMS.forEach(p => {
 });
 
 function buildSelectOptions(selectedName) {
-  let html = '<option value="">— select —</option>';
+  let html = '<option value="">Select…</option>';
   Object.entries(GROUPS).forEach(([group, items]) => {
     html += `<optgroup label="${group}">`;
     items.forEach(p => {
@@ -351,15 +351,8 @@ function applyParamMeta(tr, param) {
   const typeSel = tr.querySelector('.param-type');
   if (typeSel) typeSel.value = param.type || '';
 
-  // Update value input
-  const valInp = tr.querySelector('.val-input');
-  if (valInp) {
-    valInp.step = 'any';  // never a finite step: it blocks submit for finer values
-    valInp.min  = param.min  || '0';
-    valInp.max  = param.max  || '';
-    if (param.max) valInp.setAttribute('max', param.max);
-    else           valInp.removeAttribute('max');
-  }
+  tr._param = param;
+  applyBounds(tr);
 
   // Update hint
   const hint = tr.querySelector('.val-hint');
@@ -367,11 +360,33 @@ function applyParamMeta(tr, param) {
 }
 
 function clearParamMeta(tr) {
-  const valInp = tr.querySelector('.val-input');
-  if (valInp) { valInp.step = 'any'; valInp.min = ''; valInp.removeAttribute('max'); }
+  tr._param = null;
+  applyBounds(tr);
   const hint = tr.querySelector('.val-hint');
   if (hint) hint.textContent = '';
 }
+
+// Value bounds follow the operation: 'replace' sets the parameter itself, so its
+// own bounds apply; 'multiply' takes a factor (>= 0, no upper bound); 'add' takes
+// a delta that may be negative. Whether the result stays physical (e.g. a TC plus
+// a delta above 1) is checked on the server, not in the field.
+function applyBounds(tr) {
+  const valInp = tr.querySelector('.val-input');
+  if (!valInp) return;
+  valInp.step = 'any';  // never a finite step: it blocks submit for finer values
+  const opSel = tr.querySelector('select[name$="_operation"]');
+  const op = opSel ? opSel.value : 'replace';
+  const param = tr._param;
+  let min = '', max = '';
+  if (op === 'replace' && param) { min = param.min || '0'; max = param.max || ''; }
+  else if (op === 'multiply') { min = '0'; }
+  if (min !== '') valInp.setAttribute('min', min); else valInp.removeAttribute('min');
+  if (max !== '') valInp.setAttribute('max', max); else valInp.removeAttribute('max');
+}
+
+document.getElementById('mod-body').addEventListener('change', e => {
+  if (e.target.matches('select[name$="_operation"]')) applyBounds(e.target.closest('tr'));
+});
 
 // ── Distribution field masking (shared contract with mc_parameters.html) ─────
 // DIST_FIELDS is serialised from the Python _DIST_FIELDS that the save route
@@ -457,7 +472,7 @@ function addRow() {
     <td><select name="mod_${uid}_parameter_type" class="param-type" style="width:100%">${typeOptions('')}</select></td>
     <td><select name="mod_${uid}_operation" style="width:100%">${opOptions('replace')}</select></td>
     <td>
-      <input type="number" name="mod_${uid}_new_value" class="val-input" value="0" step="any" min="0" style="width:100px">
+      <input type="number" name="mod_${uid}_new_value" class="val-input" value="0" step="any" style="width:100px">
       <span class="val-hint muted" style="font-size:0.8rem;margin-left:4px"></span>
     </td>
     <td><input type="number" name="mod_${uid}_start_year" step="1" min="1900" max="2300" placeholder="—" style="width:84px"></td>

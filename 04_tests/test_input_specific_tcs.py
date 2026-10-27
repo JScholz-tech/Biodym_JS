@@ -428,17 +428,17 @@ def client():
         yield c
 
 
-def test_new_process_form_withholds_input_specific_logics(client):
-    """Until the TC editor renders a matrix, these must not be creatable.
+def test_new_process_form_offers_input_specific_logics(client):
+    """Offered since 2026-10-27: the static TC editor renders one block per inflow.
 
-    A process created with an input-specific logic through the GUI would get a
-    TC page showing one aggregate column, so its per-inflow rows could not be
-    entered and it would route nothing.
+    They used to be withheld while the TC page showed one aggregate column.
+    Dynamic per-inflow TCs still have no editor, so such a process is created
+    with static TCs (test_input_specific_menu.py).
     """
     offered = [v for v, _ in _logic_options(client, "/T02_Splitting_a_flow/processes")]
-    assert "Splitter_InputSpecific" not in offered
-    assert "Transformer_InputSpecific" not in offered
-    assert "Splitter" in offered  # the ordinary ones are untouched
+    assert "Splitter_InputSpecific" in offered
+    assert "Transformer_InputSpecific" in offered
+    assert "Splitter" in offered
 
 
 def test_edit_form_still_offers_the_logic_a_process_already_has(client):
@@ -463,13 +463,11 @@ def test_edit_form_still_offers_the_logic_a_process_already_has(client):
     )
 
 
-def test_edit_form_does_not_leak_the_logic_onto_ordinary_processes(client):
-    """The exception is scoped to the process that actually has the logic."""
+def test_edit_form_preselects_the_logic_of_an_ordinary_process(client):
+    """All logics are offered; the process's own logic stays the one selected."""
     options = _logic_options(
         client, "/T02e_Splitter_InputSpecific_Routing/processes/0/edit"
     )
-    offered = [v for v, _ in options]
-    assert "Splitter_InputSpecific" not in offered
     assert [v for v, is_sel in options if is_sel] == ["Input"]
 
 

@@ -49,9 +49,9 @@
     <a class="tab{% if nav.overview_active %} active{% endif %}" href="{{ nav.overview_href }}">Overview</a>
     {% for s in nav.sections %}
       {% if s.href %}
-      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}{% if s.num in err_secs %} — has errors{% endif %}"><span class="num">{{ s.num }}</span>{{ s.short }}{% if s.num in err_secs %}<span class="err-dot" aria-label="has errors"></span>{% endif %}</a>
+      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}{% if s.key in err_secs %} (has errors){% endif %}"><span class="num">{{ s.num }}</span>{{ s.short }}{% if s.key in err_secs %}<span class="err-dot" aria-label="has errors"></span>{% endif %}</a>
       {% else %}
-      <span class="tab disabled" title="{{ s.title }} — coming in this release"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
+      <span class="tab disabled" title="{{ s.title }} (coming in this release)"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
       {% endif %}
     {% endfor %}
   </div>
@@ -88,14 +88,23 @@
 <script id="terms-help" type="application/json">{{ terms_help_json() | safe }}</script>
 <script>
 (function () {
-  // ── Term help: the long explanation of the current dropdown choice ──────
+  // ── Term help: short (bold) and long explanation of the current choice ──
   // <select data-terms="logic"> fills the next .term-help in its .field.
   var TERMS = {};
   try { TERMS = JSON.parse(document.getElementById('terms-help').textContent); } catch (e) {}
   document.querySelectorAll('select[data-terms]').forEach(function (sel) {
     var box = sel.closest('.field') && sel.closest('.field').querySelector('.term-help');
     if (!box) return;
-    var show = function () { box.textContent = (TERMS[sel.dataset.terms] || {})[sel.value] || ''; };
+    var show = function () {
+      var t = (TERMS[sel.dataset.terms] || {})[sel.value] || {};
+      box.textContent = '';
+      if (t.short) {
+        var b = document.createElement('strong');
+        b.textContent = t.short.charAt(0).toUpperCase() + t.short.slice(1) + '. ';
+        box.appendChild(b);
+      }
+      box.appendChild(document.createTextNode(t.long || ''));
+    };
     sel.addEventListener('change', show);
     show();
   });
@@ -138,7 +147,9 @@
     Array.prototype.forEach.call(document.forms, function (f) {
       if (f.hasAttribute('data-allow-locked')) return;
       f.setAttribute('data-no-guard', '');
-      Array.prototype.forEach.call(f.elements, function (el) { el.disabled = true; });
+      Array.prototype.forEach.call(f.elements, function (el) {
+        if (!el.hasAttribute('data-view-control')) el.disabled = true;  // e.g. a unit switch
+      });
     });
   }
 

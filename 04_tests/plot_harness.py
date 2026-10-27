@@ -145,7 +145,8 @@ def plot_calls(s: dict) -> list:
     add("flow_composition", lambda: plot_flow_composition(m))
     add("flow_composition_sunburst", lambda: plot_flow_composition_sunburst(m))
     add("optimized_mass_balance_error", lambda: plotting.plot_optimized_mass_balance_error(
-        m, enable_export=False))
+        m, enable_export=False, dsm_params=s["dsm_params"], fomp_params=s["fomp_params"],
+        lfg_params=s["lfg_params"], substitution_params=s["substitution_params"]))
     add("flow_dynamics", lambda: plotting.plot_flow_dynamics(m))
     add("stock_bar_chart", lambda: plotting.plot_stock_bar_chart(m, title="Stock Levels Over Time"))
     add("system_stock_composition", lambda: plotting.plot_system_stock_composition(m))
@@ -393,7 +394,7 @@ def check(kind: str, fig, names=(), jie=None) -> list:
         if where in ("legend", "label") and bare.lower() in codes and bare not in readable:
             issues.append(f"element code '{word}' in {where} — use element_label()")
         elif where == "title":
-            m = re.search(r"Element:? (\w+)", word)
+            m = re.search(r"(?:Element|Constituent):? (\w+)", word)
             if m and m.group(1).lower() in codes and m.group(1) not in readable:
                 issues.append(f"element code in title: '{word[:60]}'")
 

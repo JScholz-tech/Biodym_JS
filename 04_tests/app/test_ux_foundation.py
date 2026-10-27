@@ -23,9 +23,10 @@ def _new_study(client, name="Nav"):
 # ── Navigation model ──────────────────────────────────────────────────────────
 
 class TestStudyNav:
-    def test_seven_numbered_sections(self):
+    def test_six_numbered_sections(self):
         model = nav.study_nav("S", "/S")
-        assert [s["num"] for s in model["sections"]] == [1, 2, 3, 4, 5, 6, 7]
+        assert [s["num"] for s in model["sections"]] == [1, 2, 3, 4, 5, 6]
+        assert [s["key"] for s in model["sections"]][-1] == "references"
         assert model["overview_active"]
 
     @pytest.mark.parametrize("path, section, page", [
@@ -41,7 +42,7 @@ class TestStudyNav:
         ("/S/scenarios/A", 5, "scenarios"),
         ("/S/mc_parameters", 5, "mc"),
         ("/S/elements", 1, "elements"),
-        ("/S/references", 7, "references"),
+        ("/S/references", 6, "references"),
     ])
     def test_active_section_and_page(self, path, section, page):
         model = nav.study_nav("S", path)
@@ -61,16 +62,30 @@ class TestStudyNav:
         assert model["overview_active"] and model["current"] is None
 
     def test_register_subtab_is_idempotent(self, monkeypatch):
-        section6 = next(s for s in nav.SECTIONS if s.num == 6)
-        monkeypatch.setattr(section6, "pages", list(section6.pages))
-        nav.register_subtab(6, "buf", "BUF / CUF", "/analysis")
-        nav.register_subtab(6, "buf", "BUF / CUF", "/analysis")
-        assert [p.key for p in section6.pages].count("buf") == 1
-        model = nav.study_nav("S", "/S/analysis")
-        assert model["current"]["num"] == 6
-        assert model["sections"][5]["href"] == "/S/indicators"   # first page wins
-        keys = [p["key"] for p in model["subtabs"]]
-        assert keys[0] == "indicators" and keys.count("buf") == 1
+        scen = nav.section("scenarios")
+        monkeypatch.setattr(scen, "pages", list(scen.pages))
+        nav.register_subtab("scenarios", "example", "Example", "/example")
+        nav.register_subtab("scenarios", "example", "Example", "/example")
+        assert [p.key for p in scen.pages].count("example") == 1
+        model = nav.study_nav("S", "/S/example")
+        assert model["current"]["key"] == "scenarios"
+        assert model["sections"][4]["href"] == "/S/scenarios"   # first page wins
+        assert [p["key"] for p in model["subtabs"]][-1] == "example"
+
+    def test_registered_section_goes_before_references_and_renumbers(self, monkeypatch):
+        monkeypatch.setattr(nav, "SECTIONS", list(nav.SECTIONS))
+        private = nav.Section("frameworks", "Indicator Frameworks", "Indicators",
+                              [nav.Page("example", "Example", "/example")])
+        nav.register_section(private, before="references")
+        nav.register_section(private, before="references")         # idempotent
+        model = nav.study_nav("S", "/S/example")
+        assert [s["key"] for s in model["sections"]][-2:] == ["frameworks", "references"]
+        assert [s["num"] for s in model["sections"]] == [1, 2, 3, 4, 5, 6, 7]
+        assert model["current"]["num"] == 6 and nav.section("references").num == 7
+
+    def test_unknown_section_key_names_the_known_ones(self):
+        with pytest.raises(KeyError, match="references"):
+            nav.register_subtab("indicators", "x", "X", "/x")
 
 
 # ── Rendered pages ────────────────────────────────────────────────────────────

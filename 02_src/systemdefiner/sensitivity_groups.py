@@ -117,7 +117,7 @@ def normalized_groups(cfg: CaseStudyConfig) -> list[SensitivityGroup]:
             continue  # at most one member varies: nothing to disentangle
         elem_label = (
             elements[elem - 1] if elem and 0 < elem <= len(elements) else
-            (f"E{elem}" if elem else "all elements")
+            (f"E{elem}" if elem else "all constituents")
         )
         parts = [pname(frm), elem_label]
         if via is not None:
@@ -173,12 +173,12 @@ def sensitivity_issues(cfg: CaseStudyConfig) -> list[dict]:
         if len(g.references) > 1:
             issues.append({"level": "error", "message": (
                 f"Sensitivity: {g.title} has {len(g.references)} reference members "
-                f"({', '.join(g.references)}) — mark exactly one."
+                f"({', '.join(g.references)}). Mark exactly one."
             )})
         elif g.needs_reference and not g.references:
             issues.append({"level": "warn", "message": (
                 f"Sensitivity: {g.title} is a normalized group without a reference "
-                "member — its PRCCs are biased towards zero. Choose one on the "
+                "member, so its PRCCs are biased towards zero. Choose one on the "
                 "Sensitivity page."
             )})
     for mp in cfg.mc_parameters:
@@ -186,6 +186,6 @@ def sensitivity_issues(cfg: CaseStudyConfig) -> list[dict]:
         if mp.sensitivity_reference and mp.enabled and pid not in grouped:
             issues.append({"level": "warn", "message": (
                 f"Sensitivity: {pid} is marked as a reference member but is not "
-                "part of a normalized group — the mark has no effect."
+                "part of a normalized group, so the mark has no effect."
             )})
     return issues

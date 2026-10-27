@@ -389,7 +389,7 @@ async def general_save(request: Request, name: str):
 
 def _calculation_ctx(cfg, error: Optional[str] = None) -> dict:
     modules = [
-        ("DSM", "Dynamic stock model — product lifetimes and cohorts",
+        ("DSM", "Dynamic stock model: product lifetimes and cohorts",
          "run_dsm_calculation", (ProcessLogic.dsm, ProcessLogic.dsm_component)),
         ("FOMP", "First-order decay in a fast and a slow pool",
          "run_fomp_calculation", (ProcessLogic.fomp,)),
@@ -431,12 +431,6 @@ async def calculation_save(request: Request, name: str):
         )
     storage.save_case_study(cfg)
     return RedirectResponse(f"/{name}/calculation?saved=1", status_code=303)
-
-
-@router.get("/{name}/indicators")
-async def indicators_page(request: Request, name: str):
-    cfg = storage.load_case_study(name)
-    return templates.TemplateResponse(request, "indicators.html", _ctx(cfg=cfg))
 
 
 @router.post("/{name}/group")

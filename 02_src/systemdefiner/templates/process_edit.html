@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Edit {{ process.name }} — {{ cfg.name }}{% endblock %}
+{% block title %}Edit {{ process.name }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "params" %}{% include "_process_header.html" %}
@@ -15,8 +15,12 @@
       <div class="field">
         <label>Logic Type</label>
         <select name="logic" data-terms="logic" id="edit-logic-select" onchange="toggleParamBlocks(this.value)">
-          {% for opt in logic_options %}
-          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %}>{{ term_label("logic", opt) }}</option>
+          {% for group, opts in grouped_options("logic", logic_options) %}
+          {% if group %}<optgroup label="{{ group }}">{% endif %}
+          {% for opt in opts %}
+          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %} title="{{ term_short("logic", opt) }}">{{ opt.value }}</option>
+          {% endfor %}
+          {% if group %}</optgroup>{% endif %}
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -25,7 +29,7 @@
         <label>Stock Configuration</label>
         <select name="stock" data-terms="stock">
           {% for opt in stock_options %}
-          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %}>{{ term_label("stock", opt) }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %} title="{{ term_short("stock", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -34,7 +38,7 @@
         <label>TC Configuration</label>
         <select name="tc_config" data-terms="tc_config">
           {% for opt in tc_options %}
-          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %}>{{ term_label("tc_config", opt) }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %} title="{{ term_short("tc_config", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -78,7 +82,7 @@
           <div class="field">
             <label>Carbon outflow (CO₂ / degraded C)</label>
             <select name="fomp_outflow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.fomp and process.fomp.outflow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -87,7 +91,7 @@
           <div class="field">
             <label>Secondary outflow (optional)</label>
             <select name="fomp_outflow_id_2">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.fomp and process.fomp.outflow_id_2 and process.fomp.outflow_id_2 == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -176,7 +180,7 @@
       <summary>DSM_Component Parameters</summary>
       <div class="details-body">
         <p class="muted" style="margin:0 0 0.75rem;font-size:0.88rem">
-          <strong>Device lifetime</strong> — whole-device end-of-life outflow (same as standard DSM).
+          <strong>Device lifetime</strong>: whole-device end-of-life outflow (same as standard DSM).
           Inflow split percentages must sum to 100%. For Normal/FoldedNormal/LogNormal fill Mean &amp; Std Dev.
           For Weibull fill Shape &amp; Scale. For Fixed fill Mean only.
         </p>
@@ -257,7 +261,7 @@
         <table id="edit-dsm-comp-table" style="width:100%;margin-bottom:0.5rem;font-size:0.88rem">
           <thead>
             <tr>
-              <th>Element</th><th>Mean lifetime (yr)</th><th>Distribution</th><th>Std (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
+              <th>Constituent</th><th>Mean lifetime (yr)</th><th>Distribution</th><th>Std (yr)</th><th>Worn-part outflow</th><th>New-part inflow</th><th></th>
             </tr>
           </thead>
           <tbody id="edit-dsm-comp-body">
@@ -282,7 +286,7 @@
               <td><input type="number" name="dsm_comp_{{ loop.index0 }}_lifetime_std" value="{{ comp.lifetime_std if comp.lifetime_std is not none else '' }}" step="any" min="0" style="width:80px"></td>
               <td>
                 <select name="dsm_comp_{{ loop.index0 }}_sparepart_outflow" style="width:200px">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows %}
                   <option value="{{ f.id }}" {% if comp.sparepart_outflow == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -290,7 +294,7 @@
               </td>
               <td>
                 <select name="dsm_comp_{{ loop.index0 }}_sparepart_inflow" style="width:200px">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows %}
                   <option value="{{ f.id }}" {% if comp.sparepart_inflow == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -327,27 +331,27 @@
         </div>
         <div class="form-grid" style="margin-top:0.75rem">
           <div class="field">
-            <label>Outflow — CH₄</label>
+            <label>Outflow: CH₄</label>
             <select name="lfg_outflow_ch4_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_ch4_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="field">
-            <label>Outflow — CO₂</label>
+            <label>Outflow: CO₂</label>
             <select name="lfg_outflow_co2_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_co2_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="field">
-            <label>Outflow — Leachate / water</label>
+            <label>Outflow: Leachate / water</label>
             <select name="lfg_outflow_leachate_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_leachate_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -393,7 +397,7 @@
           <div class="field">
             <label>Capped flow (routed output)</label>
             <select name="flowcap_capped_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.flowcap and process.flowcap.capped_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -402,7 +406,7 @@
           <div class="field">
             <label>Overflow flow (excess above cap)</label>
             <select name="flowcap_overflow_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.flowcap and process.flowcap.overflow_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -414,7 +418,7 @@
                    value="{{ process.flowcap.cap_tc_id if process.flowcap else '' }}"
                    placeholder="auto: TC_Cap_{{ '%02d' % process.id }}">
             <small class="muted">ParameterDict key under which the cap series is registered.
-              Leave blank for the default — this is the name you pick in the Scenario Manager
+              Leave blank for the default. This is the name you pick in the Scenario Manager
               or MC Parameters to vary the cap.</small>
           </div>
         </div>
@@ -450,17 +454,17 @@
           <div class="field">
             <label>System input (virgin material still needed)</label>
             <select name="input_substitution_residual_flow_id">
-              <option value="">— auto —</option>
+              <option value="">Auto</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.residual_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
-            <small class="muted">This process's boundary outflow — same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page — including per-element series for any element that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
+            <small class="muted">This process's boundary outflow, with the same to_process as the substitution flow. Leave on "auto" to derive it from whichever other outflow exists. Its demand target is defined like any other Input flow, on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page, including per-element series for any constituent that should have its own independent target here (e.g. TC in a carbon-tracking study) instead of scaling with whatever fraction of the substitution flow is used.</small>
           </div>
           <div class="field">
             <label>Substitution flow (secondary/recycled amount → downstream consumer)</label>
             <select name="input_substitution_consumed_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.consumed_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -470,7 +474,7 @@
           <div class="field">
             <label>Overflow (excess supply beyond target, optional)</label>
             <select name="input_substitution_surplus_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.surplus_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -487,7 +491,7 @@
 
         <h4 style="margin:1.25rem 0 0.5rem">Supply Flows (secondary/recycled, summed)</h4>
         <p class="muted" style="margin:0 0 0.75rem;font-size:0.88rem">
-          Each row is one inflow to this process — same-material inflows only, all summed
+          Each row is one inflow to this process: same-material inflows only, all summed
           together with no priority ordering. Only genuine inflows of this process are
           offered, so a flow can't accidentally be pointed at its own output.
         </p>
@@ -501,7 +505,7 @@
             <tr>
               <td>
                 <select name="input_substitution_supply_{{ loop.index0 }}" style="width:100%">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows if f.to_process == process.id %}
                   <option value="{{ f.id }}" {% if fid == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -525,11 +529,11 @@
           Demand target: define the time series for
           <strong>{{ input_substitution_residual_flow.id }} – {{ input_substitution_residual_flow.name }}</strong>
           (System input) on the <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a>
-          page — same editor as a plain Input process.
+          page, with the same editor as a plain Input process.
         </div>
         {% else %}
         <div class="alert alert-warn" style="margin-top:0.75rem">
-          The System input flow isn't resolved yet — set the Substitution flow above (and
+          The System input flow isn't resolved yet. Set the Substitution flow above (and
           make sure this process has exactly one other outflow) to unlock its entry on the
           <a href="/{{ cfg.name }}/flow_data">Input Flow Time Series</a> page.
         </div>
@@ -637,7 +641,7 @@ function updateDsmSplitSum() {
   const ok = Math.abs(sum - 100) < 0.05;
   fb.textContent = ok
     ? `Inflow split sums to 100% ✓`
-    : `Inflow split sums to ${(+sum.toFixed(2))}% — should be 100%`;
+    : `Inflow split sums to ${(+sum.toFixed(2))}%; it should be 100%`;
   fb.style.color = ok ? 'var(--ok-border, #2e7d32)' : 'var(--danger)';
   fb.style.fontWeight = ok ? '400' : '600';
 }
@@ -792,7 +796,7 @@ function updateDsmcSplitSum() {
   const ok = Math.abs(sum - 100) < 0.05;
   fb.textContent = ok
     ? 'Inflow split sums to 100% ✓'
-    : `Inflow split sums to ${(+sum.toFixed(2))}% — should be 100%`;
+    : `Inflow split sums to ${(+sum.toFixed(2))}%; it should be 100%`;
   fb.style.color = ok ? 'var(--ok-border, #2e7d32)' : 'var(--danger)';
   fb.style.fontWeight = ok ? '400' : '600';
 }
@@ -809,7 +813,7 @@ if (_dsmcBody) {
 const _DSM_COMP_ELEMENTS = {{ cfg.model.elements | tojson }};
 const _DSM_COMP_FLOWS = [{% for f in cfg.flows %}{"id": {{ f.id | tojson }}, "name": {{ f.name | tojson }}},{% endfor %}];
 function _dsmCompFlowOptions(selected) {
-  let opts = '<option value="">— none —</option>';
+  let opts = '<option value="">None</option>';
   _DSM_COMP_FLOWS.forEach(f => {
     const sel = f.id === selected ? ' selected' : '';
     opts += `<option value="${f.id}"${sel}>${f.id} – ${f.name}</option>`;
@@ -876,7 +880,7 @@ const _INPUT_SUB_SUPPLY_FLOWS = [
   {% for f in cfg.flows if f.to_process == process.id %}{"id": {{ f.id | tojson }}, "name": {{ f.name | tojson }}},{% endfor %}
 ];
 function _inputSubSupplyOptions(selected) {
-  let opts = '<option value="">— none —</option>';
+  let opts = '<option value="">None</option>';
   _INPUT_SUB_SUPPLY_FLOWS.forEach(f => {
     const sel = f.id === selected ? ' selected' : '';
     opts += `<option value="${f.id}"${sel}>${f.id} – ${f.name}</option>`;

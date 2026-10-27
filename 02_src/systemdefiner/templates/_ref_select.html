@@ -17,11 +17,11 @@
   <div class="ref-ms-panel"
        style="display:none;position:absolute;z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.5rem;min-width:260px;max-height:240px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,0.15)">
     {% if not references %}
-    <div class="muted" style="font-size:0.8rem">No references yet — add some on the References page.</div>
+    <div class="muted" style="font-size:0.8rem">No references yet. Add some on the References page.</div>
     {% endif %}
     {% for r in _lit %}
     {% set _disp = r.title or (r.authors ~ ((' (' ~ r.year ~ ')') if r.year else '')) or ('@' ~ r.cite_key) %}
-    <label title="@{{ r.cite_key }}{% if r.authors %} — {{ r.authors }}{% if r.year %} ({{ r.year }}){% endif %}{% endif %}{% if r.title %} — {{ r.title }}{% endif %}"
+    <label title="@{{ r.cite_key }}{% if r.authors %} · {{ r.authors }}{% if r.year %} ({{ r.year }}){% endif %}{% endif %}{% if r.title %} · {{ r.title }}{% endif %}"
            style="display:block;font-size:0.85rem;padding:0.12rem 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">
       <input type="checkbox" name="{{ field }}" value="{{ r.cite_key }}"
              onchange="var c=this.closest('.ref-ms').querySelector('.ref-ms-count');c.textContent=this.closest('.ref-ms-panel').querySelectorAll('input:checked').length"
@@ -32,7 +32,7 @@
     {% if _asm %}<div class="muted" style="font-size:0.72rem;margin:0.35rem 0 0.1rem;border-top:1px solid var(--border);padding-top:0.25rem">Assumptions</div>{% endif %}
     {% for r in _asm %}
     {% set _disp = r.title or r.note or ('@' ~ r.cite_key) %}
-    <label title="@{{ r.cite_key }}{% if r.title %} — {{ r.title }}{% endif %}{% if r.note %} — {{ r.note }}{% endif %}"
+    <label title="@{{ r.cite_key }}{% if r.title %} · {{ r.title }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}"
            style="display:block;font-size:0.85rem;padding:0.12rem 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">
       <input type="checkbox" name="{{ field }}" value="{{ r.cite_key }}"
              onchange="var c=this.closest('.ref-ms').querySelector('.ref-ms-count');c.textContent=this.closest('.ref-ms-panel').querySelectorAll('input:checked').length"

@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}MC Parameters — {{ cfg.name }}{% endblock %}
+{% block title %}MC Parameters · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Monte Carlo Parameters</h1>
 
 <div class="what-you-get">
   <div><strong>What you get from a Monte Carlo run</strong>
-    <span class="muted">— {{ cfg.model.mc_iterations }} iterations, seed {{ cfg.model.mc_seed }},
+    <span class="muted">· {{ cfg.model.mc_iterations }} iterations, seed {{ cfg.model.mc_seed }},
     {{ 'on' if cfg.model.run_monte_carlo else 'off' }} in <a href="/{{ cfg.name }}/calculation">2 · Calculation Settings</a></span>
   </div>
   <ul>
-    <li><strong>Uncertainty</strong> — how uncertain each result is: distributions, time paths, flow spread,
+    <li><strong>Uncertainty</strong>: how uncertain each result is: distributions, time paths, flow spread,
       and a comparison of outputs under the same draws (how often one pathway beats another)
       <span class="muted">(dashboard tab Uncertainty)</span></li>
-    <li><strong>Sensitivity</strong> — which sampled inputs drive that spread, as partial rank correlation (PRCC)
+    <li><strong>Sensitivity</strong>: which sampled inputs drive that spread, as partial rank correlation (PRCC)
       <span class="muted">(dashboard tab Sensitivity; reference members of normalized groups and the
       relevance rule on <a href="/{{ cfg.name }}/sensitivity">Sensitivity</a>)</span></li>
-    <li><strong>Robust scenario effects</strong> — for scenarios marked Paired MC, the effect with its own band
+    <li><strong>Scenario effects</strong>: for scenarios marked Paired MC, the effect with its own band
       <span class="muted">(dashboard tab Scenarios)</span></li>
   </ul>
 </div>
@@ -26,12 +26,12 @@
   <p class="muted" style="margin:0">
     Define which parameters are varied in the Monte Carlo simulation and their uncertainty distributions.
     Each row corresponds to one uncertain parameter. Select a distribution and fill in the relevant
-    statistics — irrelevant fields are greyed out automatically.
+    statistics; irrelevant fields are greyed out automatically.
     Parameters are only included in the MC run when <strong>Enabled</strong> is checked.
   </p>
   <p class="muted" style="margin:0.5rem 0 0;font-size:0.85rem">
     <strong>Units matter.</strong> <span class="tag">TC_…</span> transfer coefficients are
-    <strong>fractions (0–1)</strong>, not percentages — enter <code>0.3</code>, not <code>30</code>.
+    <strong>fractions (0–1)</strong>, not percentages: enter <code>0.3</code>, not <code>30</code>.
     <span class="tag">F_…</span> flows are absolute amounts; with the <em>multiply</em> operation the
     value is a multiplier near <code>1.0</code> (e.g. <code>1.1</code> for +10 %), while <em>set</em>
     replaces the flow with an absolute amount in the model's unit. A new flow row starts on
@@ -41,7 +41,7 @@
     <strong>Dynamic TCs &amp; time windows.</strong> A <span class="tag">TC_…</span> is always sampled
     as an absolute value (operation is locked to <em>set</em>). For a time-varying TC you may add the
     <strong>same TC id in several rows</strong>, each with its own <em>Start&nbsp;Yr</em>/<em>End&nbsp;Yr</em>
-    window — only those years are varied, the rest of the trajectory is untouched. Keep <em>Std&nbsp;Dev</em>
+    window. Only those years are varied, the rest of the trajectory is untouched. Keep <em>Std&nbsp;Dev</em>
     a fraction too (e.g. <code>0.05</code>, not <code>5</code>), and give windows that don't overlap.
   </p>
 </div>
@@ -82,7 +82,7 @@
                      class="param-hidden" value="{{ p.parameter_id }}">
               <select class="param-sel" style="width:100%;margin-bottom:3px"
                       onchange="onParamSelect(this)">
-                <option value="">— select —</option>
+                <option value="">Select…</option>
               </select>
               <input type="text" class="param-custom"
                      style="width:100%;display:none;font-family:monospace;font-size:0.88rem"
@@ -144,7 +144,7 @@
             <td>
               <input type="text" name="mc_{{ i }}_flow_group"
                      value="{{ p.flow_group if p.flow_group is not none else '' }}"
-                     placeholder="—" title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution — e.g. two SOC pools of the same soil. Not for TCs."
+                     placeholder="—" title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution (e.g. two SOC pools of the same soil). Not for TCs."
                      style="width:100px">
             </td>
             {% if cfg.references %}
@@ -206,7 +206,7 @@ function refMS(field, selected) {
   const item = (idx, lbl) => {
     const disp = (REF_TITLES[idx] || (REF_LABELS[idx] ? REF_LABELS[idx] + (REF_YEARS[idx] ? ' (' + REF_YEARS[idx] + ')' : '') : '') || ('@' + REFS[idx]));
     const chk = selected.includes(REFS[idx]) ? ' checked' : '';
-    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' — ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
+    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' · ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
       `<input type="checkbox" name="${field}" value="${esc(REFS[idx])}"${chk} onchange="msCount(this)">` +
       `<span class="tag">${lbl}</span> ${esc(disp).slice(0,52)}</label>`;
   };
@@ -248,7 +248,7 @@ PARAMS.filter(p => !p.scenario_only)
       .forEach(p => { if (!GROUPS[p.group]) GROUPS[p.group] = []; GROUPS[p.group].push(p); });
 
 function buildSelectOptions(selected) {
-  let html = '<option value="">— select —</option>';
+  let html = '<option value="">Select…</option>';
   Object.entries(GROUPS).forEach(([g, items]) => {
     html += `<optgroup label="${g}">`;
     items.forEach(p => {
@@ -445,7 +445,7 @@ function addRow() {
     <td><input type="number" name="mc_${i}_end_year"   step="1" min="1900" max="2300"
                placeholder="—" style="width:74px"></td>
     <td><input type="text" name="mc_${i}_flow_group" placeholder="—"
-               title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution — e.g. two SOC pools of the same soil. Not for TCs."
+               title="Rows with the same label share one draw: flows (F_…), or FOMP/DSM constants with the same distribution (e.g. two SOC pools of the same soil). Not for TCs."
                style="width:100px"></td>
     ${REFS.length ? `<td>${refMS('mc_' + i + '_refs', [])}</td>` : ''}
     <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>`;

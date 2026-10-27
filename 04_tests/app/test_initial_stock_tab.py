@@ -28,13 +28,13 @@ def _study(name, logic, stock, **proc):
     storage.save_case_study(cfg)
 
 
-def test_fomp_tab_shows_labile_share_and_steady_state_helper(client):
+def test_fomp_tab_shows_labile_share_without_steady_state_helper(client):
     _study("fomp_is", ProcessLogic.fomp, StockConfig.initial_stock_decay,
            fomp=FompParams(f_labile=0.8, k_labile=15.0, k_recalcitrant=0.05))
     r = client.get("/fomp_is/initial_stock/1")
     assert r.status_code == 200
     assert 'name="is_labile_share"' in r.text
-    assert "fillEquilibrium" in r.text
+    assert "fillEquilibrium" not in r.text  # removed: an initial stock is always an own assumption
     assert "end of the year before the first simulation year" in r.text
     assert "Decay constant" not in r.text
 

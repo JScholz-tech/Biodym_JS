@@ -12,7 +12,7 @@ import graphviz
 def plot_graphviz_flow_chart_sankey_style(
     processes_df,
     flows_df,
-    title="BioDYM System - Sankey-Style Block Flow Diagram",
+    title="BioDYM System · Sankey-Style Block Flow Diagram",
     rankdir="LR",
     ranksep=1.0,
     nodesep=0.5,

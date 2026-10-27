@@ -245,7 +245,7 @@ def _create_sankey_widgets(
     element_dropdown = Dropdown(
         options=element_items,
         value=element_items[0],
-        description="Element:",
+        description="Constituent:",
         style={"description_width": "80px"},
         layout=Layout(width="200px"),
     )
@@ -867,7 +867,7 @@ def export_sankey_json(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     elem_idx = elements.index(element)
 
     process_list = mfa_system_results.ProcessList
@@ -965,7 +965,7 @@ def export_sankey_html(
     min_flow : float, optional
         Minimum flow value to include (default 0).
     title : str, optional
-        Figure title. Defaults to "BioDYM Sankey - {element} ({year})".
+        Figure title. Defaults to "BioDYM Sankey · {element} ({year})".
 
     Returns
     -------
@@ -988,7 +988,7 @@ def export_sankey_html(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     elem_idx = elements.index(element)
 
     process_list = mfa_system_results.ProcessList
@@ -1041,7 +1041,7 @@ def export_sankey_html(
         )
     )
 
-    plot_title = title or f"BioDYM Sankey - {element} ({year})"
+    plot_title = title or f"BioDYM Sankey · {element} ({year})"
     fig.update_layout(title_text=plot_title, font_size=12, height=600)
 
     pathlib.Path(filepath).parent.mkdir(parents=True, exist_ok=True)
@@ -1083,7 +1083,7 @@ def export_sankey_csv(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     time_vector = list(mfa_system_results.Time_V)
     if year not in time_vector:
         raise ValueError(f"Year {year} not in model time vector {time_vector}")
@@ -1147,7 +1147,7 @@ def export_sankey_sankeymatic(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     time_vector = list(mfa_system_results.Time_V)
     if year not in time_vector:
         raise ValueError(f"Year {year} not in model time vector {time_vector}")
@@ -1260,7 +1260,7 @@ def export_mfa_diagram_xlsx(
 
     elements = mfa_system_results.Elements
     if element not in elements:
-        raise ValueError(f"Element '{element}' not in system elements: {elements}.")
+        raise ValueError(f"Constituent '{element}' not in the system's constituents: {elements}.")
     el_idx = elements.index(element)
 
     name_map = {p.ID: p.Name for p in mfa_system_results.ProcessList}
@@ -1533,7 +1533,7 @@ def export_sankey_batch(
                 dsm_params=dsm_params,
                 fomp_params=fomp_params,
                 min_flow=min_flow,
-                title=f"BioDYM — {element} ({year})",
+                title=f"BioDYM · {element} ({year})",
             )
             export_sankey_json(
                 mfa_system,
@@ -1560,7 +1560,7 @@ def export_sankey_batch(
                 fomp_params=fomp_params,
                 process_logic_map=process_logic_map,
                 node_positions=node_positions,
-                title=f"BioDYM — {element} ({year})",
+                title=f"BioDYM · {element} ({year})",
                 min_flow=min_flow,
             )
 

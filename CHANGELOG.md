@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - New process logic **`Splitter_Remainder`** (name provisional; one constant,
-  `engine.flow_roles.SPLITTER_REMAINDER_LOGIC`) — a Splitter whose last outflow
+  `engine.flow_roles.SPLITTER_REMAINDER_LOGIC`) — a Splitter whose remainder outflow
   takes whatever the others leave. Each outflow is a *share* (one material
   coefficient, applied to all elements alike; composition is inherited) or the
   single *remainder* (inflow minus the shares, every element, no coefficient).

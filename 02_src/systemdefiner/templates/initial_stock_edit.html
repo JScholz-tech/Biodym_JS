@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Initial Stock P{{ process.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}Initial Stock P{{ process.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "initial_stock" %}{% include "_process_header.html" %}
@@ -11,8 +11,8 @@
     ({{ cfg.model.start_year - 1 }}) for this process (<code>{{ process.stock.value }}</code>);
     stocks are measured at year end and flows during the year, as in ODYM. It takes part in the
     first simulation year. Set the total material quantity and the
-    element composition — each level is <strong>% of its parent</strong>, mirroring the
-    <a href="/{{ cfg.name }}/elements">element hierarchy</a> (same as
+    constituent composition; each level is <strong>% of its parent</strong>, mirroring the
+    <a href="/{{ cfg.name }}/elements">constituent hierarchy</a> (same as
     <a href="/{{ cfg.name }}/compositions">Flow Compositions</a>).
   </p>
 </div>
@@ -21,9 +21,17 @@
   <div class="card" style="margin-bottom:1.25rem">
     <div class="form-grid">
       <div class="field">
-        <label>Total material quantity ({{ cfg.model.unit_of_measurement or "Mg" }})</label>
-        <input type="number" name="is_material_quantity" step="any" min="0"
-               value="{{ entry.material_quantity if entry else 0.0 }}">
+        <label for="is_qty_shown">Total material quantity</label>
+        <div style="display:flex;gap:0.4rem;align-items:center">
+          <input type="number" id="is_qty_shown" step="any" min="0" style="flex:1">
+          <select id="is_qty_unit" data-view-control style="width:auto" title="Unit for entering the quantity; it is stored in the study's unit"></select>
+        </div>
+        {# The stored value, in the study's unit. The visible field shows it rounded in
+           the chosen unit; it is rewritten only when the visible field is edited, so an
+           unedited save keeps the exact number. #}
+        <input type="hidden" name="is_material_quantity" id="is_material_quantity"
+               value="{{ entry.material_quantity if entry else 0 }}">
+        <div class="muted" id="is_qty_hint" style="font-size:0.8rem"></div>
       </div>
       {% if cfg.references %}
       <div class="field">
@@ -83,50 +91,25 @@
     <div class="muted" style="font-size:0.8rem">Normal / LogNormal use mean and std dev; Uniform and Exponential use max age.</div>
     {% elif process.logic.value in ("DSM", "DSM_Component") %}
     <p class="muted" style="margin:0;font-size:0.85rem">
-      One cohort that leaves along the process's own DSM lifetime distribution (all categories,
-      weighted by their inflow split) — set the lifetimes in the process editor.
+      One cohort of age 0: the stock leaves along the process's own DSM lifetime distribution
+      (all categories, weighted by their inflow split), as a year's inflow would. Set the
+      lifetimes in the process editor. For a stock with an age distribution, choose
+      <code>Stock_with_InitialStock_Cohort</code> as the stock configuration.
     </p>
     {% elif process.logic.value == "FOMP" %}
     <p class="muted" style="margin-top:0;font-size:0.85rem">
       Decays in the process's two FOMP pools with their own decay constants. The pools hold dry
-      matter only — keep the WC fraction at 0.
+      matter only, so keep the WC fraction at 0.
     </p>
     <div class="form-grid">
       <div class="field">
-        <label>Labile share of the initial stock</label>
-        <input type="number" name="is_labile_share" id="is_labile_share" step="any" min="0" max="1"
-               value="{{ entry.labile_share if entry else 0.0 }}">
-        <div class="muted" style="font-size:0.8rem">0 = all recalcitrant (the usual reading of old soil carbon).</div>
+        <label for="is_labile_pct">Labile share of the initial stock (%)</label>
+        <input type="number" id="is_labile_pct" step="any" min="0" max="100">
+        <input type="hidden" name="is_labile_share" id="is_labile_share"
+               value="{{ entry.labile_share if entry else 0 }}">
+        <div class="muted" style="font-size:0.8rem">0 % = all recalcitrant (the usual reading of old soil carbon).</div>
       </div>
     </div>
-    {% if process.fomp %}
-    <details style="margin-top:0.75rem">
-      <summary>Fill from steady state with a constant inflow</summary>
-      <div class="details-body">
-        <p class="muted" style="margin-top:0;font-size:0.85rem">
-          A pool that has received the same inflow for a long time holds
-          S* = I·g(k)/(1−e<sup>−k</sup>) per pool (g = share of a year's inflow left at year end,
-          per the inflow timing). Uses this process's FOMP parameters
-          (f labile {{ process.fomp.f_labile }}, k labile {{ process.fomp.k_labile }},
-          k recalcitrant {{ process.fomp.k_recalcitrant }}, timing {{ process.fomp.inflow_timing }}).
-        </p>
-        <div class="form-grid">
-          <div class="field">
-            <label>Annual DM inflow (Mg DM/yr)</label>
-            <input type="number" id="eq_inflow" step="any" min="0">
-          </div>
-          <div class="field">
-            <label>Carbon content (TC/DM)</label>
-            <input type="number" id="eq_cdm" step="any" min="0" max="1">
-          </div>
-          <div class="field" style="align-self:end">
-            <button type="button" class="btn btn-secondary" onclick="fillEquilibrium()">Fill</button>
-          </div>
-        </div>
-        <div id="eq_result" class="muted" style="font-size:0.85rem"></div>
-      </div>
-    </details>
-    {% endif %}
     {% else %}
     <p class="muted" style="margin:0;font-size:0.85rem">
       {{ process.logic.value }} has no decay of its own: the initial stock stays and only the
@@ -263,7 +246,7 @@ function buildMatrix() {
   }
 
   if (!SORTED_PATHS.length) {
-    let html = `<table style="border-collapse:collapse"><thead><tr><th style="${thSt}">Element</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
+    let html = `<table style="border-collapse:collapse"><thead><tr><th style="${thSt}">Constituent</th><th style="${thSt}">% of material</th></tr></thead><tbody>`;
     ELEMENTS.forEach(e => { html += `<tr><td style="${tdSt}">${e}</td><td style="${tdSt}">${cell(e, e === ROOT_ELEM, false)}</td></tr>`; });
     return html + '</tbody></table>';
   }
@@ -286,7 +269,7 @@ function buildMatrix() {
   const covered = new Set(SORTED_PATHS.flat().filter(Boolean));
   const uncovered = ELEMENTS.filter(e => !covered.has(e));
   if (uncovered.length) {
-    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other elements (not in hierarchy)</td></tr>`;
+    html += `<tr><td colspan="${LEVELS}" style="${tdSt};color:var(--muted);font-size:0.8rem;font-style:italic">Other constituents (not in hierarchy)</td></tr>`;
     uncovered.forEach(e => {
       html += `<tr><td colspan="${LEVELS - 1}" style="${tdSt};color:var(--muted)">${e}</td><td style="${tdSt}">${cell(e, e === ROOT_ELEM, false)}</td></tr>`;
     });
@@ -313,36 +296,68 @@ updateGaps();
   dist.addEventListener('change', sync); sync();
 })();
 
-const FOMP = {{ (process.fomp.model_dump() if process.fomp else none) | tojson }};
-function setPct(elem, v) {
-  const inp = document.getElementById(`is_ci_${elem}`);
-  if (inp && !inp.readOnly) inp.value = v.toFixed(4);
-}
-function fillEquilibrium() {
-  const I = parseFloat(document.getElementById('eq_inflow').value);
-  const cdm = parseFloat(document.getElementById('eq_cdm').value);
-  const out = document.getElementById('eq_result');
-  if (!FOMP || !(I > 0) || !(cdm >= 0 && cdm <= 1)) { out.textContent = 'Enter an inflow > 0 and TC/DM in 0–1.'; return; }
-  const g = (k) => FOMP.inflow_timing === 'middle' ? Math.exp(-k / 2)
-                 : FOMP.inflow_timing === 'uniform' ? (k === 0 ? 1 : -Math.expm1(-k) / k)
-                 : Math.exp(-k);
-  const pool = (i, k) => k > 0 ? i * g(k) / -Math.expm1(-k) : NaN;
-  const sL = pool(I * FOMP.f_labile, FOMP.k_labile);
-  const sR = pool(I * (1 - FOMP.f_labile), FOMP.k_recalcitrant);
-  if (!isFinite(sL + sR)) { out.textContent = 'Steady state needs both decay constants > 0.'; return; }
-  const total = sL + sR;
-  document.querySelector('input[name="is_material_quantity"]').value = total.toPrecision(10);
-  document.getElementById('is_labile_share').value = (sL / total).toPrecision(6);
-  // Composition: dry matter only, carbon share of DM as given.
-  const carbon = ['TC', 'CC'].find(e => ELEMENTS.includes(e));
-  setPct('WC', 0); setPct('DM', 100);
-  if (carbon) setPct(carbon, cdm * 100);
-  if (ELEMENTS.includes('Ash_content')) setPct('Ash_content', 100 - cdm * 100);
-  if (ELEMENTS.includes('TOC')) setPct('TOC', 100);
-  if (ELEMENTS.includes('TIC')) setPct('TIC', 0);
-  updateGaps();
-  out.textContent = `S* = ${total.toFixed(1)} Mg DM (labile ${sL.toFixed(1)}, recalcitrant ${sR.toFixed(1)}), ` +
-                    `${(total * cdm).toFixed(1)} Mg C. Check the composition matrix, then save.`;
-}
+// ── Quantity in a chosen unit, labile share in % ───────────────────────────
+// The hidden inputs carry the stored values (study unit, fraction 0–1). The
+// visible fields show them rounded to 6 significant digits and write back only
+// when edited, so saving an untouched form keeps the exact stored numbers.
+const DATA_UNIT = {{ (cfg.model.unit_of_measurement or "Mg") | tojson }};
+const DISPLAY_UNIT = {{ cfg.model.display_unit | tojson }};
+const MASS_G = {g: 1, kg: 1e3, t: 1e6, Mg: 1e6, kt: 1e9, Gg: 1e9, Mt: 1e12, Tg: 1e12};
+// 6 significant digits, but never round away integer digits (4685437.22, not 4685440).
+const sig6 = v => (v === 0 ? '0'
+  : Math.abs(v) >= 1e5 ? String(Math.round(v * 100) / 100)
+  : String(Number(v.toPrecision(6))));
+const exact = v => Number(v.toPrecision(12));   // drops float noise of the unit factor
+
+(function () {
+  const hidden = document.getElementById('is_material_quantity');
+  const shown = document.getElementById('is_qty_shown');
+  const unitSel = document.getElementById('is_qty_unit');
+  const hint = document.getElementById('is_qty_hint');
+  if (!hidden || !shown || !unitSel) return;
+  const [base, ...rest] = DATA_UNIT.trim().split(/\s+/);
+  const suffix = rest.length ? ' ' + rest.join(' ') : '';
+  const units = base in MASS_G
+    ? [...new Set([base, 'kg', 'Mg', 'Gg', 'Tg'])].sort((a, b) => MASS_G[a] - MASS_G[b])
+    : [base];
+  const factor = u => (base in MASS_G ? MASS_G[u] / MASS_G[base] : 1);
+  unitSel.innerHTML = units.map(u => `<option value="${u}">${u}${suffix}</option>`).join('');
+  if (units.length < 2) unitSel.style.display = 'none';
+
+  const stored = () => parseFloat(hidden.value) || 0;
+  let unit = base;
+  if (DISPLAY_UNIT in MASS_G && units.includes(DISPLAY_UNIT)) {
+    unit = DISPLAY_UNIT;
+  } else if (stored() > 0) {
+    // Auto: the largest unit in which the quantity is still at least 1.
+    unit = units.filter(u => stored() / factor(u) >= 1).pop() || base;
+  }
+  unitSel.value = unit;
+
+  const showHint = () => {
+    hint.textContent = '= ' + stored().toLocaleString('en-US', {maximumFractionDigits: 2})
+                       + ' ' + DATA_UNIT + ' (stored)';
+  };
+  const render = () => { shown.value = sig6(stored() / factor(unitSel.value)); showHint(); };
+  shown.addEventListener('input', () => {
+    const v = parseFloat(shown.value);
+    hidden.value = Number.isFinite(v) ? String(exact(v * factor(unitSel.value))) : '0';
+    showHint();
+  });
+  unitSel.addEventListener('change', render);   // re-display only, stored value unchanged
+  render();
+})();
+
+(function () {
+  const hidden = document.getElementById('is_labile_share');
+  const pct = document.getElementById('is_labile_pct');
+  if (!hidden || !pct) return;
+  pct.value = sig6((parseFloat(hidden.value) || 0) * 100);
+  pct.addEventListener('input', () => {
+    const v = parseFloat(pct.value);
+    hidden.value = Number.isFinite(v) ? String(exact(v / 100)) : '0';
+  });
+})();
+
 </script>
 {% endblock %}
