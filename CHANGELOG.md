@@ -139,6 +139,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the YAML path first. A parity check found no engine input that exists only in Excel.
 
 ### Fixed
+- **KPI `Initial_Stock` is the opening stock.** `calculate_stock_analysis` reported
+  the stock at the end of the first year (ODYM stocks are year-end values), so a
+  study without an initial stock showed the first year's inflow there. It is now
+  the end-of-first-year stock minus the first year's change, i.e. the defined
+  initial stock (0 without one); the old value stays as `First_Year_End_Stock`.
+- **Scenario editor: value bounds follow the operation.** A negative `add` delta or
+  a `multiply` factor above a TC's maximum could not be saved; `replace` keeps the
+  parameter's bounds, `multiply` takes a factor >= 0, `add` any delta.
 - **Paired Monte Carlo: an untouched bounded TC group no longer differs between
   baseline and scenarios.** The rejection retry of a bounded TC group
   (`normalize_tc_updates`) and the Σ > 1 redraw of a remainder-role group drew
@@ -186,6 +194,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time paths) instead of "confidence", and show "n = … iterations, seed …".
 
 ### Changed
+- **SystemDefiner sections numbered by position, registered by key.** The public
+  SystemDefiner has six sections; the Indicator Frameworks section is gone and
+  References is section 6. Private tracks add a section with
+  `nav.register_section(..., before="references")` and sub-pages with
+  `nav.register_subtab(<section key>, ...)`; health issues and the overview refer
+  to sections by key. Section 5 is "Scenario, Uncertainty & Sensitivity
+  Management"; the System KPI description moved to 2 · Calculation Settings.
+- **Process-logic menu grouped**: Boundary, Routing, Flow splitting, Flow
+  transformation, Stocks and decay, Special, in the same order in the Glossary.
+  Dropdowns show the bare name; the short description is the tooltip and leads
+  the help line. The input-specific logics can be chosen for new processes again
+  (created with static TCs; time-varying per-inflow shares stay YAML-only).
+  Logic names are unchanged.
+- **Wording.** Nodes of the composition tree are called constituents in the
+  SystemDefiner, dashboard and plot labels (YAML keys and code names unchanged);
+  visible texts and plot titles no longer use the long dash as punctuation or
+  separator; new studies start with neutral hierarchy level names ("Level 1" ...).
+- **Dashboard KPI tables** are formatted (display unit of the plots, thousands
+  separators, sensible precision, residue below 1e-15 as 0) with a Decimals
+  selector; the Excel export keeps raw numbers.
+- **Initial stock page**: the quantity is entered in a selectable unit and the
+  FOMP labile share in %, both stored unchanged unless edited; the steady-state
+  helper is removed; `Stock_with_InitialStock_Decay` is explained per logic (DSM:
+  one cohort of age 0; FOMP: decay in the pools).
 - **Benchmark studies renamed BX → BM and completed** (group "Benchmarks",
   read-only; numbered in the order of Table 2 of the JIE article, details in its
   Supporting Information S2): `BM01_IPCC_HWP_Italy` (IPCC HWP spreadsheet,

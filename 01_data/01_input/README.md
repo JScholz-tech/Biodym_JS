@@ -54,10 +54,12 @@ sheet defines part of the system:
 | `4_1_Uncertainty_Parameters` | Monte Carlo parameter distributions |
 | `5_1_Scenario_Manager` | scenario modifications |
 
-**Process logics:** `Input`, `Output`, `Pass-through`, `Splitter`, `Splitter_Remainder`,
-`Splitter_InputSpecific`, `Transformer`, `Transformer_Remainder`,
-`Transformer_InputSpecific`, `DSM`, `DSM_Component`, `FOMP`, `LFG`, `BOM_Assembler`,
-`FlowCap`, `Input_Substitution` (the flow roles of the two `_Remainder` logics are the
+**Process logics** (grouped as in the SystemDefiner menu and Glossary):
+boundary `Input`, `Output`; routing `Pass-through`; flow splitting `Splitter`,
+`Splitter_Remainder`, `Splitter_InputSpecific`; flow transformation `Transformer`,
+`Transformer_Remainder`, `Transformer_InputSpecific`; stocks and decay `DSM`,
+`DSM_Component`, `FOMP`, `LFG`; special `FlowCap`, `Input_Substitution`,
+`BOM_Assembler` (the flow roles of the two `_Remainder` logics are the
 `2_5_Flow_Roles` sheet; `Input_Substitution` exists only in YAML).
 **TC ID convention:** every element uses `TC_E{n}_{from:02d}_{to:02d}` — `E1` = material,
 `E2` = WC, `E3` = DM, … (process IDs are 0-based; `P0` is the system boundary).
