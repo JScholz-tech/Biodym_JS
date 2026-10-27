@@ -17,23 +17,23 @@ from systemdefiner.models.config_schema import (
 # Supported units of measurement (mass). Used as a label only — the engine does
 # not convert between units, so this just keeps the model's unit consistent.
 _UOM_OPTIONS = [
-    ("g", "g — grams"),
-    ("kg", "kg — kilograms"),
-    ("t", "t — tonnes"),
-    ("Mg", "Mg — megagrams (= tonnes)"),
-    ("kt", "kt — kilotonnes"),
-    ("Gg", "Gg — gigagrams (= kilotonnes)"),
-    ("Mt", "Mt — megatonnes"),
-    ("Tg", "Tg — teragrams (= megatonnes)"),
+    ("g", "g: grams"),
+    ("kg", "kg: kilograms"),
+    ("t", "t: tonnes"),
+    ("Mg", "Mg: megagrams (= tonnes)"),
+    ("kt", "kt: kilotonnes"),
+    ("Gg", "Gg: gigagrams (= kilotonnes)"),
+    ("Mt", "Mt: megatonnes"),
+    ("Tg", "Tg: teragrams (= megatonnes)"),
 ]
 
 # Plot layout and display unit (plan 261006). The display unit converts the
 # data unit for the axes only; it never touches the model.
 _PLOT_THEME_OPTIONS = [
-    ("exploratory", "Exploratory — wide, with titles"),
-    ("jie", "JIE — 174 mm journal column"),
+    ("exploratory", "Exploratory: wide, with titles"),
+    ("jie", "JIE: 174 mm journal column"),
 ]
-_DISPLAY_UNIT_OPTIONS = [("auto", "Auto — unit of measurement")] + [
+_DISPLAY_UNIT_OPTIONS = [("auto", "Auto: unit of measurement")] + [
     (v, label) for v, label in _UOM_OPTIONS
 ]
 

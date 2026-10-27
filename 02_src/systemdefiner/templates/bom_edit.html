@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}BOM Assembly P{{ process.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}BOM Assembly P{{ process.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "bom" %}{% include "_process_header.html" %}
@@ -28,7 +28,7 @@
     <div style="display:flex;align-items:baseline;gap:1rem;margin-bottom:1rem;flex-wrap:wrap">
       <h3 style="margin:0;font-size:1rem">
         <strong>{{ row.flow.id }}</strong>
-        <span class="muted" style="font-weight:400"> — {{ row.flow.name }}</span>
+        <span class="muted" style="font-weight:400"> · {{ row.flow.name }}</span>
       </h3>
       <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.85rem;
                     font-weight:400;text-transform:none;letter-spacing:0;margin-left:auto">

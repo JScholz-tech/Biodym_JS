@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Dynamic TCs P{{ process.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}Dynamic TCs P{{ process.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "tcs" %}{% include "_process_header.html" %}
@@ -57,7 +57,7 @@
     {% set flow_rows = rows | selectattr("flow_id", "equalto", flow.id) | list %}
     {% set safe = flow.id | replace('.','_') | replace('-','_') %}
     <h3 style="margin-top:1.5rem;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
-      {{ flow.id }} — {{ flow.name }}
+      {{ flow.id }} · {{ flow.name }}
       {% if roles_supported %}
       <span style="font-size:0.85rem;font-weight:400">
         <select name="{{ role_field(flow.id) }}" class="role-select" data-flow="{{ flow.id }}">

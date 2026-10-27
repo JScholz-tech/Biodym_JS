@@ -49,9 +49,9 @@
     <a class="tab{% if nav.overview_active %} active{% endif %}" href="{{ nav.overview_href }}">Overview</a>
     {% for s in nav.sections %}
       {% if s.href %}
-      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}{% if s.key in err_secs %} — has errors{% endif %}"><span class="num">{{ s.num }}</span>{{ s.short }}{% if s.key in err_secs %}<span class="err-dot" aria-label="has errors"></span>{% endif %}</a>
+      <a class="tab{% if s.active %} active{% endif %}" href="{{ s.href }}" title="{{ s.title }}{% if s.key in err_secs %} (has errors){% endif %}"><span class="num">{{ s.num }}</span>{{ s.short }}{% if s.key in err_secs %}<span class="err-dot" aria-label="has errors"></span>{% endif %}</a>
       {% else %}
-      <span class="tab disabled" title="{{ s.title }} — coming in this release"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
+      <span class="tab disabled" title="{{ s.title }} (coming in this release)"><span class="num">{{ s.num }}</span>{{ s.short }}</span>
       {% endif %}
     {% endfor %}
   </div>

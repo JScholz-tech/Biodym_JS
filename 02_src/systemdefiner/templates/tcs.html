@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Transfer Coefficients — {{ cfg.name }}{% endblock %}
+{% block title %}Transfer Coefficients · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Transfer Coefficients</h1>
@@ -27,7 +27,7 @@
       {% set n_out = cfg.flows | selectattr("from_process", "equalto", p.id) | list | length %}
       {% set rows = cfg.transfer_coefficients | selectattr("process_id", "equalto", p.id) | list %}
       <tr>
-        <td><strong>P{{ p.id }} — {{ p.name }}</strong></td>
+        <td><strong>P{{ p.id }} · {{ p.name }}</strong></td>
         <td><span class="tag">{{ p.logic.value }}</span></td>
         <td>{{ n_in }}</td>
         <td>{{ n_out }}</td>
@@ -75,7 +75,7 @@
         {% set defined = all_entries | selectattr("values") | list %}
       {% endif %}
       <tr>
-        <td><strong>P{{ p.id }} — {{ p.name }}</strong></td>
+        <td><strong>P{{ p.id }} · {{ p.name }}</strong></td>
         <td><span class="tag">{{ p.logic.value }}</span></td>
         <td>
           {% if p.tc_config.value == "Dynamic" %}

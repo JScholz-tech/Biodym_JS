@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}{{ scenario.name }} — {{ cfg.name }}{% endblock %}
+{% block title %}{{ scenario.name }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>{{ scenario.name }}</h1>
@@ -80,7 +80,7 @@
                      class="param-hidden" value="{{ mod.parameter_name }}">
               <select class="param-sel" style="width:100%;margin-bottom:3px"
                       onchange="onParamSelect(this)">
-                <option value="">— select —</option>
+                <option value="">Select…</option>
                 {# filled by JS — avoids duplicating PARAMS list in Jinja #}
               </select>
               <input type="text" class="param-custom" style="width:100%;display:none;font-family:monospace;font-size:0.88rem"
@@ -267,7 +267,7 @@ function refMS(field, selected) {
   const item = (idx, lbl) => {
     const disp = (REF_TITLES[idx] || (REF_LABELS[idx] ? REF_LABELS[idx] + (REF_YEARS[idx] ? ' (' + REF_YEARS[idx] + ')' : '') : '') || ('@' + REFS[idx]));
     const chk = selected.includes(REFS[idx]) ? ' checked' : '';
-    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' — ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
+    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' · ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
       `<input type="checkbox" name="${field}" value="${esc(REFS[idx])}"${chk} onchange="msCount(this)">` +
       `<span class="tag">${lbl}</span> ${esc(disp).slice(0,52)}</label>`;
   };
@@ -288,7 +288,7 @@ PARAMS.forEach(p => {
 });
 
 function buildSelectOptions(selectedName) {
-  let html = '<option value="">— select —</option>';
+  let html = '<option value="">Select…</option>';
   Object.entries(GROUPS).forEach(([group, items]) => {
     html += `<optgroup label="${group}">`;
     items.forEach(p => {

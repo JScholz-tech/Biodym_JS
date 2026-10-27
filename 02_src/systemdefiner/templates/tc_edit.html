@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}TCs P{{ process.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}TCs P{{ process.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "tcs" %}{% include "_process_header.html" %}
@@ -111,7 +111,7 @@
             <td colspan="{{ cfg.model.elements | length + (2 if cfg.references else 1) + (1 if roles_supported else 0) }}"
                 style="padding-top:.9rem">
               <strong>Inflow {{ g.via_label }}</strong>
-              <span class="muted">— {{ g.via_name }}</span>
+              <span class="muted">· {{ g.via_name }}</span>
             </td>
           </tr>
           {% endif %}

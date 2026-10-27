@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Flows — {{ cfg.name }}{% endblock %}
+{% block title %}Flows · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Flows</h1>
@@ -63,18 +63,18 @@
       <div class="field">
         <label>From Process</label>
         <select name="from_process" required>
-          <option value="">— select —</option>
+          <option value="">Select…</option>
           {% for p in cfg.processes %}
-          <option value="{{ p.id }}">P{{ p.id }} — {{ p.name }}</option>
+          <option value="{{ p.id }}">P{{ p.id }} · {{ p.name }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="field">
         <label>To Process</label>
         <select name="to_process" required>
-          <option value="">— select —</option>
+          <option value="">Select…</option>
           {% for p in cfg.processes %}
-          <option value="{{ p.id }}">P{{ p.id }} — {{ p.name }}</option>
+          <option value="{{ p.id }}">P{{ p.id }} · {{ p.name }}</option>
           {% endfor %}
         </select>
       </div>

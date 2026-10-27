@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}MC Parameters — {{ cfg.name }}{% endblock %}
+{% block title %}MC Parameters · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <h1>Monte Carlo Parameters</h1>
 
 <div class="what-you-get">
   <div><strong>What you get from a Monte Carlo run</strong>
-    <span class="muted">— {{ cfg.model.mc_iterations }} iterations, seed {{ cfg.model.mc_seed }},
+    <span class="muted">· {{ cfg.model.mc_iterations }} iterations, seed {{ cfg.model.mc_seed }},
     {{ 'on' if cfg.model.run_monte_carlo else 'off' }} in <a href="/{{ cfg.name }}/calculation">2 · Calculation Settings</a></span>
   </div>
   <ul>
@@ -82,7 +82,7 @@
                      class="param-hidden" value="{{ p.parameter_id }}">
               <select class="param-sel" style="width:100%;margin-bottom:3px"
                       onchange="onParamSelect(this)">
-                <option value="">— select —</option>
+                <option value="">Select…</option>
               </select>
               <input type="text" class="param-custom"
                      style="width:100%;display:none;font-family:monospace;font-size:0.88rem"
@@ -206,7 +206,7 @@ function refMS(field, selected) {
   const item = (idx, lbl) => {
     const disp = (REF_TITLES[idx] || (REF_LABELS[idx] ? REF_LABELS[idx] + (REF_YEARS[idx] ? ' (' + REF_YEARS[idx] + ')' : '') : '') || ('@' + REFS[idx]));
     const chk = selected.includes(REFS[idx]) ? ' checked' : '';
-    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' — ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
+    return `<label title="@${esc(REFS[idx])}${REF_TITLES[idx] ? ' · ' + esc(REF_TITLES[idx]) : ''}" style="display:block;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">` +
       `<input type="checkbox" name="${field}" value="${esc(REFS[idx])}"${chk} onchange="msCount(this)">` +
       `<span class="tag">${lbl}</span> ${esc(disp).slice(0,52)}</label>`;
   };
@@ -248,7 +248,7 @@ PARAMS.filter(p => !p.scenario_only)
       .forEach(p => { if (!GROUPS[p.group]) GROUPS[p.group] = []; GROUPS[p.group].push(p); });
 
 function buildSelectOptions(selected) {
-  let html = '<option value="">— select —</option>';
+  let html = '<option value="">Select…</option>';
   Object.entries(GROUPS).forEach(([g, items]) => {
     html += `<optgroup label="${g}">`;
     items.forEach(p => {

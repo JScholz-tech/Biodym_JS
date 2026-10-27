@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Initial Stock P{{ process.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}Initial Stock P{{ process.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "initial_stock" %}{% include "_process_header.html" %}

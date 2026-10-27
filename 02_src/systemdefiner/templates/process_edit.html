@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_ref_select.html" import ref_multiselect %}
-{% block title %}Edit {{ process.name }} — {{ cfg.name }}{% endblock %}
+{% block title %}Edit {{ process.name }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 {% set active_tab = "params" %}{% include "_process_header.html" %}
@@ -82,7 +82,7 @@
           <div class="field">
             <label>Carbon outflow (CO₂ / degraded C)</label>
             <select name="fomp_outflow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.fomp and process.fomp.outflow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -91,7 +91,7 @@
           <div class="field">
             <label>Secondary outflow (optional)</label>
             <select name="fomp_outflow_id_2">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.fomp and process.fomp.outflow_id_2 and process.fomp.outflow_id_2 == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -286,7 +286,7 @@
               <td><input type="number" name="dsm_comp_{{ loop.index0 }}_lifetime_std" value="{{ comp.lifetime_std if comp.lifetime_std is not none else '' }}" step="any" min="0" style="width:80px"></td>
               <td>
                 <select name="dsm_comp_{{ loop.index0 }}_sparepart_outflow" style="width:200px">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows %}
                   <option value="{{ f.id }}" {% if comp.sparepart_outflow == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -294,7 +294,7 @@
               </td>
               <td>
                 <select name="dsm_comp_{{ loop.index0 }}_sparepart_inflow" style="width:200px">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows %}
                   <option value="{{ f.id }}" {% if comp.sparepart_inflow == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -331,27 +331,27 @@
         </div>
         <div class="form-grid" style="margin-top:0.75rem">
           <div class="field">
-            <label>Outflow — CH₄</label>
+            <label>Outflow: CH₄</label>
             <select name="lfg_outflow_ch4_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_ch4_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="field">
-            <label>Outflow — CO₂</label>
+            <label>Outflow: CO₂</label>
             <select name="lfg_outflow_co2_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_co2_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="field">
-            <label>Outflow — Leachate / water</label>
+            <label>Outflow: Leachate / water</label>
             <select name="lfg_outflow_leachate_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.lfg and process.lfg.outflow_leachate_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -397,7 +397,7 @@
           <div class="field">
             <label>Capped flow (routed output)</label>
             <select name="flowcap_capped_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.flowcap and process.flowcap.capped_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -406,7 +406,7 @@
           <div class="field">
             <label>Overflow flow (excess above cap)</label>
             <select name="flowcap_overflow_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows %}
               <option value="{{ f.id }}" {% if process.flowcap and process.flowcap.overflow_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -454,7 +454,7 @@
           <div class="field">
             <label>System input (virgin material still needed)</label>
             <select name="input_substitution_residual_flow_id">
-              <option value="">— auto —</option>
+              <option value="">Auto</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.residual_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -464,7 +464,7 @@
           <div class="field">
             <label>Substitution flow (secondary/recycled amount → downstream consumer)</label>
             <select name="input_substitution_consumed_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.consumed_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -474,7 +474,7 @@
           <div class="field">
             <label>Overflow (excess supply beyond target, optional)</label>
             <select name="input_substitution_surplus_flow_id">
-              <option value="">— none —</option>
+              <option value="">None</option>
               {% for f in cfg.flows if f.from_process == process.id %}
               <option value="{{ f.id }}" {% if process.input_substitution and process.input_substitution.surplus_flow_id == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
               {% endfor %}
@@ -505,7 +505,7 @@
             <tr>
               <td>
                 <select name="input_substitution_supply_{{ loop.index0 }}" style="width:100%">
-                  <option value="">— none —</option>
+                  <option value="">None</option>
                   {% for f in cfg.flows if f.to_process == process.id %}
                   <option value="{{ f.id }}" {% if fid == f.id %}selected{% endif %}>{{ f.id }} – {{ f.name }}</option>
                   {% endfor %}
@@ -813,7 +813,7 @@ if (_dsmcBody) {
 const _DSM_COMP_ELEMENTS = {{ cfg.model.elements | tojson }};
 const _DSM_COMP_FLOWS = [{% for f in cfg.flows %}{"id": {{ f.id | tojson }}, "name": {{ f.name | tojson }}},{% endfor %}];
 function _dsmCompFlowOptions(selected) {
-  let opts = '<option value="">— none —</option>';
+  let opts = '<option value="">None</option>';
   _DSM_COMP_FLOWS.forEach(f => {
     const sel = f.id === selected ? ' selected' : '';
     opts += `<option value="${f.id}"${sel}>${f.id} – ${f.name}</option>`;
@@ -880,7 +880,7 @@ const _INPUT_SUB_SUPPLY_FLOWS = [
   {% for f in cfg.flows if f.to_process == process.id %}{"id": {{ f.id | tojson }}, "name": {{ f.name | tojson }}},{% endfor %}
 ];
 function _inputSubSupplyOptions(selected) {
-  let opts = '<option value="">— none —</option>';
+  let opts = '<option value="">None</option>';
   _INPUT_SUB_SUPPLY_FLOWS.forEach(f => {
     const sel = f.id === selected ? ' selected' : '';
     opts += `<option value="${f.id}"${sel}>${f.id} – ${f.name}</option>`;

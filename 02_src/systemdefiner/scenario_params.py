@@ -41,7 +41,7 @@ def _build_scenario_params(cfg) -> list[dict]:
 
     ``step`` is always ``"any"``: the editors copy it onto ``<input type=number>``,
     and a finite step makes the browser reject every finer value (0.0005 with
-    step 0.001) and silently block the whole form's submit — small literature
+    step 0.001) and silently block the whole form's submit · small literature
     values could not be entered, and any other edit on the page (e.g. deleting a
     row) was lost with it.
     """
@@ -56,7 +56,7 @@ def _build_scenario_params(cfg) -> list[dict]:
         params.append(
             {
                 "name": flow.id,
-                "label": f"{flow.id} — {flow.name} ({src} → {dst})",
+                "label": f"{flow.id} · {flow.name} ({src} → {dst})",
                 "group": "Flows",
                 "type": "Flow",
                 "hint": f"{unit}/yr",
@@ -127,7 +127,7 @@ def _build_scenario_params(cfg) -> list[dict]:
 
             if proc.logic in _TRANSFORMER_LOGICS:
                 # TC naming mirrors yaml_to_excel_dataframes: n = idx+1 (1-based),
-                # TC_E{n}_from_to for every element incl. material (E1) — same
+                # TC_E{n}_from_to for every element incl. material (E1) · same
                 # convention for static and dynamic TCs (see data_loader.py
                 # 2_2_static_TCs / 2_3_dynamic_TCs).
                 for e_idx, elem in enumerate(cfg.model.elements):
@@ -143,10 +143,10 @@ def _build_scenario_params(cfg) -> list[dict]:
                         {
                             "name": tc_pname,
                             "label": (
-                                f"{tc_pname} — {flow.name} | {elem} (E{n})"
+                                f"{tc_pname} · {flow.name} | {elem} (E{n})"
                                 f"{via_note}{cur_str}"
                             ),
-                            "group": f"TCs — Transformer (per constituent){group_note}",
+                            "group": f"TCs: Transformer (per constituent){group_note}",
                             "type": "TC",
                             "hint": f"fraction 0–1  ({elem})",
                             "step": "any",
@@ -166,10 +166,10 @@ def _build_scenario_params(cfg) -> list[dict]:
                     {
                         "name": mat_tc_name,
                         "label": (
-                            f"{mat_tc_name} — {flow.name} | material"
+                            f"{mat_tc_name} · {flow.name} | material"
                             f"{via_note}{cur_str}"
                         ),
-                        "group": f"TCs — Splitter / DSM (material){group_note}",
+                        "group": f"TCs: Splitter / DSM (material){group_note}",
                         "type": "TC",
                         "hint": "fraction 0–1  (material)",
                         "step": "any",
@@ -191,7 +191,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                 [
                     {
                         "name": f"P{pid:02d}_DSM_Inflow_Split_[%]_Cat_{ci}",
-                        "label": f"P{pid:02d} {pn} — Inflow Split Cat {ci} ({cat_label})",
+                        "label": f"P{pid:02d} {pn} · Inflow Split Cat {ci} ({cat_label})",
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "fraction 0–1",
@@ -201,7 +201,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     },
                     {
                         "name": f"P{pid:02d}_DSM_Lifetime_Mean_Cat_{ci}",
-                        "label": f"P{pid:02d} {pn} — Lifetime Mean Cat {ci} ({cat_label})",
+                        "label": f"P{pid:02d} {pn} · Lifetime Mean Cat {ci} ({cat_label})",
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "years",
@@ -211,7 +211,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     },
                     {
                         "name": f"P{pid:02d}_DSM_Lifetime_StdDev_Cat_{ci}",
-                        "label": f"P{pid:02d} {pn} — Lifetime Std Dev Cat {ci} ({cat_label})",
+                        "label": f"P{pid:02d} {pn} · Lifetime Std Dev Cat {ci} ({cat_label})",
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "years",
@@ -221,7 +221,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     },
                     {
                         "name": f"P{pid:02d}_DSM_Lifetime_Shape_Cat_{ci}",
-                        "label": f"P{pid:02d} {pn} — Weibull Shape Cat {ci} ({cat_label})",
+                        "label": f"P{pid:02d} {pn} · Weibull Shape Cat {ci} ({cat_label})",
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "shape k>0",
@@ -231,7 +231,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                     },
                     {
                         "name": f"P{pid:02d}_DSM_Lifetime_Scale_Cat_{ci}",
-                        "label": f"P{pid:02d} {pn} — Weibull Scale Cat {ci} ({cat_label})",
+                        "label": f"P{pid:02d} {pn} · Weibull Scale Cat {ci} ({cat_label})",
                         "group": "DSM",
                         "type": "DSM",
                         "hint": "scale λ>0",
@@ -252,7 +252,7 @@ def _build_scenario_params(cfg) -> list[dict]:
             [
                 {
                     "name": f"P{pid:02d}_Inflow_fraction_f (Labile pool)",
-                    "label": f"P{pid:02d} {pn} — Inflow frac labile",
+                    "label": f"P{pid:02d} {pn} · Inflow frac labile",
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "fraction 0–1",
@@ -262,7 +262,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                 },
                 {
                     "name": f"P{pid:02d}_decay_k1 (Labile pool)",
-                    "label": f"P{pid:02d} {pn} — k labile",
+                    "label": f"P{pid:02d} {pn} · k labile",
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "yr⁻¹",
@@ -272,7 +272,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                 },
                 {
                     "name": f"P{pid:02d}_Inflow_fraction_f (Recalcitrant pool)",
-                    "label": f"P{pid:02d} {pn} — Inflow frac recalcitrant (no effect: engine uses 1 − labile)",
+                    "label": f"P{pid:02d} {pn} · Inflow frac recalcitrant (no effect: engine uses 1 − labile)",
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "fraction 0–1 (inert; vary the labile fraction instead)",
@@ -282,7 +282,7 @@ def _build_scenario_params(cfg) -> list[dict]:
                 },
                 {
                     "name": f"P{pid:02d}_decay_k2 (Recalcitrant pool)",
-                    "label": f"P{pid:02d} {pn} — k recalcitrant",
+                    "label": f"P{pid:02d} {pn} · k recalcitrant",
                     "group": "FOMP",
                     "type": "FOMP",
                     "hint": "yr⁻¹",
@@ -312,7 +312,7 @@ def _build_scenario_params(cfg) -> list[dict]:
         params.append(
             {
                 "name": cap_id,
-                "label": f"P{proc.id:02d} {proc.name} — capacity cap",
+                "label": f"P{proc.id:02d} {proc.name} · capacity cap",
                 "group": "FlowCap",
                 "type": "",
                 "hint": f"{unit}/yr cap",
@@ -325,7 +325,7 @@ def _build_scenario_params(cfg) -> list[dict]:
     # ── Input_Substitution: no bespoke catalog entry needed ─────────────────────
     # Its demand target lives on a normal flow_data-driven flow, so it's already
     # covered by the generic "Flows" catalog entries above (every flow gets one,
-    # keyed by its Flow_ID) — no special-casing required.
+    # keyed by its Flow_ID) · no special-casing required.
 
     # ── Initial stocks ─────────────────────────────────────────────────────────
     # Applied by apply_scenario's "IS" branch. The MC engine has no IS support,
@@ -336,7 +336,7 @@ def _build_scenario_params(cfg) -> list[dict]:
         params.append(
             {
                 "name": f"P{pid:02d}_IS_material_quantity[UoM]",
-                "label": f"P{pid:02d} {pn} — initial stock quantity",
+                "label": f"P{pid:02d} {pn} · initial stock quantity",
                 "group": "Initial Stock",
                 "type": "IS",
                 "hint": unit,
@@ -352,7 +352,7 @@ def _build_scenario_params(cfg) -> list[dict]:
             params.append(
                 {
                     "name": f"P{pid:02d}_IS_E{e_idx + 1}_[%]({elem})",
-                    "label": f"P{pid:02d} {pn} — initial stock {elem} fraction",
+                    "label": f"P{pid:02d} {pn} · initial stock {elem} fraction",
                     "group": "Initial Stock",
                     "type": "IS",
                     "hint": f"fraction 0–1  ({elem})",

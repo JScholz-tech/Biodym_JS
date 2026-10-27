@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Edit {{ flow.id }} — {{ cfg.name }}{% endblock %}
+{% block title %}Edit {{ flow.id }} · {{ cfg.name }}{% endblock %}
 
 {% block content %}
-<h1>Edit Flow — {{ flow.id }}</h1>
+<h1>Edit Flow {{ flow.id }}</h1>
 
 {% if flow_error %}
 <div class="alert alert-err">{{ flow_error }}</div>
@@ -26,7 +26,7 @@
         <select name="from_process" required>
           {% for p in cfg.processes %}
           <option value="{{ p.id }}" {% if p.id == flow.from_process %}selected{% endif %}>
-            P{{ p.id }} — {{ p.name }}
+            P{{ p.id }} · {{ p.name }}
           </option>
           {% endfor %}
         </select>
@@ -36,7 +36,7 @@
         <select name="to_process" required>
           {% for p in cfg.processes %}
           <option value="{{ p.id }}" {% if p.id == flow.to_process %}selected{% endif %}>
-            P{{ p.id }} — {{ p.name }}
+            P{{ p.id }} · {{ p.name }}
           </option>
           {% endfor %}
         </select>

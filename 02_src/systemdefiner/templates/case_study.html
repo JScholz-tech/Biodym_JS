@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ cfg.name }} — bioDYM SystemDefiner{% endblock %}
+{% block title %}{{ cfg.name }} · bioDYM SystemDefiner{% endblock %}
 
 {% block content %}
 {% set health_errors = health | selectattr('level', 'equalto', 'error') | list %}
@@ -19,7 +19,7 @@
 
 {% if study_has_diagram(cfg.name) %}
 <a class="overview-diagram" href="/{{ cfg.name }}/diagram" target="_blank" rel="noopener" title="Open full size">
-  <img src="/{{ cfg.name }}/diagram" alt="System diagram — {{ cfg.name }}">
+  <img src="/{{ cfg.name }}/diagram" alt="System diagram of {{ cfg.name }}">
 </a>
 {% endif %}
 

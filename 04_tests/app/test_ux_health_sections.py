@@ -86,8 +86,8 @@ def test_tab_bar_marks_sections_with_errors(client):
     html = client.get("/Broken/flows").text
     # Errors sit in §1 (element name) and §4 (dangling flow); §3 only warns.
     assert html.count('class="err-dot"') == 2
-    assert 'title="General System Configuration — has errors"' in html
-    assert 'title="Flow Definition — has errors"' in html
+    assert 'title="General System Configuration (has errors)"' in html
+    assert 'title="Flow Definition (has errors)"' in html
 
 
 def test_clean_study_has_no_dots_and_reads_ready(client, isolated_case_studies):

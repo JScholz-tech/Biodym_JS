@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Calculation Settings — {{ cfg.name }}{% endblock %}
+{% block title %}Calculation Settings · {{ cfg.name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -127,7 +127,7 @@
   {% if m.solver_atol != 1e-8 %}{% set _ = solver_nondefault.append('atol ' ~ m.solver_atol) %}{% endif %}
   {% if m.solver_strict %}{% set _ = solver_nondefault.append('strict') %}{% endif %}
   <details class="card collapsible">
-    <summary>Solver <span class="muted">— {% if solver_nondefault %}{{ solver_nondefault | join(' · ') }}{% else %}defaults{% endif %}</span></summary>
+    <summary>Solver <span class="muted">({% if solver_nondefault %}{{ solver_nondefault | join(' · ') }}{% else %}defaults{% endif %})</span></summary>
     <div class="form-grid" style="margin-top:0.75rem">
       <div class="field">
         <label for="solver_max_iterations">Max iterations</label>
