@@ -22,6 +22,13 @@ def _new_study(client, name="Nav"):
 
 # ── Navigation model ──────────────────────────────────────────────────────────
 
+@pytest.fixture(autouse=True)
+def _public_sections_only(monkeypatch):
+    # A private track (e.g. on diss/dissertation) may have registered its own
+    # section at import; these tests check the public navigation.
+    monkeypatch.setattr(nav, "SECTIONS", [s for s in nav.SECTIONS if s.key in nav.CORE_KEYS])
+
+
 class TestStudyNav:
     def test_six_numbered_sections(self):
         model = nav.study_nav("S", "/S")
@@ -85,7 +92,7 @@ class TestStudyNav:
 
     def test_unknown_section_key_names_the_known_ones(self):
         with pytest.raises(KeyError, match="references"):
-            nav.register_subtab("indicators", "x", "X", "/x")
+            nav.register_subtab("no_such_section", "x", "X", "/x")
 
 
 # ── Rendered pages ────────────────────────────────────────────────────────────

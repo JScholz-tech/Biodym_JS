@@ -73,6 +73,9 @@ SECTIONS: list[Section] = [
     ]),
 ]
 
+#: Keys of the public sections, fixed before any private track registers its own.
+CORE_KEYS: tuple[str, ...] = tuple(s.key for s in SECTIONS)
+
 
 def section(key: str) -> Section:
     """The section with this key (KeyError naming the known keys otherwise)."""

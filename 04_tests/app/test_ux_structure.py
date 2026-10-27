@@ -49,9 +49,12 @@ def test_all_t14_pages_render(client, t14):
 # ── Overview ──────────────────────────────────────────────────────────────────
 
 class TestOverview:
-    def test_is_a_read_view_with_six_sections(self, client, t14):
+    def test_is_a_read_view_with_one_row_per_section(self, client, t14):
+        from systemdefiner import nav
+
         html = client.get(f"/{t14}").text
-        assert html.count('class="section-row') == 6
+        # 6 public sections, plus any section a private track registered.
+        assert html.count('class="section-row') == len(nav.SECTIONS)
         assert "<form" not in html.split('<main>')[1]          # no forms on the overview
         assert "Ready to calculate" in html or "error" in html
 
