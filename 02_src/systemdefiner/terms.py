@@ -2,7 +2,7 @@
 
 One file feeds all three, so an explanation is written once. Templates use:
 
-    {{ term_label("logic", value) }}   ->  "DSM — dynamic stock with product lifetimes"
+    {{ term_label("logic", value) }}   ->  "DSM: dynamic stock with product lifetimes"
     <select data-terms="logic"> + <div class="term-help"></div>   (base.html fills it)
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ def term_label(section_id: str, key) -> str:
     """Dropdown label: the stored value plus its one-line explanation."""
     value = getattr(key, "value", key)
     short = term(section_id, key).get("short")
-    return f"{value} — {short}" if short else str(value)
+    return f"{value}: {short}" if short else str(value)
 
 
 @lru_cache(maxsize=1)

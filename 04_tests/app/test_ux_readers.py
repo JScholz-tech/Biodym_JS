@@ -162,7 +162,7 @@ class TestTerms:
                 assert t.get("short") and t.get("long"), (section, v)
 
     def test_label_keeps_the_stored_value_first(self):
-        assert terms.term_label("logic", "DSM").startswith("DSM — ")
+        assert terms.term_label("logic", "DSM").startswith("DSM: ")
         assert terms.term_label("logic", "Unknown") == "Unknown"
 
     def test_glossary_is_generated_from_the_catalogue(self, client):
@@ -175,4 +175,4 @@ class TestTerms:
                                   "elements": "material"})
         html = client.get("/S/processes").text
         assert 'data-terms="logic"' in html and 'class="term-help"' in html
-        assert "Splitter — divides the inflow by fixed shares" in html
+        assert "Splitter: divides the inflow by fixed shares" in html
