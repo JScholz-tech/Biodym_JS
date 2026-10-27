@@ -40,8 +40,8 @@ BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzi
 ### Process Logic & Configuration
 - **bioDYM SystemDefiner** - Visual web app for defining case studies and exporting YAML configs
   (`uv run biodym` starts it together with the dashboard)
-- **YAML-only workflow** - Run the full engine from a `config.yaml` without an Excel file
-- **Excel-based Configuration** - Pure data input via Excel Systemmanager, no programming required
+- **One model file** - The SystemDefiner stores the whole model in one `config.yaml`, which the engine reads directly
+- **Excel input (deprecated)** - Excel Systemmanager workbooks still load in v1.6 with a warning and are removed in v1.7.0; import an existing workbook once in the SystemDefiner
 - **Interactive Jupyter Notebook** - Step-by-step analysis workflow with guided execution
 - **Process Logic Types** - Splitter, Transformer, DSM, FOMP, LFG, BOM, FlowCap, and more
 - **Initial Stocks** - Processes can start with a pre-existing stock; how it leaves follows the process logic (DSM lifetimes or age cohorts, FOMP pools)
@@ -91,19 +91,20 @@ conda env create -f environment.yml
 conda activate biodym_env
 ```
 
-### 2. Prepare Your Data
+### 2. Define Your System
 
-The bundled BioDYM Systemmanager template is a **complete, runnable example** — the
-workflow notebook points at it by default, so you can run a full analysis with no
-setup. To build your own system, copy it to a working location and edit it. The
-Excel file contains all system configuration, processes, flows, and parameters:
+Start the SystemDefiner and the dashboard together:
 
 ```bash
-# Copy the template to your working location
-cp 01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm my_analysis.xlsm
+uv run biodym
 ```
 
-> **Note**: `my_analysis.xlsm` is just a placeholder name — use any filename you prefer.
+The SystemDefiner opens in the browser with the tutorial studies (T01, T02, …), each
+a complete, runnable example. Create a new study or copy a tutorial; everything you
+enter is saved to `01_data/01_input/case_studies/<study>/config.yaml`.
+
+> **Excel workbooks** from earlier versions still load in v1.6 but are deprecated
+> (removed in v1.7.0). Import a workbook once in the SystemDefiner to get a `config.yaml`.
 
 ### 3. Run Your Analysis
 
@@ -113,7 +114,7 @@ cp 01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm my_
 uv run voila 01_BioDYM_Dashboard.ipynb
 ```
 
-A clean browser interface opens — pick a study (or "Other file…" for an Excel file) and click Run. No coding required. Exports go to `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM version, seed).
+A clean browser interface opens: pick a study and click Run. No coding required. Exports go to `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM version, seed).
 
 **🔬 Option B: Jupyter Notebook (recommended for developers)**
 
@@ -125,33 +126,31 @@ uv run jupyter lab
 jupyter lab
 
 # Then open 00_BioDYM_Workflow.ipynb
-# Update the input_file path in the notebook to point to your Excel or YAML file
+# Set input_file in Section 1.2 to your study's config.yaml (default: tutorial T01)
 ```
 
 ## 📖 Getting Started
 
-### Understanding the Excel Input File
+### The SystemDefiner Sections
 
-Your Excel file contains several sheets that define your material flow system:
+A study is defined in six numbered sections of the SystemDefiner, stored together in
+its `config.yaml`:
 
-- **`0_Configuration`** - Main settings (time range, elements, analysis options)
-- **`1_1_Definition_Flows`** - Define all material flows in your system
-- **`1_2_Data_Flows`** - Flow data over time
-- **`2_1_Definition_Processes`** - Define processes and their logic types
-- **`2_2_static_TCs`** - Static process transfer coefficients
-- **`2_3_dynamic_TCs`** - Dynamic transfer coefficients over time
-- **`2_4_Initial_Stock`** - Initial stock levels and stock-outflow TCs
-- **`3_1_Definition_DSM`** - Dynamic Stock Model parameters
-- **`3_2_Definition_FOMP`** - First-Order Mineralization Process parameters
-- **`4_1_Uncertainty_Parameters`** - Monte Carlo uncertainty definitions
-- **`5_1_Scenario_Manager`** - Scenario definitions for comparison
-- **`6_1_Reference_Manager`** - Reference Manager and assumptions
+1. **General System Configuration** - time range, unit, elements and their hierarchy
+2. **Calculation Settings** - modules (DSM, FOMP, LFG), scenario runs, Monte Carlo, solver
+3. **Process Definition** - processes, their logic types and transfer coefficients
+4. **Flow Definition** - flows, flow compositions and input data
+5. **Scenario, Uncertainty & Sensitivity Management** - scenarios, MC parameters, sensitivity
+6. **Reference Manager** - literature references and assumptions
+
+The Excel Systemmanager sheets (`0_Configuration`, `1_1_Definition_Flows`, …) are the
+deprecated predecessor of these sections; see `01_data/01_input/README.md`.
 
 
 ### Running Your First Analysis
 
 1. **Open the Notebook**: Start Jupyter Lab and open `00_BioDYM_Workflow.ipynb`
-2. **Set Your Input File**: Update the `input_file` variable to point to your Excel file
+2. **Set Your Input File**: Set `input_file` to your study's `config.yaml` (default: tutorial T01)
 3. **Run All Cells**: Execute the notebook cells in order (Kernel → Restart & Run All)
 4. **Explore Results**: Interactive visualizations will appear automatically
 5. **Export Data**: Results are saved to Excel files in `01_data/02_output/<study>/`
@@ -172,18 +171,18 @@ from the repository root.
   - `plotting/` - Visualization modules and interactive charts
   - `reporting/` - KPI dashboards and reports
   - `systemdefiner/` - bioDYM SystemDefiner web app
-- **`06_framework/`** - ODYM framework and BioDYM extensions
-- **`04_tests/`** - Comprehensive test suite with unit and integration tests
+- **`06_framework/`** - Vendored copy of the ODYM framework (MIT; `LICENSE` and `PROVENANCE.md` inside)
+- **`04_tests/`** - Test suite: unit and integration tests, golden regression references, analytical benchmarks
 
 ### Data & Configuration
 - **`01_data/`** - Input/output data and examples
-  - `01_input/template/` - Blank Excel Systemmanager (starting point for Excel workflow)
-  - `01_input/case_studies/T01_…T14_*/` - Tutorial studies (pre-loaded in SystemDefiner)
-  - `02_output/` - Analysis results and exports
-- **`03_studies/`** - Published case studies
+  - `01_input/template/` - Excel Systemmanager template (deprecated input, removed in v1.7.0)
+  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM09` (pre-loaded in the SystemDefiner); your own studies are saved here too
+  - `02_output/<study>/` - Results and exports, one folder per study (layout in `02_output/README.md`)
+- **`03_studies/`** - Published case studies with input, figures and citation (see `03_studies/README.md`)
 
 ### Documentation & Notebooks
-- **`05_docs/`** - User manual (PDF) and documentation
+- **`05_docs/`** - User manual (PDF), data-structure diagram and documentation index
 - **`00_BioDYM_Workflow.ipynb`** - Main analysis notebook
 - **`01_BioDYM_Dashboard.ipynb`** - Voilà dashboard
 - **`GETTING_STARTED_FROM_ZERO.md`** - Step-by-step onboarding guide
@@ -192,15 +191,9 @@ from the repository root.
 
 ## 📊 Example Studies
 
-### Included Template
-
-The repository includes the BioDYM Systemmanager template:
-
-- **`01_data/01_input/template/260503_bioDYM_Systemmanager_template_final.xlsm`** — Complete, runnable example system; also the starting point for a new analysis (the workflow notebook uses it by default)
-
 ### Tutorial Studies
 
-Tutorial studies T01–T17 and T30–T32 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31) and circular flows (T32). The benchmark studies `BM01`–`BM09` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases and Urban Mine Platform composition data, and are compared with those references.
+Tutorial studies T01–T17 and T30–T34 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01, the workflow notebook's default input) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31), circular flows (T32), Transformer flow roles (T33) and Splitter_Remainder (T34). Numbers T18–T29 are reserved for tutorials that are not released yet. The benchmark studies `BM01`–`BM09` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases and Urban Mine Platform composition data, and are compared with those references.
 
 ### Published Case Study
 
@@ -209,7 +202,7 @@ Tutorial studies T01–T17 and T30–T32 (plus variants such as T02b–T02e, T03
 ### Generated Outputs
 
 The workflow and the dashboard write each study's results to its own folder,
-`01_data/02_output/<study>/` (the case-study folder name, or the Excel file name):
+`01_data/02_output/<study>/` (the case-study folder name; for a legacy Excel input, the file name):
 
 | Folder / file | Content |
 |---------------|---------|
@@ -285,8 +278,7 @@ The workflow and the dashboard write each study's results to its own folder,
 
 ```mermaid
 graph LR
-    A[Excel Systemmanager] --> C[BioDYM Engine]
-    B[SystemDefiner + config.yaml] --> C
+    B[SystemDefiner + config.yaml] --> C[BioDYM Engine]
     C --> D[Mass Balance]
     C --> E[Flow & Stock Dynamics]
     C --> F[Monte Carlo / Scenarios]

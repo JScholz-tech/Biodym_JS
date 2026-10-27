@@ -31,9 +31,23 @@ A machine-readable citation is provided in [CITATION.bib](CITATION.bib).
 
 ## Reproducing the Results
 
-1. Open `input/260218_bioDYM_Systemmanager_template_DGAW_Weizenstroh_final.xlsm` in Excel.
-2. Run the BioDYM workflow notebook (`00_BioDYM_Workflow.ipynb`) from the repository root.
-3. Output figures will be written to `01_data/02_output/figures/`.
+**Made with bioDYM v1.0.0** (Zenodo: [10.5281/zenodo.18759081](https://doi.org/10.5281/zenodo.18759081)).
+Use that version to reproduce the published figures exactly:
+
+1. Check out or download bioDYM v1.0.0.
+2. In the workflow notebook (`00_BioDYM_Workflow.ipynb`), set `input_file` to
+   `03_studies/26_Weizenstroh_DGAW/input/260218_bioDYM_Systemmanager_template_DGAW_Weizenstroh_final.xlsm`.
+3. Run all cells from the repository root.
+
+**Status under bioDYM v1.6.0** (checked 2026-10-24): the Excel input still loads, with
+the deprecation warning for Excel input (removed in v1.7.0), and the deterministic
+model runs. The Monte Carlo step stops at the input validation added since v1.0.0,
+which rejects 7 rows of the sheet `4_1_Uncertainty_Parameters`: three uniform ranges
+with min > max (`P07_Inflow_fraction_f (Recalcitrant pool)`,
+`P08_Inflow_fraction_f (Labile pool)`, `P08_decay_k1 (Labile pool)`), two rows that
+sample the recalcitrant inflow fraction (fixed at 1 − labile fraction by the FOMP
+engine, so the draw was discarded), and one normal distribution without mean and
+standard deviation (`TC_E3_09_07`). The input file is kept as published.
 
 ## License
 

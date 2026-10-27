@@ -6,7 +6,7 @@ the steps in order.
 
 > **What is BioDYM?** A tool that analyses how biological materials (straw, compost,
 > organic waste, carbon…) flow and accumulate through a system over time. You give it
-> data (an Excel file or a config you build in a visual editor), and it produces
+> data (a model you build in a visual editor, the SystemDefiner), and it produces
 > charts, mass balances, and tables.
 
 **Estimated time:** 30–45 minutes, most of it waiting for downloads.
@@ -192,22 +192,26 @@ Your browser opens **Jupyter Lab**. In the file list on the left, double-click
 **Kernel → Restart Kernel and Run All Cells**. The notebook runs top to bottom and
 produces all the charts and tables.
 
-- It already points at a working example file, so it runs out of the box.
-- To use your own data, find the cell near the top that sets `input_file = ...` and
-  change it to your own Excel file or `config.yaml`, then run all cells again.
+- It already points at a working example (tutorial T01), so it runs out of the box.
+- To use your own model, find the cell near the top that sets `input_file = ...` and
+  change it to your study's `config.yaml` (built in the SystemDefiner, option C), then
+  run all cells again.
 
 When finished, go back to the terminal and press `Ctrl+C` to shut Jupyter down.
 
-### C) The SystemDefiner — build your own system visually (optional)
+### C) The SystemDefiner — build your own system visually
 
-If you want to design your own system without editing Excel by hand:
+This is where you define your own model:
 
 ```powershell
 uv run python -m systemdefiner
 ```
 
 Then open **http://localhost:8001** in your browser. Lay out your processes and
-flows, and export a `config.yaml` that you can feed into the notebook (option B).
+flows; everything is saved to `01_data/01_input/case_studies/<study>/config.yaml`,
+which the dashboard (A) and the notebook (B) read. An Excel workbook from an earlier
+BioDYM version can be imported here once (Excel input is deprecated and removed in
+v1.7.0).
 Press `Ctrl+C` in the terminal to stop it.
 
 ---
@@ -228,8 +232,8 @@ uv sync
 - `git pull` downloads the latest code changes.
 - `uv sync` installs any new or updated libraries the new version needs.
 
-That's the whole update. Your own files in `01_data/` (Excel inputs, outputs, your
-`config.yaml`) are left untouched.
+That's the whole update. Your own files in `01_data/` (your studies' `config.yaml`,
+outputs) are left untouched.
 
 > **If `git pull` reports a conflict** (because you edited a tracked file), the
 > simplest fix is to copy your changed file somewhere safe, run

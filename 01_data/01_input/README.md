@@ -1,30 +1,27 @@
 # BioDYM Input Files
 
-A BioDYM model can be defined in **two interchangeable formats**. Both feed the
-same engine — pick whichever suits you.
+A BioDYM model is defined in the **bioDYM SystemDefiner** (`uv run biodym`) and stored
+as one `config.yaml` per study. The workflow notebook and the Voilà dashboard read
+that file directly.
 
-| Format | File | Authored with | Best for |
+| Format | File | Authored with | Status |
 |---|---|---|---|
-| **Excel Systemmanager** | `*.xlsm` | Excel (the `template/` workbook) | spreadsheet users, bulk data entry |
-| **YAML config** | `config.yaml` | the **bioDYM SystemDefiner** web app (`uv run python -m systemdefiner`) | visual editing, version control, web workflow |
-
-Both are loaded the same way — set `input_file` in `00_BioDYM_Workflow.ipynb`, or
-enter the path in the Voilà dashboard. The notebook/dashboard auto-detect the
-extension (`.xlsm`/`.xlsx` → Excel, `.yaml`/`.yml` → YAML).
+| **YAML config** | `config.yaml` | the **bioDYM SystemDefiner** web app | the model input |
+| **Excel Systemmanager** | `*.xlsm` | Excel (the `template/` workbook) | **deprecated**: still loads in v1.6 with a warning, removed in v1.7.0; import a workbook once in the SystemDefiner |
 
 ## Folder layout
 
 ```
 01_data/01_input/
   README.md      ← this file
-  template/      ← blank Excel Systemmanager template (the Excel-format reference)
+  template/      ← Excel Systemmanager template (deprecated input, removed in v1.7.0)
   case_studies/  ← SystemDefiner working directory
-    T01_…/       ← tutorial studies (T01_…, T30_…) + BX benchmarks     [tracked]
+    T01_…/       ← tutorial studies (T01_…, T30_…) + BM benchmarks     [tracked]
     <your study>/← your own studies                                  [not tracked]
   <other files>  ← your own working inputs                           [not tracked]
 ```
 
-Only `template/`, this `README.md`, the **tutorial studies** and the **BX benchmark
+Only `template/`, this `README.md`, the **tutorial studies** and the **BM benchmark
 studies** are committed to git. Tutorials are ordinary SystemDefiner studies named
 `T##_…` (e.g. `T01_First_MFA`; variants such as `T02b_…` are tracked by explicit
 `.gitignore` exceptions)
@@ -35,9 +32,10 @@ gitignored.
 
 ---
 
-## Excel Systemmanager structure (`.xlsm`)
+## Excel Systemmanager structure (`.xlsm`, deprecated)
 
-One workbook; each sheet defines part of the system:
+Legacy input, kept for reference until its removal in v1.7.0. One workbook; each
+sheet defines part of the system:
 
 | Sheet | Defines |
 |---|---|
@@ -56,15 +54,17 @@ One workbook; each sheet defines part of the system:
 | `4_1_Uncertainty_Parameters` | Monte Carlo parameter distributions |
 | `5_1_Scenario_Manager` | scenario modifications |
 
-**Process logics:** `Input`, `Output`, `Pass-through`, `Splitter`, `Transformer`,
-`Splitter_InputSpecific`, `Transformer_InputSpecific`, `DSM`, `DSM_Component`, `FOMP`,
-`LFG`, `BOM_Assembler`, `FlowCap`, `Input_Substitution`.
+**Process logics:** `Input`, `Output`, `Pass-through`, `Splitter`, `Splitter_Remainder`,
+`Splitter_InputSpecific`, `Transformer`, `Transformer_Remainder`,
+`Transformer_InputSpecific`, `DSM`, `DSM_Component`, `FOMP`, `LFG`, `BOM_Assembler`,
+`FlowCap`, `Input_Substitution` (the flow roles of the two `_Remainder` logics are the
+`2_5_Flow_Roles` sheet; `Input_Substitution` exists only in YAML).
 **TC ID convention:** every element uses `TC_E{n}_{from:02d}_{to:02d}` — `E1` = material,
 `E2` = WC, `E3` = DM, … (process IDs are 0-based; `P0` is the system boundary).
 
 ## YAML config structure (`config.yaml`)
 
-Produced by the SystemDefiner; the same information as the workbook, as nested keys:
+Produced by the SystemDefiner; the model input:
 
 ```yaml
 schema_version: "1.0"

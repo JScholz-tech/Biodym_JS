@@ -2,7 +2,7 @@
 
 Top-level folders are number-prefixed (``02_src``, ``06_framework``) for workflow
 ordering, but a digit-prefixed directory cannot be a Python import package. So the
-source root and the ODYM / bioDYM-add-on framework module directories are added to
+source root and the ODYM framework module directory are added to
 ``sys.path`` at runtime instead. These helpers centralise that logic so it is not
 duplicated between the workflow notebook and the test ``conftest.py``.
 """
@@ -12,7 +12,7 @@ import sys
 
 
 def setup_paths(project_root=None):
-    """Add ``02_src`` and the ODYM / bioDYM-add-on module dirs to ``sys.path``.
+    """Add ``02_src`` and the ODYM module dir to ``sys.path``.
 
     Parameters
     ----------
@@ -32,7 +32,6 @@ def setup_paths(project_root=None):
         os.path.join(
             project_root, "06_framework", "ODYM-master_20241127", "odym", "modules"
         ),
-        os.path.join(project_root, "06_framework", "bioDYM_add-on", "modules"),
     ]
     for path in paths:
         if path not in sys.path:
