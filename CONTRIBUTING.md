@@ -100,7 +100,7 @@ the workflow notebook and `04_tests/conftest.py` additionally put `02_src/` and
 ## Getting Help
 
 - Browse the docs index: [05_docs/README.md](05_docs/README.md)
-- See the user manual: [05_docs/biodym_manual.pdf](05_docs/biodym_manual.pdf)
+- Work through the tutorials and the Glossary in the SystemDefiner (`uv run biodym`)
 - Ask questions in [GitHub Discussions](https://github.com/JScholz-tech/Biodym_JS/discussions)
 
 ## License
