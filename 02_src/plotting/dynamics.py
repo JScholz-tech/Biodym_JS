@@ -202,7 +202,7 @@ def plot_dsm_process_dynamics(mfa_system_results, dsm_params, dsm_details):
 
         # Update layout using publication style guide for subplots
         layout_config = get_publication_layout(
-            custom_title=f"DSM - Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
+            custom_title=f"DSM · Inflow, Stock, and Outflow · {process_name} ({element_label(element)})",
             show_grid=True,
             scientific_y=True,
         )
@@ -418,7 +418,7 @@ def plot_dsm_stock_details(mfa_system_results, dsm_params, dsm_details):
                 f"Process {process_id}",
             )
             layout_config = get_publication_layout(
-                custom_title=f"DSM - In-Use Stock by Cohort - {process_name} ({element_label(element)})",
+                custom_title=f"DSM · In-Use Stock by Cohort · {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -877,7 +877,7 @@ def plot_fomp_stock_details(mfa_system_results, fomp_params, comparison_process=
                 + 0.5
             )
             layout_config = get_publication_layout(
-                custom_title=f"FOMP - First-Order Decay Stock - {process_name}",
+                custom_title=f"FOMP · First-Order Decay Stock · {process_name}",
                 x_title="Year",
                 y_title=_ylabel_str,
                 show_grid=True,
@@ -1331,7 +1331,7 @@ def plot_fomp_pool_breakdown(
 
             t = get_active_theme()
             fig.update_layout(
-                title=dict(text=f"FOMP - First-Order Decay Pools - {process_name}")
+                title=dict(text=f"FOMP · First-Order Decay Pools · {process_name}")
                 if t["show_title"]
                 else {},
                 width=t["width"],
@@ -1696,7 +1696,7 @@ def plot_process_dynamics(
                 col=3,
             )
             layout_config = get_publication_layout(
-                custom_title=f"Inflow, Stock, and Outflow - {process_name} ({element_label(element)})",
+                custom_title=f"Inflow, Stock, and Outflow · {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
             )
@@ -1865,7 +1865,7 @@ def plot_dynamic_stock_composition(dsm_details, mfa_system_results):
                 "",
             )
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition - {process_name} ({element_label(element)})",
+                custom_title=f"Stock Composition · {process_name} ({element_label(element)})",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -1987,7 +1987,7 @@ def plot_component_replacement_rate(mfa_system_results, dsm_params, unit_weights
                 "",
             )
             layout_config = get_publication_layout(
-                custom_title=f"Component Replacement Rate - {process_name}",
+                custom_title=f"Component Replacement Rate · {process_name}",
                 x_title="Year",
                 y_title="Replacements (units yr\u207b\u00b9)" if any_units else f"Replacements ({unit_label(rate=True)})",
                 show_grid=True,
@@ -2126,7 +2126,7 @@ def plot_fomp_dynamics(mfa_system_results, fomp_params_config):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"FOMP - First-Order Decay Flows - {process_name} ({element_label(element)})",
+                custom_title=f"FOMP · First-Order Decay Flows · {process_name} ({element_label(element)})",
                 show_grid=True,
                 scientific_y=True,
                 size="small",
@@ -2308,9 +2308,9 @@ def plot_input_substitution_dynamics(mfa_system_results, substitution_params):
                 )
 
             lag = params.get("lag_years", 0) or 0
-            lag_note = f" — lag {lag} yr" if lag else ""
+            lag_note = f" · lag {lag} yr" if lag else ""
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — {process_name} ({element_label(element)}){lag_note}",
+                custom_title=f"Input_Substitution · {process_name} ({element_label(element)}){lag_note}",
                 show_grid=True,
                 size="small",
             )
@@ -2430,7 +2430,7 @@ def plot_input_substitution_rate(mfa_system_results, substitution_params):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"Input_Substitution — Rate Substituted ({element_label(element)}, {year})",
+                custom_title=f"Input_Substitution · Rate Substituted ({element_label(element)}, {year})",
                 show_grid=True,
                 size="small",
             )
@@ -2605,7 +2605,7 @@ def plot_flow_dynamics(
 
             # Update layout and title
             layout_config = get_publication_layout(
-                custom_title=f"Flow Analysis - {element_label(element)}",
+                custom_title=f"Flow Analysis · {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper(), rate=True),
                 show_grid=True,
@@ -2792,7 +2792,7 @@ def plot_stock_bar_chart(mfa_system, title="Stock Levels Over Time"):
             )
 
             layout_config = get_publication_layout(
-                custom_title=f"{title} - {element_label(element)} ({year})",
+                custom_title=f"{title} · {element_label(element)} ({year})",
                 x_title="Process Name",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -2951,7 +2951,7 @@ def plot_system_stock_composition(mfa_system_results, element=None):
 
             # Apply publication layout
             layout_config = get_publication_layout(
-                custom_title=f"Stock Composition by Process - {element_label(element)}",
+                custom_title=f"Stock Composition by Process · {element_label(element)}",
                 x_title="Year",
                 y_title=y_label(element.upper()),
                 show_grid=True,
@@ -3056,7 +3056,7 @@ def _empty_stock_note(fig, empty: bool, n_hidden: int) -> None:
     if not empty:
         return
     why = ("No stocks inside the system boundary"
-           + (" — tick 'Show system boundary' to see the environment" if n_hidden else ""))
+           + (". Tick 'Show system boundary' to see the environment" if n_hidden else ""))
     fig.add_annotation(text=why, xref="paper", yref="paper", x=0.5, y=0.5,
                        showarrow=False, font=dict(size=14, color="#555555"))
 
@@ -3173,7 +3173,7 @@ def plot_lfg_gas_production(mfa_system_results, lfg_params):
                 )
             )
             fig.layout.yaxis.title = axis_title
-            fig.layout.title = f"LFG Gas Production — {_process_label(mfa_system_results, process_id)}"
+            fig.layout.title = f"LFG Gas Production · {_process_label(mfa_system_results, process_id)}"
             finalize_figure(fig)  # theme title policy (JIE: none)
 
     _layout = get_publication_layout(
@@ -3311,7 +3311,7 @@ def plot_lfg_stock_details(mfa_system_results, lfg_params):
                     marker_color=colors["gas_out"],
                 )
             )
-            fig.layout.title = f"LFG Stable Stock — {_process_label(mfa_system_results, process_id)}"
+            fig.layout.title = f"LFG Stable Stock · {_process_label(mfa_system_results, process_id)}"
             finalize_figure(fig)  # theme title policy (JIE: none)
 
     _sc0, _unit0 = get_mass_display()
@@ -3565,18 +3565,18 @@ def plot_lfg_ipcc_vs_mfa_comparison(mfa_system_results, lfg_params):
             if d["toc_defined"] and d["doc_ratio"] is not None:
                 ratio = d["doc_ratio"]
                 if ratio > 1.5:
-                    note = f"⚠ DOC ratio: {ratio:.2f} — TOC likely includes recalcitrant OC; consider re-calibrating DOCf"
+                    note = f"⚠ DOC ratio: {ratio:.2f}: TOC likely includes recalcitrant OC; consider re-calibrating DOCf"
                 elif ratio < 0.7:
-                    note = f"ℹ DOC ratio: {ratio:.2f} — measured TOC is lower than IPCC defaults"
+                    note = f"ℹ DOC ratio: {ratio:.2f}: measured TOC is lower than IPCC defaults"
                 else:
-                    note = f"✓ DOC ratio: {ratio:.2f} — measured TOC is consistent with IPCC defaults"
+                    note = f"✓ DOC ratio: {ratio:.2f}: measured TOC is consistent with IPCC defaults"
             else:
-                note = "ℹ TOC not defined on input flows — set TOC_[%] in flow definitions to enable MFA mode"
+                note = "ℹ TOC not defined on input flows; set TOC_[%] in flow definitions to enable MFA mode"
 
             fig_widget.update_layout(
                 title=dict(
                     text=(
-                        f"IPCC vs MFA Carbon Accounting — {_process_label(mfa_system_results, process_id)}"
+                        f"IPCC vs MFA Carbon Accounting · {_process_label(mfa_system_results, process_id)}"
                         f"<br><sup>{note}</sup>"
                     ),
                     font=dict(size=14),
@@ -3768,9 +3768,9 @@ def plot_lfg_fraction_breakdown(mfa_system_results, lfg_params):
             _gas_unit = species_unit(_species, rate=not cumulative)
             gas_label = (f"{'Cumulative ' if cumulative else ''}"
                          f"{_species}{'' if gas == 'ch4' else ' (biogenic)'} ({_gas_unit})")
-            cum_tag = " — Cumulative" if cumulative else ""
+            cum_tag = " · Cumulative" if cumulative else ""
             layout_config = get_publication_layout(
-                custom_title=f"LFG Gas Production: {process_name}{cum_tag} — Stacked by Fraction",
+                custom_title=f"LFG Gas Production: {process_name}{cum_tag} · Stacked by Fraction",
                 x_title="Year",
                 y_title=gas_label,
                 show_grid=True,
@@ -4001,7 +4001,7 @@ def plot_bom_assembly_flows(mfa_system_results, bom_params):
             fig.data[2].y = inflow_vals.tolist()
             fig.data[3].x = time_items
             fig.data[3].y = efficiency.tolist()
-            fig.layout.title = f"BOM Assembly — {pname} | {element_label(element)}"
+            fig.layout.title = f"BOM Assembly · {pname} | {element_label(element)}"
             finalize_figure(fig)  # theme title policy (JIE: none)
 
     def on_change(_):

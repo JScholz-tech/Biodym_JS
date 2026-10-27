@@ -965,7 +965,7 @@ def export_sankey_html(
     min_flow : float, optional
         Minimum flow value to include (default 0).
     title : str, optional
-        Figure title. Defaults to "BioDYM Sankey - {element} ({year})".
+        Figure title. Defaults to "BioDYM Sankey · {element} ({year})".
 
     Returns
     -------
@@ -1041,7 +1041,7 @@ def export_sankey_html(
         )
     )
 
-    plot_title = title or f"BioDYM Sankey - {element} ({year})"
+    plot_title = title or f"BioDYM Sankey · {element} ({year})"
     fig.update_layout(title_text=plot_title, font_size=12, height=600)
 
     pathlib.Path(filepath).parent.mkdir(parents=True, exist_ok=True)
@@ -1533,7 +1533,7 @@ def export_sankey_batch(
                 dsm_params=dsm_params,
                 fomp_params=fomp_params,
                 min_flow=min_flow,
-                title=f"BioDYM — {element} ({year})",
+                title=f"BioDYM · {element} ({year})",
             )
             export_sankey_json(
                 mfa_system,
@@ -1560,7 +1560,7 @@ def export_sankey_batch(
                 fomp_params=fomp_params,
                 process_logic_map=process_logic_map,
                 node_positions=node_positions,
-                title=f"BioDYM — {element} ({year})",
+                title=f"BioDYM · {element} ({year})",
                 min_flow=min_flow,
             )
 

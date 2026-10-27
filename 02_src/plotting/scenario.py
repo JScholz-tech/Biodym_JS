@@ -470,7 +470,7 @@ def plot_scenario_flow_dynamics(
             _draw_scenario_lines(
                 fig, objects, ["Baseline"] + list(selected_scenarios), values_of, time_axis,
                 _unit, y_label(element, rate=True),
-                f"Annual Flows by Scenario - {element_label(element)}",
+                f"Annual Flows by Scenario · {element_label(element)}",
             )
 
     def update_plot():
@@ -572,7 +572,7 @@ def plot_scenario_stock_dynamics(
             _draw_scenario_lines(
                 fig, objects, ["Baseline"] + list(selected_scenarios), values_of, time_axis,
                 _unit, y_label(element),
-                f"Stock Trajectories by Scenario - {element_label(element)}",
+                f"Stock Trajectories by Scenario · {element_label(element)}",
             )
 
     def update_plot():
