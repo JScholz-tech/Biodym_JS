@@ -26,6 +26,7 @@ templates.env.globals["process_tabs"] = nav.process_tabs
 templates.env.globals["tutorial_groups"] = tutorials.grouped
 templates.env.globals["error_sections"] = overview.error_sections
 templates.env.globals["term_label"] = terms.term_label
+templates.env.globals["grouped_options"] = terms.grouped_options
 templates.env.globals["terms_help_json"] = terms.help_json
 
 # Read-only tutorials: banner + disabled forms (the middleware in main.py is

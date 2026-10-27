@@ -81,8 +81,12 @@
       <div class="field">
         <label>Logic Type</label>
         <select name="logic" data-terms="logic">
-          {% for opt in logic_options %}
+          {% for group, opts in grouped_options("logic", logic_options) %}
+          {% if group %}<optgroup label="{{ group }}">{% endif %}
+          {% for opt in opts %}
           <option value="{{ opt.value }}">{{ term_label("logic", opt) }}</option>
+          {% endfor %}
+          {% if group %}</optgroup>{% endif %}
           {% endfor %}
         </select>
         <div class="term-help"></div>

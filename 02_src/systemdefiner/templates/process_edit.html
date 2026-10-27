@@ -15,8 +15,12 @@
       <div class="field">
         <label>Logic Type</label>
         <select name="logic" data-terms="logic" id="edit-logic-select" onchange="toggleParamBlocks(this.value)">
-          {% for opt in logic_options %}
+          {% for group, opts in grouped_options("logic", logic_options) %}
+          {% if group %}<optgroup label="{{ group }}">{% endif %}
+          {% for opt in opts %}
           <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %}>{{ term_label("logic", opt) }}</option>
+          {% endfor %}
+          {% if group %}</optgroup>{% endif %}
           {% endfor %}
         </select>
         <div class="term-help"></div>

@@ -175,4 +175,7 @@ class TestTerms:
                                   "elements": "material"})
         html = client.get("/S/processes").text
         assert 'data-terms="logic"' in html and 'class="term-help"' in html
-        assert "Splitter: divides the inflow by fixed shares" in html
+        assert "Splitter: split by fixed shares, composition unchanged" in html
+        # Grouped menu (Glossary order), input-specific logics offered too.
+        assert '<optgroup label="Flow splitting">' in html
+        assert html.index("Splitter_InputSpecific:") < html.index("Transformer:")

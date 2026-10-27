@@ -38,92 +38,60 @@ sections:
   - id: logic
     title: Process logic
     intro: How a process turns its inflows into outflows. Set per process.
+    # Order and groups are those of the dropdown and the Glossary.
     terms:
       - key: Input
-        short: brings material into the system
+        group: Boundary
+        short: material source at the system boundary
         long: >-
           A source at the system boundary. Its outflows are prescribed as input time series
           (Input Data) with a composition.
       - key: Output
-        short: material leaving the system
+        group: Boundary
+        short: material sink at the system boundary
         long: >-
           A sink at the system boundary. It collects what flows into it and has no outflows.
-      - key: Splitter
-        short: divides the inflow by fixed shares
-        long: >-
-          Divides the total inflow between its outflows with material transfer coefficients.
-          The composition passes through unchanged: every outflow has the inflow's mix.
-      - key: Transformer
-        short: changes composition, one share per constituent
-        long: >-
-          Applies a transfer coefficient per constituent, so each outflow can have a different
-          composition (for example drying removes water but keeps dry matter). Every
-          coefficient is a fixed share. If a number you would enter depends on the inflow
-          composition (the DM share of a carbon-only gas, say), use
-          Transformer_Remainder instead.
       - key: Pass-through
-        short: hands the inflow on unchanged
+        group: Routing
+        short: node passing its inflow on unchanged
         long: >-
           Copies the inflow to its outflow without transfer coefficients. Useful as a
           labelled node in the diagram.
-      - key: DSM
-        short: dynamic stock with product lifetimes
+      - key: Splitter
+        group: Flow splitting
+        short: split by fixed shares, composition unchanged
         long: >-
-          Products enter a stock and leave after a lifetime drawn from a distribution
-          (Normal, LogNormal, Weibull, …), tracked as age cohorts. Outflows are split with
-          transfer coefficients.
-      - key: DSM_Component
-        short: dynamic stock with component replacement
-        long: >-
-          A DSM whose components are replaced during use: worn parts leave and new parts
-          enter at a rate set by the component lifetime, while the product itself follows
-          the DSM.
-      - key: FOMP
-        short: first-order decay in a fast and a slow pool
-        long: >-
-          Incoming carbon is split into a labile and a recalcitrant pool, each decaying at
-          its own rate; the decayed carbon leaves as CO2. Used for soil carbon, compost and
-          biochar.
-      - key: LFG
-        short: landfill gas, UNFCCC multi-pool decay
-        long: >-
-          Models methane and CO2 generation from landfilled waste with a multi-pool
-          first-order decay (UNFCCC AM-Tool-04), including methane correction, oxidation and
-          the methane fraction.
-      - key: FlowCap
-        short: caps one outflow, routes the excess elsewhere
-        long: >-
-          Limits one outflow to a maximum throughput; anything above the cap goes to a
-          separate overflow flow.
-      - key: Input_Substitution
-        short: recycled supply displaces virgin input
-        long: >-
-          Meets a demand target first from secondary supply and buys in virgin material only
-          for the shortfall; a surplus can be diverted to an overflow.
-      - key: BOM_Assembler
-        short: builds a product from a recipe of inputs
-        long: >-
-          Assembles an outgoing product from a fixed bill of materials, so its composition
-          comes from the recipe instead of from transfer coefficients.
-      - key: Splitter_InputSpecific
-        short: splitter with shares per inflow
-        long: >-
-          Like Splitter, but each inflow has its own outflow shares, for processes where
-          material from different sources is routed differently.
-      - key: Transformer_InputSpecific
-        short: transformer with shares per inflow
-        long: >-
-          Like Transformer, but each inflow has its own per-element coefficients.
+          Divides the total inflow between its outflows with material transfer coefficients.
+          The composition passes through unchanged: every outflow has the inflow's mix.
       - key: Splitter_Remainder
-        short: splitter whose remainder outflow takes what the shares leave
+        group: Flow splitting
+        short: split by shares, one outflow takes the rest
         long: >-
           Like Splitter, but one outflow is the remainder: it has no coefficient and takes
           inflow minus the sum of the other outflows' shares, for every constituent. Use it when
           a share is uncertain (a recycling rate, say): in a Monte Carlo run only the shares
           are drawn, the remainder follows, so mass is conserved without rescaling the drawn
           values. Shares stay at or below 100 %; a draw above that is redrawn and counted.
+      - key: Splitter_InputSpecific
+        group: Flow splitting
+        short: split by shares separately per inflow
+        long: >-
+          Like Splitter, but each inflow has its own outflow shares, for processes where
+          material from different sources is routed differently. Per-inflow shares are
+          entered as static transfer coefficients; time-varying per-inflow shares can only
+          be set in config.yaml.
+      - key: Transformer
+        group: Flow transformation
+        short: split with constituent shares
+        long: >-
+          Applies a transfer coefficient per constituent, so each outflow can have a different
+          composition (for example drying removes water but keeps dry matter). Every
+          coefficient is a fixed share. If a number you would enter depends on the inflow
+          composition (the DM share of a carbon-only gas, say), use
+          Transformer_Remainder instead.
       - key: Transformer_Remainder
-        short: transformer whose outflows follow a rule on the inflow composition
+        group: Flow transformation
+        short: split with constituent rules, one outflow takes the rest
         long: >-
           For outflows defined by what they contain rather than by fixed numbers: "only
           carbon goes to the atmosphere", "the vapour is pure water", "everything else goes
@@ -135,6 +103,59 @@ sections:
           actual inflow in every run, scenario and Monte Carlo draw, so they stay right when
           the composition changes. Rule of thumb: if any coefficient of a Transformer would
           have to be computed from the inflow composition, use this logic.
+      - key: Transformer_InputSpecific
+        group: Flow transformation
+        short: split with constituent shares separately per inflow
+        long: >-
+          Like Transformer, but each inflow has its own per-constituent coefficients.
+          Per-inflow shares are entered as static transfer coefficients; time-varying
+          per-inflow shares can only be set in config.yaml.
+      - key: DSM
+        group: Stocks and decay
+        short: in-use stock with product lifetimes
+        long: >-
+          Products enter a stock and leave after a lifetime drawn from a distribution
+          (Normal, LogNormal, Weibull, …), tracked as age cohorts. Outflows are split with
+          transfer coefficients.
+      - key: DSM_Component
+        group: Stocks and decay
+        short: in-use stock with component replacement
+        long: >-
+          A DSM whose components are replaced during use: worn parts leave and new parts
+          enter at a rate set by the component lifetime, while the product itself follows
+          the DSM.
+      - key: FOMP
+        group: Stocks and decay
+        short: first-order decay in a labile and a recalcitrant pool
+        long: >-
+          Incoming carbon is split into a labile and a recalcitrant pool, each decaying at
+          its own rate; the decayed carbon leaves as CO2. Used for soil carbon, compost and
+          biochar.
+      - key: LFG
+        group: Stocks and decay
+        short: landfill gas from multi-pool decay (UNFCCC)
+        long: >-
+          Models methane and CO2 generation from landfilled waste with a multi-pool
+          first-order decay (UNFCCC AM-Tool-04), including methane correction, oxidation and
+          the methane fraction.
+      - key: FlowCap
+        group: Special
+        short: capped outflow with overflow route
+        long: >-
+          Limits one outflow to a maximum throughput; anything above the cap goes to a
+          separate overflow flow.
+      - key: Input_Substitution
+        group: Special
+        short: secondary supply replacing virgin input
+        long: >-
+          Meets a demand target first from secondary supply and buys in virgin material only
+          for the shortfall; a surplus can be diverted to an overflow.
+      - key: BOM_Assembler
+        group: Special
+        short: product assembly from a bill of materials
+        long: >-
+          Assembles an outgoing product from a fixed bill of materials, so its composition
+          comes from the recipe instead of from transfer coefficients.
 
   - id: stock
     title: Stock configuration

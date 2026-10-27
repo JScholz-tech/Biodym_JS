@@ -15,6 +15,9 @@
   {% if s.intro %}<p class="muted" style="margin-bottom:0.75rem">{{ s.intro }}</p>{% endif %}
   <dl class="glossary-list">
     {% for t in s.terms %}
+    {% if t.group and (loop.first or t.group != loop.previtem.group) %}
+    <dt class="glossary-group"><strong>{{ t.group }}</strong></dt><dd></dd>
+    {% endif %}
     <dt><code>{{ t.key }}</code>{% if t.short %}<span class="muted">: {{ t.short }}</span>{% endif %}</dt>
     <dd>{{ t.long }}</dd>
     {% endfor %}
