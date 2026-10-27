@@ -147,6 +147,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the YAML path first. A parity check found no engine input that exists only in Excel.
 
 ### Fixed
+- Plot axis labels keep the case of the study's own elements: a chemical element such
+  as Cu was labelled "CU (kt CU yr⁻¹)", because the plots pass element names in
+  upper case and only the built-in names (TC, DM …) were restored. The study's
+  element list is now registered with the plot settings.
 - **KPI `Initial_Stock` is the opening stock.** `calculate_stock_analysis` reported
   the stock at the end of the first year (ODYM stocks are year-end values), so a
   study without an initial stock showed the first year's inflow there. It is now

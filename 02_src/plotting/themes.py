@@ -529,6 +529,7 @@ _BULK_ELEMENTS = {"material", "WC", "DM", "Ash_content"}
 _TRACER_SYMBOLS = {"TC": "C", "CC": "C", "TOC": "C", "TIC": "C"}
 
 _ELEMENT_LABELS: dict = {}
+_STUDY_ELEMENTS: tuple = ()  # the study's own element names, to undo callers' .upper() ('CU' -> 'Cu')
 
 # Shared year of single-year plots and time-axis window (plan 261006 D4).
 _REFERENCE_YEAR: int | None = None
@@ -588,6 +589,7 @@ def apply_plot_settings(config_obj, theme: str | None = None, display_unit: str 
     set_display_unit(display_unit or _get("Display_Unit", "auto"))
     labels = _get("Element_Labels", {})
     set_element_labels(labels if isinstance(labels, dict) else {})
+    set_study_elements(_get("ELEMENTS", []))
     set_reference_year(_get("Reference_Year"))
     set_x_range(_get("Plot_X_Range"))
 
@@ -611,10 +613,18 @@ def set_element_labels(labels: dict | None) -> None:
     _ELEMENT_LABELS = {str(k): str(v) for k, v in (labels or {}).items() if v}
 
 
+def set_study_elements(elements) -> None:
+    """The study's element names as written in its configuration, e.g. ``["material", "Fe", "Cu"]``."""
+    global _STUDY_ELEMENTS
+    if isinstance(elements, str):  # config.ELEMENTS is the comma-separated text of the study
+        elements = elements.split(",")
+    _STUDY_ELEMENTS = tuple(str(e).strip() for e in (elements or []) if str(e).strip())
+
+
 def _canonical_element(element) -> str:
-    """Undo the ``element.upper()`` callers apply ('MATERIAL' → 'material')."""
+    """Undo the ``element.upper()`` callers apply ('MATERIAL' → 'material', 'CU' → 'Cu')."""
     e = str(element)
-    for known in (*_ELEMENT_LABELS, *DEFAULT_ELEMENT_LABELS):
+    for known in (*_ELEMENT_LABELS, *DEFAULT_ELEMENT_LABELS, *_STUDY_ELEMENTS):
         if e.lower() == known.lower():
             return known
     return e

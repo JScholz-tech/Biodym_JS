@@ -209,3 +209,18 @@ def test_every_mass_trace_scales_with_the_display_unit(t13, name, monkeypatch):
             )
             checked += 1
     assert checked, f"{name}: no trace on a mass axis — the axis title lacks the unit"
+
+
+def test_chemical_element_labels_keep_their_case():
+    """Callers pass element.upper(); a study's own elements (Fe, Cu) come back as written, not 'CU'."""
+    saved = themes._STUDY_ELEMENTS
+    try:
+        themes.set_study_elements(["material", "Fe", "Cu", "Mn"])
+        assert themes.element_label("CU") == "Cu"
+        assert themes.y_label("CU", rate=True).startswith("Cu (")
+        assert "CU" not in themes.y_label("CU", rate=True)
+        assert themes.element_label("TC") == themes.element_label("tc")  # defaults unchanged
+        themes.set_study_elements("material, Fe, Cu, Mn")  # as config.ELEMENTS holds it
+        assert themes.element_label("MN") == "Mn"
+    finally:
+        themes.set_study_elements(saved)
