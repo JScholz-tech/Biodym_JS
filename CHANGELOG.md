@@ -70,10 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the same member as the paired one.
 - FOMP processes can start with an initial stock: the same Initial Stock tab
   and `initial_stocks` entry as DSM (stock config `Stock_with_InitialStock_Decay`),
-  plus a FOMP-only `labile_share` (default 0 = all recalcitrant). The tab can fill
-  the entry from the steady state of a constant inflow
-  (`fomp_model.equilibrium_stock()`), for a soil pool that is already in
-  equilibrium with current practice.
+  plus a FOMP-only `labile_share` (default 0 = all recalcitrant).
+  `fomp_model.equilibrium_stock()` gives the steady state of a constant inflow,
+  for a soil pool that is already in equilibrium with current practice.
 - Benchmark study `BM07_Sensitivity_Linear`: four normal inflow multipliers
   into one sink, so the final stock is exactly linear and the Spearman and PRCC
   values are known in closed form. Used to verify the sensitivity analysis
@@ -128,6 +127,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scenario plots with more than three scenarios draw one panel per flow or stock.
 - `04_tests/plot_harness.py` renders every dashboard plot and checks units, IDs,
   palette, legend and MC notes; `plot-check` skill for the visual review.
+- Flow roles (share, pure, remainder) can be set in the dynamic TC editor as in
+  the static one; a remainder flow has no numbers, shares are checked per year.
+- Study overview: one card per SystemDefiner section with its state (ok,
+  warnings, errors, empty) and its checks.
+- `uv run biodym --open browser|editor|none` (default `$BIODYM_OPEN`, else
+  browser); `editor` relies on VS Code opening the localhost link itself.
+- ODYM (`06_framework/ODYM-master_20241127/`) ships its upstream MIT licence and a
+  `PROVENANCE.md` naming the upstream commit and the local changes (formatting,
+  unused imports and debug prints removed).
 
 ### Deprecated
 - **Excel workbooks as model input** (Excel Systemmanager, `.xlsm`/`.xlsx`). They still
@@ -192,6 +200,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "2,030"; two flows on one route no longer share one legend name.
 - Monte Carlo plots say "95 % interval" (and "50 %" for the inner band of the
   time paths) instead of "confidence", and show "n = … iterations, seed …".
+- **FOMP counted `Ash_content` and `TIC` twice.** Both are inert in FOMP, but the
+  pools were fed the full DM and TC inflow, so ash and TIC also decayed into the
+  outflows (TIC labelled as TOC) while the stock added them on top: the process
+  lost its mass balance whenever either element existed. The pools now receive
+  DM − Ash − TIC and TC − TIC. FOMP also runs without WC. No shipped study
+  combines FOMP with ash or TIC.
+- **DSM cohort initial stock used only the first lifetime category**; further
+  categories and their `inflow_split` were ignored. It now uses every category
+  with the same split and lifetimes as the inflow. In a year where every DSM
+  outflow TC is 0 the outflow vanished while the stock still dropped; such years
+  now fall back to an equal split, with a warning.
+- **BOM_Assembler with several target products** sized each target against the
+  full inflow, so two targets could claim the same mass (output up to twice the
+  inflow). Targets are now filled in configuration order from what the earlier
+  ones left. A parent with BOM fraction 0 no longer makes its children read
+  their parent-relative fraction as a fraction of material. No shipped study has
+  more than one target.
+- **Input_Substitution passenger elements** listed before their parent (TOC
+  before TC) read a parent that was still zero and were never consumed; they are
+  now computed parents first.
+- **A `Pass-through` with two or more outflows** copied the whole inflow onto
+  each of them and created mass; the solver now stops and points to `Splitter`.
+  A TC-driven process whose inflow is zero kept the outflows of the previous
+  pass (stale mass after an MC or scenario `set 0`); zero inflow now gives zero
+  outflow.
+- Monte Carlo `add`/`set` flow updates in a year where the flow had no material
+  gave material > 0 with all constituents 0; such years now take the flow's
+  content fractions (else its mean composition, else a warning).
+- Paired MC × scenario dropped a scenario's initial-stock modification and solved
+  with the baseline opening stock.
+- LFG warns when the carbon derived from DOC exceeds the TC entering the landfill
+  (more carbon could leave as gas than entered; the TC stock went negative
+  silently).
+- Exported Sankeys of a constituent other than material had material-coloured
+  links (colour lookup was case-sensitive).
+- SystemDefiner: saving an `Input_Substitution` process that is not process 0
+  deleted the demand series on its residual outflow and the compositions of its
+  outflows.
+- SystemDefiner: MC and scenario number inputs rejected values finer than the
+  catalog step and blocked the whole form without a message (deleting a row was
+  silently lost too); all steps are now `any`.
+- Excel import lost the flow roles and the `inflow_id` of input-specific TC rows.
+- `Stock_with_InitialStock_Decay` with inflows: the initial stock was re-read
+  from the solved year-0 stock on every solver iteration and grew by one
+  inflow cohort each time (1,000 Mg became 6,200 Mg after 52 iterations in a
+  test case). It is now registered once (`initial_stock_engine.opening_stock`).
+- `Stock_with_InitialStock_Cohort` mirrored the age distribution: ages were
+  handed to ODYM in age order, which ODYM reads in birth order, so a young stock
+  retired as if old (mean age 2 of 12 → 67 % gone in year 1). Symmetric
+  distributions such as T07's hid it.
+- Scenario modifications of an initial stock (`P##_IS_*`) were computed and then
+  dropped — the scenario ran with the baseline initial stock.
+- FOMP TC pools started at 0 even when a DM initial stock was given.
+- Importing a YAML study dropped the references of its initial stocks.
 
 ### Changed
 - **SystemDefiner sections numbered by position, registered by key.** The public
@@ -215,9 +277,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   separators, sensible precision, residue below 1e-15 as 0) with a Decimals
   selector; the Excel export keeps raw numbers.
 - **Initial stock page**: the quantity is entered in a selectable unit and the
-  FOMP labile share in %, both stored unchanged unless edited; the steady-state
-  helper is removed; `Stock_with_InitialStock_Decay` is explained per logic (DSM:
-  one cohort of age 0; FOMP: decay in the pools).
+  FOMP labile share in %, both stored unchanged unless edited;
+  `Stock_with_InitialStock_Decay` is explained per logic (DSM: one cohort of age
+  0; FOMP: decay in the pools).
+- Dashboard: the paired scenario comparison (levels and per-iteration effects)
+  moved to Uncertainty → Scenarios; the separate "Scenario effects" tab is gone.
+- `01_data/02_output/` ships one README describing the per-study layout and
+  `run_info.yaml` instead of six empty folders of the old flat layout.
 - **Benchmark studies renamed BX → BM and completed** (group "Benchmarks",
   read-only; numbered in the order of Table 2 of the JIE article, details in its
   Supporting Information S2): `BM01_IPCC_HWP_Italy` (IPCC HWP spreadsheet,
@@ -279,19 +345,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   axis, black text, legends below the plot. The Time Paths band is now the 50 %
   interval (was 75 %). Figures made for the paper should be exported again.
 
-### Fixed
-- `Stock_with_InitialStock_Decay` with inflows: the initial stock was re-read
-  from the solved year-0 stock on every solver iteration and grew by one
-  inflow cohort each time (1,000 Mg became 6,200 Mg after 52 iterations in a
-  test case). It is now registered once (`initial_stock_engine.opening_stock`).
-- `Stock_with_InitialStock_Cohort` mirrored the age distribution: ages were
-  handed to ODYM in age order, which ODYM reads in birth order, so a young stock
-  retired as if old (mean age 2 of 12 → 67 % gone in year 1). Symmetric
-  distributions such as T07's hid it.
-- Scenario modifications of an initial stock (`P##_IS_*`) were computed and then
-  dropped — the scenario ran with the baseline initial stock.
-- FOMP TC pools started at 0 even when a DM initial stock was given.
-- Importing a YAML study dropped the references of its initial stocks.
+### Removed
+- The public Indicator Frameworks section of the SystemDefiner (page
+  `/<study>/indicators`); its System KPI text is a card on Calculation Settings.
+- `06_framework/bioDYM_add-on/` (never imported) and its `sys.path` entries.
+- `05_docs/GETTING_STARTED_FROM_ZERO.pdf` (the Markdown file is maintained) and
+  `05_docs/biodym_manual.pdf` (out of date; a rewritten manual follows, the old
+  one stays in the v1.5.1 archive). Start with `GETTING_STARTED_FROM_ZERO.md`,
+  the in-app tutorials and the SystemDefiner Glossary.
+- Dead or broken code without a caller: `02_src/main.py`, `02_src/main_cli.py`
+  (crashed on every input; use `uv run biodym`), `utils_dynamic_tc_preview.py`,
+  `plotting/enhanced_sankey.py` and `visualization_loader.py`,
+  `plot_system_efficiency_metrics`, `utils.ScenarioManager` and its helpers,
+  `build_tc_info_map` (always empty, so the step it fed never changed a result),
+  `enhanced_input_validation`, `scenario_engine.generate_scenario_comparison_visualizations`
+  and `get_scenario_summary`, `utils.validate_configuration`,
+  `print_configuration_summary`, `create_progress_tracker`,
+  `system_setup.create_dynamic_tc_parameters_from_2_4_format`.
 
 ---
 

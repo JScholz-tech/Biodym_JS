@@ -8,7 +8,7 @@ This folder is the canonical home for BioDYM documentation.
 |----------|----------------|
 | [../GETTING_STARTED_FROM_ZERO.md](../GETTING_STARTED_FROM_ZERO.md) | Step-by-step setup for a computer without Python, Git or VS Code |
 | [../README.md](../README.md) | Install, quick start, project structure, citation |
-| [biodym_manual.pdf](biodym_manual.pdf) | Full user manual for the BioDYM tool |
+| Tutorials and Glossary in the SystemDefiner | Tutorials T01–T34 step by step; every term and process logic explained (a rewritten user manual follows after v1.6.0) |
 | [../00_BioDYM_Workflow.ipynb](../00_BioDYM_Workflow.ipynb) | Main, runnable end-to-end analysis workflow (also the integration test) |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute, dev setup, project layout |
 | [../CHANGELOG.md](../CHANGELOG.md) | Release history |
