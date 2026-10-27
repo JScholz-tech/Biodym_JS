@@ -300,51 +300,6 @@ def load_and_define_processes(mfa_system, input_data, data_loader, debug_mode=Fa
     return mfa_system, all_excel_data
 
 
-def create_dynamic_tc_parameters_from_2_4_format(dynamic_tc_data, time_vector):
-    """
-    Generates time series for TCs from the 2_4_dynamic_tcs format.
-    Expects columns: TC_material_ID, Year, TC_Value_material
-    """
-    print("--> Generating dynamic TC time series from 2_4 format...")
-
-    # Extract the relevant columns
-    tc_data = dynamic_tc_data[["TC_material_ID", "TC_Value_material", "Year"]].dropna()
-
-    if tc_data.empty:
-        print("  -> No valid TC data found in 2_4_dynamic_tcs format")
-        return {}
-
-    # Group by TC_ID and create time series
-    dynamic_tc_dict = {}
-    unique_tc_ids = tc_data["TC_material_ID"].unique()
-
-    for tc_id in unique_tc_ids:
-        tc_points = tc_data[tc_data["TC_material_ID"] == tc_id]
-
-        # Create time series
-        ts = pd.Series(tc_points["TC_Value_material"].values, index=tc_points["Year"])
-
-        # Reindex to full time vector and interpolate
-        ts_full = ts.reindex(time_vector)
-        ts_interpolated = ts_full.interpolate(method="linear", limit_direction="both")
-
-        # Handle edge cases where interpolation might fail
-        if ts_interpolated.isna().any():
-            # Fill remaining NaN values with the nearest available value
-            ts_interpolated = ts_interpolated.ffill().bfill()
-
-        dynamic_tc_dict[tc_id] = ts_interpolated.to_numpy()
-
-        print(
-            f"  -> Created time series for {tc_id}: {len(tc_points)} data points -> {len(ts_interpolated)} time steps"
-        )
-
-    print(
-        f"--> Generated {len(dynamic_tc_dict)} dynamic TC parameter(s) from 2_4 format."
-    )
-    return dynamic_tc_dict
-
-
 def create_dynamic_tc_parameters(dynamic_tc_data, time_vector):
     """
     Generates time series for TCs, with data cleaning and validation.

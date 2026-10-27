@@ -3,7 +3,7 @@
 Scenario Analysis Engine for BioDYM MFA Model.
 
 This module provides functions for running scenario analysis, comparing different
-parameter configurations, and generating comparative visualizations.
+parameter configurations and exporting scenario results.
 """
 
 import re
@@ -141,8 +141,7 @@ def run_paired_mc_analysis(
 
     This is a **separate entry point** from :func:`run_scenario_analysis`, which
     is left exactly as it was. Deterministic scenario results keep their shape
-    and every existing consumer (``generate_scenario_comparison_visualizations``,
-    ``golden_utils.collect_full_results``) is untouched.
+    and every existing consumer (``golden_utils.collect_full_results``) is untouched.
 
     Returns
     -------
@@ -655,71 +654,6 @@ def _run_single_scenario(
         return None
 
 
-def generate_scenario_comparison_visualizations(
-    baseline_results, all_scenario_results: Dict, scenario_definitions: Dict
-) -> None:
-    """Generates and displays a suite of comparative scenario visualizations.
-
-    This function calls various plotting functions from the `plotting` module
-    to create charts that compare the baseline results against all calculated
-    scenarios.
-
-    Parameters
-    ----------
-    baseline_results : odym.MFAsystem
-        The solved MFA system object for the baseline run.
-    all_scenario_results : dict
-        A dictionary of solved MFA system objects for each scenario.
-    scenario_definitions : dict
-        A dictionary containing the rules for all available scenarios.
-    """
-    if not all_scenario_results:
-        print("ℹ️ No scenario results available for visualization.")
-        return
-
-    print("\n" + "=" * 60)
-    print("📊 SCENARIO COMPARISON VISUALIZATIONS")
-    print("=" * 60)
-
-    # Import plotting module dynamically to avoid circular imports
-    try:
-        import plotting
-        import importlib
-
-        importlib.reload(plotting)
-
-        # Generate multi-scenario comparison plot
-        print("📈 Generating multi-scenario comparison plot...")
-        plotting.plot_multi_scenario_comparison(
-            baseline_results=baseline_results,
-            all_scenario_results=all_scenario_results,
-            scenario_definitions=scenario_definitions,
-        )
-
-        # Generate scenario flow dynamics plot
-        print("📈 Generating scenario flow dynamics plot...")
-        plotting.plot_scenario_flow_dynamics(
-            baseline_results=baseline_results,
-            all_scenario_results=all_scenario_results,
-            scenario_definitions=scenario_definitions,
-        )
-
-        # Generate scenario stock dynamics plot
-        print("📈 Generating scenario stock dynamics plot...")
-        plotting.plot_scenario_stock_dynamics(
-            baseline_results=baseline_results,
-            all_scenario_results=all_scenario_results,
-            scenario_definitions=scenario_definitions,
-        )
-
-        print("✅ Scenario comparison visualizations completed!")
-
-    except ImportError as e:
-        print(f"❌ ERROR: Could not import plotting module: {e}")
-    except Exception as e:
-        print(f"❌ ERROR: Visualization generation failed: {e}")
-
-
 def export_scenario_results(
     all_scenario_results: Dict,
     scenario_definitions: Dict,
@@ -899,44 +833,3 @@ def check_mass_balance(
             )
 
     return df
-
-
-def get_scenario_summary(
-    all_scenario_results: Dict, scenario_definitions: Dict
-) -> pd.DataFrame:
-    """Generates a summary DataFrame comparing key metrics across scenarios.
-
-    Parameters
-    ----------
-    all_scenario_results : dict
-        A dictionary of solved MFA system objects for each scenario.
-    scenario_definitions : dict
-        A dictionary containing the rules for all available scenarios.
-
-    Returns
-    -------
-    pd.DataFrame
-        A DataFrame where each row summarizes a scenario with key metrics.
-    """
-    if not all_scenario_results:
-        return pd.DataFrame()
-
-    summary_data = []
-
-    for scenario_name, scenario_result in all_scenario_results.items():
-        # Extract key metrics (customize based on your needs)
-        scenario_summary = {
-            "Scenario": scenario_name,
-            "Total_Stocks": len(scenario_result.StockDict),
-            "Total_Flows": len(scenario_result.FlowDict),
-            "Elements": ", ".join(scenario_result.Elements),
-            "Time_Period": f"{scenario_result.IndexTable.Classification['Time'].Items[0]}-{scenario_result.IndexTable.Classification['Time'].Items[-1]}",
-        }
-
-        # Add scenario-specific metrics
-        scenario_def = scenario_definitions.get(scenario_name, [])
-        scenario_summary["Parameter_Changes"] = len(scenario_def)
-
-        summary_data.append(scenario_summary)
-
-    return pd.DataFrame(summary_data)
