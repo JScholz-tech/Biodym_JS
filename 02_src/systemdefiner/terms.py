@@ -2,7 +2,7 @@
 
 One file feeds all three, so an explanation is written once. Templates use:
 
-    {{ term_label("logic", value) }}   ->  "DSM: dynamic stock with product lifetimes"
+    <option title="{{ term_short("logic", v) }}">{{ v.value }}</option>   (name only, short as tooltip)
     <select data-terms="logic"> + <div class="term-help"></div>   (base.html fills it)
 """
 from __future__ import annotations
@@ -55,8 +55,17 @@ def grouped_options(section_id: str, options) -> list[tuple[str | None, list]]:
     return groups
 
 
+def term_short(section_id: str, key) -> str:
+    """The one-line explanation (dropdown tooltip); empty for an unknown value."""
+    return term(section_id, key).get("short", "")
+
+
 def term_label(section_id: str, key) -> str:
-    """Dropdown label: the stored value plus its one-line explanation."""
+    """Stored value plus its one-line explanation, e.g. for plain-text lists.
+
+    The dropdowns show the bare value (names stay easy to scan) with this short
+    text as tooltip and in the help line under the field.
+    """
     value = getattr(key, "value", key)
     short = term(section_id, key).get("short")
     return f"{value}: {short}" if short else str(value)
@@ -64,8 +73,9 @@ def term_label(section_id: str, key) -> str:
 
 @lru_cache(maxsize=1)
 def help_json() -> str:
-    """{section: {key: long text}} for the help boxes under dropdowns."""
+    """{section: {key: {"short", "long"}}} for the help line under dropdowns."""
     return json.dumps({
-        s["id"]: {t["key"]: t.get("long", "").strip() for t in s["terms"]}
+        s["id"]: {t["key"]: {"short": t.get("short", ""), "long": t.get("long", "").strip()}
+                  for t in s["terms"]}
         for s in catalogue()
     })

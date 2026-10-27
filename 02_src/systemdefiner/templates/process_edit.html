@@ -18,7 +18,7 @@
           {% for group, opts in grouped_options("logic", logic_options) %}
           {% if group %}<optgroup label="{{ group }}">{% endif %}
           {% for opt in opts %}
-          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %}>{{ term_label("logic", opt) }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.logic %}selected{% endif %} title="{{ term_short("logic", opt) }}">{{ opt.value }}</option>
           {% endfor %}
           {% if group %}</optgroup>{% endif %}
           {% endfor %}
@@ -29,7 +29,7 @@
         <label>Stock Configuration</label>
         <select name="stock" data-terms="stock">
           {% for opt in stock_options %}
-          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %}>{{ term_label("stock", opt) }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.stock %}selected{% endif %} title="{{ term_short("stock", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>
@@ -38,7 +38,7 @@
         <label>TC Configuration</label>
         <select name="tc_config" data-terms="tc_config">
           {% for opt in tc_options %}
-          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %}>{{ term_label("tc_config", opt) }}</option>
+          <option value="{{ opt.value }}" {% if opt == process.tc_config %}selected{% endif %} title="{{ term_short("tc_config", opt) }}">{{ opt.value }}</option>
           {% endfor %}
         </select>
         <div class="term-help"></div>
