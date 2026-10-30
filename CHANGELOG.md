@@ -263,6 +263,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   applied to every year); on a static TC only a log line said so. The
   SystemDefiner now reports each such row as an error, and the engine prints a
   warning; results are unchanged. Year windows work on flows and dynamic TCs.
+- **Monte Carlo and scenario rows that never reach the result are reported.**
+  Rows that were drawn (or written) and then had no effect now stop the MC
+  pre-flight check, and the SystemDefiner reports them: a change on a flow the
+  solver recomputes (any outflow of a process that is not a boundary process,
+  a DSM_Component spare-part flow, an Input_Substitution consumed or surplus
+  flow; scenarios get a warning in the engine), a year window on a static TC
+  (the draw was dropped), a DSM or FOMP name the logic does not read or a
+  process without those settings, a flow content fraction, an initial stock,
+  and a name that matches no parameter (before: a warning). A draw without a
+  year window on a time-varying dynamic TC, which replaces its whole series
+  with one constant, and a Weibull or standard-deviation draw the category's
+  lifetime type does not use are warnings. A FOMP process without a stock is a
+  health warning: its pool was not booked.
+- **A FlowCap cap without a `cap_tc_id` can be changed.** The SystemDefiner
+  offered it as `TC_Cap_<process>`, but the engine registered a cap only with an
+  explicit ID, so scenario and MC changes were dropped. The cap now registers
+  under that default ID; results without such changes are unchanged.
 
 ### Changed
 - **SystemDefiner sections numbered by position, registered by key.** The public

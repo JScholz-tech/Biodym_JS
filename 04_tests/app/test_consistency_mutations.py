@@ -145,7 +145,9 @@ class TestRenumber:
             "P02_decay_k1 (Labile pool)",
         ]
         assert _mc_names(cfg) == ["TC_E1_01_02", "P02_decay_k1 (Labile pool)"]
-        assert _errors(cfg) == []
+        # The scenario row sits on a Splitter outflow so its name is remapped;
+        # R9 rightly flags that the change has no effect, which is not checked here.
+        assert [e for e in _errors(cfg) if "recomputes" not in e] == []
 
     def test_renumber_renames_suffixed_duplicate_edges(self, client):
         storage.save_case_study(_gapped_study())
@@ -845,7 +847,9 @@ class TestElementEdits:
         assert dm_rule.children == ["Carbon"]
         # IS-style MC name follows both position and embedded element name
         assert _mc_names(cfg) == ["P02_IS_E4_[%](Carbon)"]
-        assert _errors(cfg) == []
+        # MC cannot sample an initial stock (rightly an error); only the rename
+        # of the row is checked here.
+        assert [e for e in _errors(cfg) if "initial stock" not in e] == []
 
     def test_reorder_remaps_positional_parameter_names(self, client):
         storage.save_case_study(_element_study())
@@ -860,7 +864,9 @@ class TestElementEdits:
         assert cfg.model.elements == ["material", "TC", "WC", "DM"]
         assert _scenario_names(cfg) == ["TC_E2_01_02"]
         assert _mc_names(cfg) == ["P02_IS_E2_[%](TC)"]
-        assert _errors(cfg) == []
+        # MC cannot sample an initial stock (rightly an error); only the remap
+        # of the row is checked here.
+        assert [e for e in _errors(cfg) if "initial stock" not in e] == []
 
     def test_delete_drops_keys_everywhere(self, client):
         storage.save_case_study(_element_study())
