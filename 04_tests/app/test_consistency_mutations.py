@@ -20,6 +20,7 @@ from systemdefiner.consistency import check_config_consistency
 from systemdefiner.models.config_schema import (
     CaseStudyConfig,
     DsmComponentItem,
+    DynamicTCPoint,
     DsmParams,
     Flow,
     FlowCapParams,
@@ -62,7 +63,7 @@ def _gapped_study(name="renumber_test") -> CaseStudyConfig:
         processes=[
             Process(id=0, name="Source", logic=ProcessLogic.input),
             Process(
-                id=1, name="Sorter", logic=ProcessLogic.splitter, tc_config=TCConfig.static
+                id=1, name="Sorter", logic=ProcessLogic.splitter, tc_config=TCConfig.dynamic
             ),
             Process(
                 id=3,
@@ -80,8 +81,10 @@ def _gapped_study(name="renumber_test") -> CaseStudyConfig:
             Flow(id="F_03_04", name="out", from_process=3, to_process=4),
         ],
         transfer_coefficients=[
+            # Dynamic, so the scenario's year window on it is honoured (R8).
             TransferCoefficient(
-                process_id=1, flow_id="F_01_03", tc_type="static", values={"material": 1.0}
+                process_id=1, flow_id="F_01_03", tc_type="dynamic",
+                time_series=[DynamicTCPoint(year=2025, values={"material": 1.0})],
             ),
         ],
         flow_data=[FlowDataEntry(flow_id="F_00_01", values={2025: 100.0})],
@@ -106,9 +109,10 @@ def _gapped_study(name="renumber_test") -> CaseStudyConfig:
                         parameter_name="TC_E1_01_03", operation="replace", new_value=0.5,
                         start_year=2025, end_year=2030,
                     ),
+                    # No year window: a FOMP constant is one value per run (R8).
                     ScenarioModification(
                         parameter_name="P03_decay_k1 (Labile pool)", operation="replace",
-                        new_value=2.0, start_year=2025, end_year=2030,
+                        new_value=2.0,
                     ),
                 ],
             )

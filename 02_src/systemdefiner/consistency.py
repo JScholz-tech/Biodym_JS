@@ -688,6 +688,28 @@ def check_config_consistency(cfg) -> list[dict]:
             _check_window_overlaps(rows, "MC parameter",
                                    zwei_quellen_erlaubt=True)
 
+    # ── R8: year windows the scenario engine cannot honour ───────────────────
+    at("scenarios", f"{b}/scenarios")
+    # apply_scenario applies a window only to flows and dynamic TCs. DSM/FOMP
+    # constants, initial stocks and static TCs take the change for every year,
+    # with at most a log line, so the editor says so up front.
+    _proc_of = {p.id: p for p in cfg.processes}
+    for sc in cfg.scenarios:
+        for i, mod in enumerate(sc.modifications, 1):
+            nm = (mod.parameter_name or "").strip()
+            if not nm or (mod.start_year is None and mod.end_year is None):
+                continue
+            static = False
+            m = TC_NAME_CONVENTION.match(nm)
+            if m and mc_validation.scenario_parameter_type(nm, mod.parameter_type) == "TC":
+                proc = _proc_of.get(int(m.group(2)))
+                static = proc is not None and proc.tc_config == TCConfig.static
+            issue = mc_validation.scenario_window_issue(
+                nm, mod.parameter_type, mod.start_year, mod.end_year, static=static
+            )
+            if issue:
+                err(f"Scenario '{sc.name}' modification {i}: {issue}")
+
     # ── R7: a parameter driven by both a scenario and Monte Carlo ────────────
     at("scenarios", f"{b}/scenarios")
     # Composition order is: scenario modifications are baked into the system at

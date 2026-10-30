@@ -143,6 +143,63 @@ def classify_parameter(name: str) -> str:
     return "other"
 
 
+def scenario_parameter_type(name: str, declared: str = "") -> str:
+    """``Flow`` | ``TC`` | ``DSM`` | ``FOMP`` | ``IS`` for a scenario row.
+
+    The declared ``parameter_type`` wins; otherwise the name decides, in the
+    order ``system_setup.apply_scenario`` routes a modification. Unknown names
+    fall back to ``TC`` as there.
+    """
+    if declared is None or (isinstance(declared, float) and math.isnan(declared)):
+        declared = ""
+    declared = str(declared).strip()
+    if declared:
+        return "IS" if declared == "Initial Stock" else declared
+    name = str(name).strip()
+    if "_DSM_" in name:
+        return "DSM"
+    if name.startswith("F_"):
+        return "Flow"
+    if name.startswith("TC_"):
+        return "TC"
+    if "_IS_" in name or (name.startswith("P") and "IS_" in name):
+        return "IS"
+    if "decay_k" in name or "Inflow_fraction" in name:
+        return "FOMP"
+    return "TC"
+
+
+def scenario_window_issue(name: str, declared: str, start_year, end_year,
+                          static: bool = False) -> Optional[str]:
+    """Why a scenario row's year window cannot work, or ``None``.
+
+    ``apply_scenario`` honours a window only for flows and dynamic TCs. DSM and
+    FOMP constants and static parameters (static TCs) are one value for the
+    whole run, so a window is ignored and the value applies to every year; an
+    initial stock is one value at the start year. ``static`` is resolved by the
+    caller (process TC configuration in the SystemDefiner, the parameter's
+    values in the engine).
+    """
+    if start_year is None and end_year is None:
+        return None
+    window = (f"{'…' if start_year is None else start_year}–"
+              f"{'…' if end_year is None else end_year}")
+    kind = scenario_parameter_type(name, declared)
+    if kind == "IS":
+        return (f"'{name}' changes an initial stock, which is one value at the start "
+                f"year, so the year window {window} has no meaning. Remove the window.")
+    if kind in ("DSM", "FOMP"):
+        return (f"'{name}' is a {kind} constant (one value for the whole run): the year "
+                f"window {window} is ignored and the change applies to every year. "
+                f"Remove the window; year windows work on flows and dynamic TCs only.")
+    if static:
+        return (f"'{name}' is static (one value for the whole run): the year window "
+                f"{window} is ignored and the change applies to every year. For a TC, "
+                f"switch the process to dynamic TCs to change it for some years only; "
+                f"otherwise remove the window.")
+    return None
+
+
 def is_recalcitrant_fraction(name: str) -> bool:
     """``P##_Inflow_fraction_f (Recalcitrant pool)`` — fixed by the engine."""
     low = str(name).lower()

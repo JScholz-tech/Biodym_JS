@@ -12,6 +12,8 @@ result rather than an error:
 * **R4** — a calculation module enabled with no process using its logic.
 * **R7** — a parameter driven by both a scenario and Monte Carlo; MC ``set``
   silently discards the scenario modification.
+* **R8** — a scenario year window on a parameter that is one value per run
+  (DSM/FOMP constant, initial stock, static TC) is ignored by the engine.
 
 Plus a regression pinning ``evaluate_tc_at_year`` to the loader's *linear
 interpolation* of dynamic TCs (they do not step-hold).
@@ -507,6 +509,15 @@ def test_evaluate_tc_at_year_returns_static_values_unchanged():
 
 def test_a_correct_scenario_produces_no_new_findings():
     cfg = _splitter_cfg(tc_a=0.6, tc_b=0.4)
+    # A year window needs dynamic TCs (R8).
+    cfg.processes[1].tc_config = TCConfig.dynamic
+    cfg.transfer_coefficients = [
+        TransferCoefficient(
+            process_id=1, flow_id=fid, tc_type="dynamic",
+            time_series=[DynamicTCPoint(year=2020, values={"material": v})],
+        )
+        for fid, v in (("F_01_02", 0.6), ("F_01_03", 0.4))
+    ]
     _scenario(
         cfg, "Balanced",
         _mod("TC_E1_01_02", "replace", 0.8, 2030, 2039),
@@ -586,3 +597,43 @@ def test_r2b_silent_on_a_lever_over_a_flow():
     mod.uncertainty = McDistribution(distribution="normal", mean=1.1, std=0.05)
     _scenario(cfg, "MoreInput", mod)
     assert not _matching(_errors(cfg), "carries an uncertainty")
+
+# ══════════════════════════════════════════════════════════════════════════════
+# R8 — year windows the scenario engine cannot honour
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _windowed(param, ptype=""):
+    return ScenarioModification(parameter_name=param, parameter_type=ptype,
+                                operation="multiply", new_value=1.2,
+                                start_year=2030, end_year=2040)
+
+
+@pytest.mark.parametrize("param, kind", [
+    ("P01_DSM_Lifetime_Mean_Cat_1", "DSM"),
+    ("P01_decay_k1 (Labile pool)", "FOMP"),
+])
+def test_r8_window_on_a_dsm_or_fomp_constant_is_an_error(param, kind):
+    cfg = _scenario(_splitter_cfg(), "Windowed", _windowed(param))
+    hits = _matching(_errors(cfg), param, kind, "2030–2040", "ignored")
+    assert hits, _errors(cfg)
+
+
+def test_r8_window_on_an_initial_stock_is_an_error():
+    cfg = _scenario(_splitter_cfg(), "Windowed", _windowed("P01_IS_material_quantity"))
+    assert _matching(_errors(cfg), "P01_IS_material_quantity", "initial stock", "no meaning")
+
+
+def test_r8_window_on_a_static_tc_is_an_error():
+    cfg = _scenario(_splitter_cfg(), "Windowed", _windowed("TC_E1_01_02", "TC"))
+    assert _matching(_errors(cfg), "TC_E1_01_02", "static", "dynamic TCs")
+
+
+def test_r8_silent_on_a_dynamic_tc_a_flow_and_without_window():
+    cfg = _splitter_cfg()
+    cfg.processes[1].tc_config = TCConfig.dynamic
+    _scenario(cfg, "Fine",
+              _windowed("TC_E1_01_02", "TC"),
+              _windowed("F_00_01"),
+              ScenarioModification(parameter_name="P01_decay_k1 (Labile pool)",
+                                   operation="multiply", new_value=1.2))
+    assert not _matching(_errors(cfg) + _warns(cfg), "year window")
