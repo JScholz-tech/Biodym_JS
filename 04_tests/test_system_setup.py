@@ -343,3 +343,32 @@ def test_apply_scenario_weibull_multiply_without_baseline_is_skipped():
         _fake_mfa_system(), scenario_defs, "S", dsm_params=_weibull_dsm_params()
     )
     assert dsm[6]["lifetimes"]["Shape"] == [None]  # created but not modified
+
+def test_apply_scenario_warns_when_a_window_cannot_apply(capsys):
+    """DSM/FOMP constants are one value per run: the window is reported, the
+    change still applies to the whole run (unchanged behaviour)."""
+    from system_setup import apply_scenario
+
+    mod = _weibull_mod("Mean", "multiply", 2.0)
+    mod.update(start_year=2030, end_year=2040)
+    _, dsm, _, _ = apply_scenario(
+        _fake_mfa_system(), {"S": [mod]}, "S", dsm_params=_weibull_dsm_params()
+    )
+    assert dsm[6]["lifetimes"]["Mean"] == [100.0]
+    out = capsys.readouterr().out
+    assert "WARNING" in out and "2030–2040" in out and "ignored" in out
+
+
+def test_scenario_parameter_type_matches_the_former_inline_rules():
+    from mc_validation import scenario_parameter_type as kind
+
+    assert kind("P06_DSM_Lifetime_Mean_Cat_1") == "DSM"
+    assert kind("F_01_02") == "Flow"
+    assert kind("TC_E1_01_02") == "TC"
+    assert kind("P02_IS_material_quantity") == "IS"
+    assert kind("P03_decay_k1 (Labile pool)") == "FOMP"
+    assert kind("P03_Inflow_fraction_f (Labile pool)") == "FOMP"
+    assert kind("something_else") == "TC"
+    assert kind("F_01_02", "TC") == "TC"            # declared type wins
+    assert kind("x", "Initial Stock") == "IS"
+    assert kind("F_01_02", float("nan")) == "Flow"  # blank Excel cell

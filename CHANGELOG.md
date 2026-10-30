@@ -258,6 +258,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dropped — the scenario ran with the baseline initial stock.
 - FOMP TC pools started at 0 even when a DM initial stock was given.
 - Importing a YAML study dropped the references of its initial stocks.
+- **Scenario year windows that cannot apply are reported.** A window on a DSM or
+  FOMP constant or an initial stock was ignored without a message (the change
+  applied to every year); on a static TC only a log line said so. The
+  SystemDefiner now reports each such row as an error, and the engine prints a
+  warning; results are unchanged. Year windows work on flows and dynamic TCs.
 
 ### Changed
 - **SystemDefiner sections numbered by position, registered by key.** The public

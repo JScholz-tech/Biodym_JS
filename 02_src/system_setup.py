@@ -23,6 +23,7 @@ if odym_path not in sys.path:
 
 import ODYM_Classes as msc  # noqa: E402
 import data_loader  # noqa: E402
+import mc_validation  # noqa: E402
 
 # Handle both direct import and package import
 try:
@@ -1407,27 +1408,11 @@ def apply_scenario(
     for mod in modifications:
         param_name = mod["Parameter_Name"]
 
-        # Auto-detect Parameter_Type from parameter name if not explicitly provided
-        param_type = mod.get("Parameter_Type", "").strip()
-        if not param_type:
-            # Auto-detect based on parameter name patterns
-            if "_DSM_" in param_name:
-                param_type = "DSM"
-            elif param_name.startswith("F_"):
-                param_type = "Flow"
-            elif param_name.startswith("TC_"):
-                param_type = "TC"
-            elif (
-                "_IS_" in param_name
-                or param_name.startswith("P")
-                and "IS_" in param_name
-            ):
-                param_type = "IS"
-            elif "decay_k" in param_name or "Inflow_fraction" in param_name:
-                param_type = "FOMP"
-            else:
-                # Default to TC if no clear pattern (backwards compatibility)
-                param_type = "TC"
+        # Parameter_Type as declared, else auto-detected from the name (one
+        # rule shared with the SystemDefiner check, mc_validation)
+        param_type = mc_validation.scenario_parameter_type(
+            param_name, mod.get("Parameter_Type", "")
+        )
 
         # Extract Process ID from parameter name (format: P##_...)
         # Prefer P##_ prefix extraction over ID column
@@ -1479,6 +1464,14 @@ def apply_scenario(
         print(
             f"    -> Applying: {param_name} | Type: {param_type} | Operation: {operation} | Value: {value}{year_range_str}"
         )
+        # DSM/FOMP constants and initial stocks are one value per run: a window
+        # cannot be honoured (static TCs warn further down, where their values
+        # are known).
+        window_issue = mc_validation.scenario_window_issue(
+            param_name, param_type, start_year, end_year
+        )
+        if window_issue:
+            print(f"       WARNING: {window_issue}")
 
         # Handle DSM parameter modifications
         if param_type == "DSM":
@@ -1759,10 +1752,11 @@ def apply_scenario(
                     )
             else:
                 # For static parameters, check if year range is specified
-                if start_year is not None or end_year is not None:
-                    print(
-                        f"       WARNING: Parameter '{param_name}' is static but year range specified ({start_year}-{end_year}). Static parameters apply to all years."
-                    )
+                window_issue = mc_validation.scenario_window_issue(
+                    param_name, param_type, start_year, end_year, static=True
+                )
+                if window_issue:
+                    print(f"       WARNING: {window_issue}")
 
                 # For static parameters, apply to all values (backward compatibility)
                 if operation == "replace":
