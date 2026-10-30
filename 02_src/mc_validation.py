@@ -638,6 +638,236 @@ def tc_coverage_issues(
     return issues
 
 
+# ── Targets the engine cannot apply ──────────────────────────────────────────
+#
+# Rows that pass every rule above can still be drawn and then have no effect:
+# the value lands on a flow the solver recomputes, on a parameter the process
+# logic does not read, or on a TC path that drops it. Callers resolve the
+# model context (source logic, TC kind, DSM category) and these rules word the
+# finding, so the engine and the SystemDefiner report the same thing.
+
+#: Process logics whose outflows the solver does not recompute: a change written
+#: onto such a flow before the run stays. Every other logic computes its
+#: outflows from its inflows in each solver pass.
+EXOGENOUS_SOURCE_LOGICS = ("Input", "Output", "Input_Substitution")
+
+#: FOMP keys the engine reads (``engine.fomp_model``), in their exact spelling.
+FOMP_PARAMETER_KEYS = (
+    "Inflow_fraction_f (Labile pool)",
+    "decay_k1 (Labile pool)",
+    "decay_k2 (Recalcitrant pool)",
+    "Inflow_fraction_f (Recalcitrant pool)",  # rejected by operation_issues
+)
+
+#: DSM fields ``apply_dsm_parameter_updates`` applies (``P##_<field>_Cat_<n>``).
+DSM_PARAMETER_FIELDS = (
+    "DSM_Lifetime_Mean",
+    "DSM_Lifetime_StdDev",
+    "DSM_Lifetime_Shape",
+    "DSM_Lifetime_Scale",
+    "DSM_Inflow_Split",
+)
+_DSM_OUTPUT_SPLIT = re.compile(r"^DSM_Output_\d+_Split$")
+_DSM_PARAMETER = re.compile(r"^P(\d+)_(DSM_.+)_Cat_(\d+)$")
+
+
+def computed_flow_reason(source_logic, *, spare_part: bool = False,
+                         substituted: bool = False) -> Optional[str]:
+    """Why the solver overwrites a flow that a change was written onto, or ``None``."""
+    if spare_part:
+        return "a DSM_Component spare-part flow, computed from the stock in use"
+    if substituted:
+        return ("an Input_Substitution flow computed from the secondary supply "
+                "(consumed or surplus flow)")
+    if source_logic is None or str(source_logic) in EXOGENOUS_SOURCE_LOGICS:
+        return None
+    return f"an outflow of a {source_logic} process, computed from its inflows"
+
+
+def computed_flow_reasons(flow_sources: Mapping, logic_of: Optional[Mapping],
+                          dsm_params: Optional[Mapping] = None,
+                          substitution_params: Optional[Mapping] = None) -> dict:
+    """``{flow_id: reason}`` for every flow the solver recomputes.
+
+    ``flow_sources`` maps flow ID to source process ID; ``dsm_params`` and
+    ``substitution_params`` are the engine's module dicts (component spare-part
+    flows, consumed/surplus flows).
+    """
+    logic_of = logic_of or {}
+    spare = {
+        comp.get(key)
+        for proc in (dsm_params or {}).values()
+        for comp in (proc.get("components") or [])
+        for key in ("sparepart_inflow", "sparepart_outflow")
+    }
+    substituted = {
+        proc.get(key)
+        for proc in (substitution_params or {}).values()
+        for key in ("consumed_flow_id", "surplus_flow_id")
+    }
+    reasons = {}
+    for fid, src in flow_sources.items():
+        reason = computed_flow_reason(
+            logic_of.get(src), spare_part=fid in spare, substituted=fid in substituted
+        )
+        if reason:
+            reasons[fid] = reason
+    return reasons
+
+
+def computed_flow_rule(reason: str) -> str:
+    """The finding for a change on a computed flow (scenario or MC row)."""
+    return (f"is {reason}. The solver recomputes it in every pass, so the change "
+            f"has no effect. Put it on the input flow or the coefficient that "
+            f"drives this flow instead.")
+
+
+def parse_dsm_parameter(name: str):
+    """``(process_id, field, category)`` for a ``P##_DSM_…_Cat_#`` name, else ``None``."""
+    clean = str(name).strip().replace("_[%]", "").replace("[%]", "")
+    m = _DSM_PARAMETER.match(clean)
+    if not m:
+        return None
+    return int(m.group(1)), m.group(2), int(m.group(3))
+
+
+def dsm_target_issue(name: str, *, is_dsm_process: bool, n_categories: int,
+                     lifetime_type=None, has_shape_scale: bool = False) -> Optional[MCIssue]:
+    """Error for a DSM row that is never applied; warning for one with no effect.
+
+    ``lifetime_type`` and ``has_shape_scale`` describe the row's category.
+    """
+    parsed = parse_dsm_parameter(name)
+    if parsed is None:
+        return MCIssue(
+            "error", name, "", None,
+            "does not follow P##_DSM_<field>_Cat_<n>, so it is drawn but never applied.",
+        )
+    pid, field, cat = parsed
+    if field not in DSM_PARAMETER_FIELDS and not _DSM_OUTPUT_SPLIT.match(field):
+        return MCIssue(
+            "error", name, "", None,
+            f"'{field}' is not a DSM parameter (known: "
+            f"{', '.join(DSM_PARAMETER_FIELDS)}, DSM_Output_<n>_Split), so it is "
+            f"drawn but never applied.",
+        )
+    if not is_dsm_process:
+        return MCIssue(
+            "error", name, "", None,
+            f"P{pid} has no DSM settings (not a DSM or DSM_Component process, or its "
+            f"lifetime settings are empty), so the draw is never applied.",
+        )
+    if not 1 <= cat <= n_categories:
+        return MCIssue(
+            "error", name, "", None,
+            f"P{pid} has {n_categories} lifetime categor"
+            f"{'y' if n_categories == 1 else 'ies'}, so category {cat} does not exist "
+            f"and the draw is never applied.",
+        )
+    if lifetime_type is None:  # type unknown to the caller: nothing to compare
+        return None
+    lt = str(lifetime_type).strip()
+    weibull = lt.lower() == "weibull"
+    if field in ("DSM_Lifetime_Shape", "DSM_Lifetime_Scale") and not weibull:
+        return MCIssue(
+            "warn", name, "", None,
+            f"category {cat} has a {lt or 'Normal'} lifetime, which does not use the "
+            f"Weibull shape or scale, so this draw has no effect.",
+        )
+    if field in ("DSM_Lifetime_Mean", "DSM_Lifetime_StdDev") and weibull and has_shape_scale:
+        return MCIssue(
+            "warn", name, "", None,
+            f"category {cat} is a Weibull lifetime given by shape and scale; mean and "
+            f"standard deviation are then not used, so this draw has no effect. "
+            f"Sample DSM_Lifetime_Shape / DSM_Lifetime_Scale instead.",
+        )
+    if field == "DSM_Lifetime_StdDev" and lt.lower() in ("fixed", "exponential"):
+        return MCIssue(
+            "warn", name, "", None,
+            f"category {cat} has a {lt} lifetime, which has no standard deviation, so "
+            f"this draw has no effect.",
+        )
+    return None
+
+
+def fomp_target_issue(name: str, *, is_fomp_process: bool) -> Optional[MCIssue]:
+    """Error for a FOMP row that is never applied (unknown key, not a FOMP process)."""
+    name = str(name).strip()
+    try:
+        pid = int(name[1:].split("_")[0])
+        key = name.split("_", 1)[1]
+    except (ValueError, IndexError):
+        return MCIssue("error", name, "", None,
+                       "does not follow P##_<FOMP parameter>, so it is drawn but never applied.")
+    if key not in FOMP_PARAMETER_KEYS:
+        return MCIssue(
+            "error", name, "", None,
+            f"'{key}' is not a FOMP parameter the engine reads (exact spelling: "
+            f"{', '.join(repr(k) for k in FOMP_PARAMETER_KEYS[:3])}), so the draw is "
+            f"never applied.",
+        )
+    if not is_fomp_process:
+        return MCIssue("error", name, "", None,
+                       f"P{pid} has no FOMP settings (not a FOMP process, or its decay "
+                       f"settings are empty), so the draw is never applied.")
+    return None
+
+
+def tc_time_issue(name: str, defn: Mapping, *, dynamic: bool, varies: bool) -> Optional[MCIssue]:
+    """A TC row whose year window does not fit the TC's kind.
+
+    The solver applies a windowed TC draw only to a dynamic TC (it masks the
+    years of the series) and drops it on a static one. A draw without a window
+    replaces a dynamic TC's whole series with one constant.
+    """
+    window = defn.get("start_year") is not None or defn.get("end_year") is not None
+    real = base_name(name, defn)
+    if window and not dynamic:
+        return MCIssue(
+            "error", real, "start_year/end_year",
+            f"{defn.get('start_year')}–{defn.get('end_year')}",
+            "this TC is static, and the solver applies a windowed TC draw only to "
+            "dynamic TCs: the draw is dropped and the row adds no uncertainty. "
+            "Switch the process to dynamic TCs, or remove the window.",
+        )
+    if not window and dynamic and varies:
+        return MCIssue(
+            "warn", real, "", None,
+            "this dynamic TC changes over time, and a draw without a year window "
+            "replaces the whole series with one constant, so the trajectory is lost "
+            "in every iteration. Add one row per year window to keep its shape.",
+        )
+    return None
+
+
+def content_fraction_issue(name: str) -> MCIssue:
+    """Error for an MC row on a flow content fraction (``<element>_<flow_id>``)."""
+    return MCIssue(
+        "error", name, "", None,
+        "is a flow content fraction. The flow compositions are computed before the "
+        "Monte Carlo loop, so the draw has no effect. Vary the composition through "
+        "per-element TCs of a Transformer, or in a scenario.",
+    )
+
+
+def initial_stock_issue(name: str) -> MCIssue:
+    """Error for an MC row on an initial stock: only scenarios change those."""
+    return MCIssue(
+        "error", name, "", None,
+        "is an initial stock. Monte Carlo does not sample initial stocks (a scenario "
+        "can change them), so the draw is never applied.",
+    )
+
+
+def unknown_name_issue(name: str) -> MCIssue:
+    """Error for an MC row whose name matches no parameter the engine applies."""
+    return MCIssue(
+        "error", name, "", None,
+        "matches no parameter of the model (TC_E<n>_<p>_<p>, F_<flow>, P##_DSM_…, "
+        "P##_<FOMP parameter> or a FlowCap cap), so it is drawn but never applied.",
+    )
+
+
 # ── Reporting ────────────────────────────────────────────────────────────────
 
 

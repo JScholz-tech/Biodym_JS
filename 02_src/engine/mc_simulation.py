@@ -332,8 +332,8 @@ def validate_mc_parameters(mc_params_df, mfa_system, uncertainty_params=None):
             if has_window and base_tc not in dynamic_tc_names:
                 warnings.append(
                     f"   WARNING: '{base_tc}' — start_year/end_year specified, but this TC "
-                    f"does not appear to be a dynamic (time-series) TC. "
-                    f"Year windowing only applies to dynamic TCs; the window will be ignored."
+                    f"is static. The solver applies a windowed TC draw only to dynamic "
+                    f"TCs, so this draw is dropped (the run stops in the pre-flight check)."
                 )
             # Absurdly large std on a fraction is almost certainly a
             # data-entry error (e.g. a percent value entered as 5 not 0.05).
@@ -463,8 +463,95 @@ def _engine_baseline(name, mfa_system, dsm_params, fomp_params):
     return None
 
 
+def _target_issues(
+    uncertainty_params, mfa_system, dsm_params, fomp_params, process_logic_map,
+    substitution_params,
+):
+    """Rows that are drawn but never reach the solved system (mc_validation).
+
+    A flow the solver recomputes, a DSM/FOMP name the logic does not read, a TC
+    window that does not fit the TC's kind, a flow content fraction, a name
+    that matches nothing. ``run_mc_simulation`` used to print the last kind as a
+    warning only, and the others not at all.
+    """
+    flows = getattr(mfa_system, "FlowDict", None) or {}
+    params = getattr(mfa_system, "ParameterDict", None) or {}
+    elements = list(getattr(mfa_system, "Elements", None) or [])
+    computed = mc_validation.computed_flow_reasons(
+        {fid: getattr(fl, "P_Start", None) for fid, fl in flows.items()},
+        process_logic_map, dsm_params, substitution_params,
+    )
+    content = {f"{e}_{fid}" for e in elements for fid in flows}
+    dsm_params = dsm_params or {}
+    fomp_params = fomp_params or {}
+    issues: list = []
+    seen: set = set()
+    for key, defn in uncertainty_params.items():
+        real = mc_validation.base_name(key, defn)
+        kind = mc_validation.classify_parameter(real)
+        if kind == "tc":
+            if real in params and (real, key) not in seen:
+                seen.add((real, key))
+                vals = getattr(params[real], "Values", None)
+                dynamic = isinstance(vals, np.ndarray) and vals.ndim >= 1 and vals.size > 1
+                varies = dynamic and not np.allclose(vals, vals.flat[0])
+                iss = mc_validation.tc_time_issue(key, defn, dynamic=dynamic, varies=varies)
+                if iss is not None:
+                    issues.append(iss)
+            continue
+        if real in seen:
+            continue
+        seen.add(real)
+        iss = None
+        if kind == "flow":
+            if real in computed:
+                iss = mc_validation.MCIssue(
+                    "error", real, "", None, mc_validation.computed_flow_rule(computed[real])
+                )
+        elif kind == "dsm":
+            parsed = mc_validation.parse_dsm_parameter(real)
+            proc = dsm_params.get(parsed[0]) if parsed else None
+            n_cat = lt_type = None
+            shape_scale = False
+            if proc is not None:
+                lt = proc.get("lifetimes") or {}
+                n_cat = len(proc.get("inflow_split") or lt.get("Mean") or [])
+                i = parsed[2] - 1
+                # The engine's default lifetime type is Normal (dsm_model).
+                types = lt.get("Type") or "Normal"
+                lt_type = types[i] if isinstance(types, list) and i < len(types) else (
+                    types if not isinstance(types, list) else None)
+
+                def _given(seq):
+                    return bool(seq) and 0 <= i < len(seq) and seq[i] is not None
+
+                shape_scale = _given(lt.get("Shape")) and _given(lt.get("Scale"))
+            iss = mc_validation.dsm_target_issue(
+                real, is_dsm_process=proc is not None, n_categories=n_cat or 0,
+                lifetime_type=lt_type, has_shape_scale=shape_scale,
+            )
+        elif kind == "fomp":
+            try:
+                pid = int(real[1:].split("_")[0])
+            except ValueError:
+                pid = None
+            iss = mc_validation.fomp_target_issue(real, is_fomp_process=pid in fomp_params)
+        elif real in content:
+            iss = mc_validation.content_fraction_issue(real)
+        elif mc_validation.scenario_parameter_type(real) == "IS":
+            iss = mc_validation.initial_stock_issue(real)
+        elif real not in params:
+            # Not a TC/flow/DSM/FOMP name and not registered in ParameterDict
+            # (FlowCap caps are): nothing applies it.
+            iss = mc_validation.unknown_name_issue(real)
+        if iss is not None:
+            issues.append(iss)
+    return issues
+
+
 def preflight_validate(
-    uncertainty_params, mfa_system, dsm_params, fomp_params, process_logic_map=None
+    uncertainty_params, mfa_system, dsm_params, fomp_params, process_logic_map=None,
+    substitution_params=None,
 ):
     """Model-aware MC checks, run once before the first iteration.
 
@@ -497,6 +584,10 @@ def preflight_validate(
     issues += mc_validation.unknown_tc_issues(
         [(k, d) for k, d in uncertainty_params.items() if k.startswith("TC_")],
         [k for k in getattr(mfa_system, "ParameterDict", {}) if str(k).startswith("TC_")],
+    )
+    context += _target_issues(
+        uncertainty_params, mfa_system, dsm_params, fomp_params, process_logic_map,
+        substitution_params,
     )
 
     logic = process_logic_map or {}
@@ -1896,7 +1987,8 @@ def run_mc_simulation(
 
     # Model-aware checks; raises before the first iteration on any error.
     preflight_validate(
-        uncertainty_params, mfa_system_setup, dsm_params, fomp_params, process_logic_map
+        uncertainty_params, mfa_system_setup, dsm_params, fomp_params, process_logic_map,
+        substitution_params=substitution_params,
     )
 
     print(f"\n[MC] Running Monte Carlo simulation with {n_iterations} iterations...")
@@ -1952,42 +2044,6 @@ def run_mc_simulation(
             "them. Check that MC_Parameter_ID exactly matches the Flow_ID in "
             f"'1_2_Data_Flows'. Missing: {missing_flows}. "
             f"Available flows: {sorted(known_flows)}"
-        )
-
-    # --- 1c. Pre-flight check: every parameter name must be classifiable ---
-    # Consumers identify parameters purely by naming convention (TC_..., F_...,
-    # P##_DSM_..., P##_decay_... / P##_Inflow_fraction_f...). A renamed or
-    # malformed entry would otherwise be sampled but silently never applied.
-    unclassified = []
-    for _name in uncertainty_params:
-        # Names registered directly in ParameterDict (FlowCap caps like
-        # "TC_Cap_02", flow-content fractions like "WC_F_01_02") are applied
-        # via the tc_updates path even though they match no TC/F_/P## pattern.
-        if _name in mfa_system_setup.ParameterDict:
-            continue
-        if _name.startswith("TC_"):
-            if _parse_tc_group_key(_name) is None:
-                unclassified.append(f"{_name} (unparseable TC name)")
-        elif _name.startswith("F_"):
-            continue
-        elif _name.startswith("P") and "_DSM_" in _name:
-            continue
-        elif _name.startswith("P") and (
-            "_decay_" in _name or "_Inflow_fraction_f" in _name
-        ):
-            continue
-        else:
-            unclassified.append(_name)
-    if unclassified:
-        print(
-            "\n[MC] WARNING: the following uncertainty parameters match no known "
-            "naming convention and will be sampled but NEVER APPLIED:"
-        )
-        for _name in unclassified:
-            print(f"     - {_name}")
-        print(
-            "     Expected: TC_<p>_<p> / TC_E<n>_<p>_<p>, F_<flow>, "
-            "P<p>_DSM_..., P<p>_decay_... or P<p>_Inflow_fraction_f..."
         )
 
     # --- 3. Main Simulation Loop ---

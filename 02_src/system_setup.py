@@ -1705,6 +1705,18 @@ def apply_scenario(
         # Handle Flow modifications (existing logic)
         elif param_name.startswith("F_") and param_name in mfa_system.FlowDict:
             flow_obj = mfa_system.FlowDict[param_name]
+            # The solver recomputes the outflows of every process logic but the
+            # boundary ones, so a change on such a flow is overwritten.
+            computed = mc_validation.computed_flow_reasons(
+                {param_name: flow_obj.P_Start},
+                getattr(mfa_system, "_process_logic_map", None),
+                dsm_params,
+            )
+            if param_name in computed:
+                print(
+                    f"       WARNING: '{param_name}' "
+                    f"{mc_validation.computed_flow_rule(computed[param_name])}"
+                )
 
             # Get time indices for year range
             time_indices = _get_time_indices_for_year_range(

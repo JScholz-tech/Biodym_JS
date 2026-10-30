@@ -131,6 +131,16 @@ def _model_health(cfg) -> list[dict]:
 
     # An LFG landfill releases only gas carbon and leachate; ash, inert dry matter
     # and undecayed carbon stay behind. Without a stock that mass is not booked.
+    # FOMP likewise: without a stock its pool is not written, so the carbon it
+    # retains is invisible and the process looks out of balance (T14 tutorial).
+    for p in cfg.processes:
+        if p.logic == ProcessLogic.fomp and p.stock == StockConfig.no_stock:
+            warn(
+                f"P{p.id} {p.name}: FOMP process has no stock. The carbon its pools "
+                f"retain is not booked and the process does not balance; set Stock "
+                f"to 'Stock'.",
+                edit(p.id),
+            )
     for p in cfg.processes:
         if p.logic == ProcessLogic.lfg and p.stock == StockConfig.no_stock:
             warn(

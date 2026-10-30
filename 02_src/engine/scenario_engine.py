@@ -203,6 +203,7 @@ def run_paired_mc_analysis(
             dsm_params,
             fomp_params,
             process_logic_map,
+            substitution_params=substitution_params,
         )
 
     n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)

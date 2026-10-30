@@ -243,6 +243,17 @@ def load_flow_cap_parameters(excel_data, debug_mode=False):
 # ---------------------------------------------------------------------------
 
 
+def cap_parameter_id(process_id, params) -> str:
+    """The ParameterDict key of a process's cap: ``cap_tc_id``, else ``TC_Cap_<pid>``.
+
+    The SystemDefiner offers ``TC_Cap_{pid:02d}`` for a cap without an ID (and
+    writes it on save), so a config saved without one registers the same key —
+    before, its cap was offered for scenarios and MC but never registered, and
+    every change to it was dropped.
+    """
+    return params.get("cap_tc_id") or f"TC_Cap_{int(process_id):02d}"
+
+
 def register_cap_parameters(mfa_system, flow_cap_params) -> None:
     """Register FlowCap cap time series in mfa_system.ParameterDict.
 
@@ -267,9 +278,7 @@ def register_cap_parameters(mfa_system, flow_cap_params) -> None:
     num_years = len(time_vector)
 
     for process_id, params in flow_cap_params.items():
-        cap_tc_id = params.get("cap_tc_id")
-        if not cap_tc_id:
-            continue
+        cap_tc_id = cap_parameter_id(process_id, params)
         if cap_tc_id in mfa_system.ParameterDict:
             continue  # already registered (e.g. re-run without kernel restart)
         cap_array = _resolve_cap(params["cap_series"], time_vector, num_years)
@@ -323,8 +332,8 @@ def calculate_flow_cap(
         total_inflow = sum(inflows)  # (num_years, num_elements)
 
         # Prefer ParameterDict (allows scenario engine to override cap values)
-        cap_tc_id = params.get("cap_tc_id")
-        if cap_tc_id and cap_tc_id in mfa_system.ParameterDict:
+        cap_tc_id = cap_parameter_id(process_id, params)
+        if cap_tc_id in mfa_system.ParameterDict:
             raw = mfa_system.ParameterDict[cap_tc_id].Values
             cap_values = np.asarray(raw, dtype=float).ravel()[:num_years]
         else:

@@ -220,6 +220,34 @@ def input_substitution_residual_flow(cfg, process):
     return candidates[0] if len(candidates) == 1 else None
 
 
+def computed_flows(cfg) -> dict[str, str]:
+    """``{flow_id: reason}`` for every flow the solver recomputes.
+
+    A scenario or MC change on such a flow is overwritten in the first solver
+    pass. The config-side twin of what the engine resolves from its module
+    dicts (``mc_validation.computed_flow_reasons``).
+    """
+    components = {
+        p.id: {"components": [
+            {"sparepart_inflow": c.sparepart_inflow, "sparepart_outflow": c.sparepart_outflow}
+            for c in p.dsm.components
+        ]}
+        for p in cfg.processes
+        if p.logic == ProcessLogic.dsm_component and p.dsm
+    }
+    substitution = {
+        p.id: {"consumed_flow_id": p.input_substitution.consumed_flow_id,
+               "surplus_flow_id": p.input_substitution.surplus_flow_id}
+        for p in cfg.processes
+        if p.logic == ProcessLogic.input_substitution and p.input_substitution
+    }
+    return mc_validation.computed_flow_reasons(
+        {f.id: f.from_process for f in cfg.flows},
+        {p.id: p.logic.value for p in cfg.processes},
+        components, substitution,
+    )
+
+
 def _element_key_sites(cfg) -> Iterator[tuple[str, dict]]:
     """Yield ``(label, element_keyed_dict)`` for every dict whose keys must be
     element names from ``cfg.model.elements``."""
@@ -709,6 +737,18 @@ def check_config_consistency(cfg) -> list[dict]:
             )
             if issue:
                 err(f"Scenario '{sc.name}' modification {i}: {issue}")
+
+    # ── R9: scenario changes on flows the solver recomputes ──────────────────
+    # Only boundary flows keep a value written before the run; every other
+    # flow is recomputed from its process's inflows. (MC rows: mc_parameter_issues.)
+    at("scenarios", f"{b}/scenarios")
+    _computed = computed_flows(cfg)
+    for sc in cfg.scenarios:
+        for i, mod in enumerate(sc.modifications, 1):
+            nm = (mod.parameter_name or "").strip()
+            if nm in _computed:
+                err(f"Scenario '{sc.name}' modification {i}: '{nm}' "
+                    f"{mc_validation.computed_flow_rule(_computed[nm])}")
 
     # ── R7: a parameter driven by both a scenario and Monte Carlo ────────────
     at("scenarios", f"{b}/scenarios")
@@ -1308,6 +1348,82 @@ def _mc_baseline(cfg, name: str):
     return False, None
 
 
+def _mc_target_context(cfg) -> dict:
+    """What the MC target rules need from the config, resolved once."""
+    return {
+        "computed": computed_flows(cfg),
+        "procs": {p.id: p for p in cfg.processes},
+        "flows": {f.id: f for f in cfg.flows},
+        "content": {f"{e}_{f.id}" for e in cfg.model.elements for f in cfg.flows},
+        "caps": {
+            p.flowcap.cap_tc_id or f"TC_Cap_{p.id:02d}"
+            for p in cfg.processes
+            if p.logic == ProcessLogic.flowcap and p.flowcap
+        },
+    }
+
+
+def _mc_target_issue(cfg, ctx, key: str, defn: dict):
+    """Engine-side ``_target_issues`` on the config: a row that is never applied."""
+    real = mc_validation.base_name(key, defn)
+    kind = mc_validation.classify_parameter(real)
+    procs = ctx["procs"]
+    if kind == "flow":
+        reason = ctx["computed"].get(real)
+        if reason:
+            return mc_validation.MCIssue(
+                "error", real, "", None, mc_validation.computed_flow_rule(reason))
+        return None
+    if kind == "tc":
+        parsed = tc_names.parse(real)
+        proc = procs.get(parsed.from_process) if parsed else None
+        if proc is None:
+            return None  # unknown TC: reported by the TC checks
+        dynamic = proc.tc_config == TCConfig.dynamic
+        elem = (cfg.model.elements[parsed.element_index - 1]
+                if 1 <= parsed.element_index <= len(cfg.model.elements) else None)
+        values = set()
+        for tc in cfg.transfer_coefficients:
+            fl = ctx["flows"].get(tc.flow_id)
+            if tc.process_id != proc.id or fl is None or fl.to_process != parsed.to_process:
+                continue
+            inflow = ctx["flows"].get(tc.inflow_id) if tc.inflow_id else None
+            if (inflow.from_process if inflow is not None else None) != parsed.via:
+                continue
+            for pt in tc.time_series or []:
+                if elem in (pt.values or {}):
+                    values.add(pt.values[elem])
+        return mc_validation.tc_time_issue(key, defn, dynamic=dynamic, varies=len(values) > 1)
+    if kind == "dsm":
+        parsed = mc_validation.parse_dsm_parameter(real)
+        proc = procs.get(parsed[0]) if parsed else None
+        is_dsm = (proc is not None and proc.dsm is not None
+                  and proc.logic in (ProcessLogic.dsm, ProcessLogic.dsm_component))
+        cats = proc.dsm.categories if is_dsm else []
+        cat = cats[parsed[2] - 1] if is_dsm and 1 <= parsed[2] <= len(cats) else None
+        return mc_validation.dsm_target_issue(
+            real, is_dsm_process=is_dsm, n_categories=len(cats) or 1,
+            lifetime_type=cat.lifetime_type if cat is not None else None,
+            has_shape_scale=cat is not None and cat.lifetime_shape is not None
+            and cat.lifetime_scale is not None,
+        )
+    if kind == "fomp":
+        try:
+            proc = procs.get(int(real[1:].split("_")[0]))
+        except ValueError:
+            proc = None
+        return mc_validation.fomp_target_issue(
+            real, is_fomp_process=proc is not None and proc.logic == ProcessLogic.fomp
+            and proc.fomp is not None)
+    if real in ctx["content"]:
+        return mc_validation.content_fraction_issue(real)
+    if mc_validation.scenario_parameter_type(real) == "IS":
+        return mc_validation.initial_stock_issue(real)
+    if real not in ctx["caps"]:
+        return mc_validation.unknown_name_issue(real)
+    return None
+
+
 def mc_parameter_issues(cfg) -> list[dict]:
     """The MC row rules of ``mc_validation``, applied to the config.
 
@@ -1321,6 +1437,7 @@ def mc_parameter_issues(cfg) -> list[dict]:
     rows: dict[str, dict] = {}
     found: list = []
     seen: dict[str, int] = {}
+    target_ctx = _mc_target_context(cfg)
     for mp in cfg.mc_parameters:
         pid = (mp.parameter_id or "").strip()
         if not pid or not mp.enabled:
@@ -1340,6 +1457,9 @@ def mc_parameter_issues(cfg) -> list[dict]:
         rows[key] = defn
 
         found.extend(mc_validation.row_issues(key, defn))
+        iss = _mc_target_issue(cfg, target_ctx, key, defn)
+        if iss is not None and (n == 0 or iss.field):  # one per name, per window for TCs
+            found.append(iss)
         resolvable, baseline = _mc_baseline(cfg, pid)
         if resolvable:
             iss = mc_validation.multiply_baseline_issue(
