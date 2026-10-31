@@ -282,6 +282,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   offered it as `TC_Cap_<process>`, but the engine registered a cap only with an
   explicit ID, so scenario and MC changes were dropped. The cap now registers
   under that default ID; results without such changes are unchanged.
+- **An unknown DSM lifetime type stops the run.** ODYM matched no distribution
+  for a misspelt type and the category's survival dropped to zero without a
+  message (-20 % stock on T04); the engine now raises and the health check
+  reports an error. Transfer coefficients on a process with TC configuration
+  "No TC" are ignored as before, but the health check now warns and the loader
+  says so outside debug mode.
 
 ### Changed
 - **SystemDefiner sections numbered by position, registered by key.** The public
