@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-10-31
+
 ### Added
 - New process logic **`Splitter_Remainder`** (name provisional; one constant,
   `engine.flow_roles.SPLITTER_REMAINDER_LOGIC`) — a Splitter whose remainder outflow
@@ -1050,7 +1052,8 @@ and a plotting theme system. Not formally announced — superseded by v1.2.0.
 
 ---
 
-[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.0
 [1.5.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.1
 [1.5.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.0
 [1.4.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.4.1
