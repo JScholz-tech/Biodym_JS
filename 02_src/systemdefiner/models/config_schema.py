@@ -58,6 +58,10 @@ class ProcessLogic(str, Enum):
     splitter_remainder = "Splitter_Remainder"
 
 
+#: Lifetime distributions the DSM engine knows (lower case; keep in step with
+#: engine.dsm_model._DSM_LIFETIME_TYPES, which the SystemDefiner cannot import).
+DSM_LIFETIME_TYPES = frozenset({"fixed", "normal", "foldednormal", "lognormal", "weibull"})
+
 #: Logics whose outflows are driven by transfer coefficients.
 #:
 #: This set was copy-pasted into routers/tcs.py, health.py, scenario_params.py

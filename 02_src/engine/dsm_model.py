@@ -51,7 +51,15 @@ def _canon_lifetime_type(name, default="Normal"):
     """Map any user/Excel spelling to ODYM's canonical lifetime-type string."""
     if not isinstance(name, str) or not name.strip():
         return default
-    return _DSM_LIFETIME_TYPES.get(name.strip().lower(), name.strip())
+    canon = _DSM_LIFETIME_TYPES.get(name.strip().lower())
+    if canon is None:
+        # ODYM matches nothing for an unknown name and the category's survival
+        # silently drops to zero (audit M1-1: -20 % stock on T04).
+        raise ValueError(
+            f"Unknown DSM lifetime type {name!r}; use one of "
+            f"{', '.join(_DSM_LIFETIME_TYPES.values())}."
+        )
+    return canon
 
 
 def _weibull_shape_scale_from_mean_std(mean, std):
