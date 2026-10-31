@@ -8,6 +8,7 @@ import math
 
 from systemdefiner.consistency import check_config_consistency
 from systemdefiner.models.config_schema import (
+    DSM_LIFETIME_TYPES,
     TC_ELIGIBLE_LOGICS,
     ProcessLogic,
     StockConfig,
@@ -129,6 +130,16 @@ def _model_health(cfg) -> list[dict]:
                     edit(p.id),
                 )
 
+    # An unknown lifetime type makes ODYM drop the category's survival to zero.
+    for p in cfg.processes:
+        for c in (p.dsm.categories if p.dsm else []):
+            if (c.lifetime_type or "").strip().lower() not in DSM_LIFETIME_TYPES:
+                err(
+                    f"P{p.id} {p.name}: DSM category '{c.name}' has unknown lifetime type "
+                    f"'{c.lifetime_type}' (use Fixed, Normal, FoldedNormal, LogNormal or Weibull).",
+                    edit(p.id),
+                )
+
     # An LFG landfill releases only gas carbon and leachate; ash, inert dry matter
     # and undecayed carbon stay behind. Without a stock that mass is not booked.
     # FOMP likewise: without a stock its pool is not written, so the carbon it
@@ -163,6 +174,17 @@ def _model_health(cfg) -> list[dict]:
                 warn(
                     f"P{p.id} {p.name}: outgoing flows but no transfer coefficients defined.",
                     f"{b}/tcs/{p.id}",
+                )
+
+    # TCs that the engine drops because the process is set to "No TC". A process
+    # with a single outflow passes everything on regardless, so it is skipped.
+    for p in cfg.processes:
+        if p.logic in _tc_elig and p.tc_config == TCConfig.no_tc and p.id in tc_pids_with_data:
+            if sum(1 for f in cfg.flows if f.from_process == p.id) > 1:
+                warn(
+                    f"P{p.id} {p.name}: has transfer coefficients but TC Configuration is "
+                    f"'No TC'; the engine ignores them (set it to Static or Dynamic).",
+                    edit(p.id),
                 )
 
     # Input flows without flow data. A DSM_Component spare-part inflow is

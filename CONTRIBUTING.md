@@ -60,6 +60,16 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`
 - Aim for >80% code coverage
 - Test both happy paths and edge cases
 
+### New process logics
+
+A new process logic (PL) counts as verified only when it has all three of:
+
+- **Tutorial with reference results**: a tutorial study in `01_data/01_input/case_studies/` registered in the SystemDefiner, which shows the PL in the smallest system that uses it
+- **Golden regression test**: the tutorial's results stored under `04_tests/golden/` (`uv run python 04_tests/golden/generate_references.py`) and checked by `04_tests/test_golden_regression.py`
+- **Benchmark**: a comparison with an analytical solution or another tool (ODYM, flodym, STAN) under `04_tests/benchmarks/`
+
+The PL must also converge within the solver's fixed-point iteration for the systems it is meant for; state in the tutorial if a configuration can prevent convergence.
+
 ### Documentation
 
 - Update README.md if adding user-facing features

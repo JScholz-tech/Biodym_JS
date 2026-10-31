@@ -835,7 +835,12 @@ def load_tc_parameters(all_excel_data, elements, time_vector, debug_mode=False):
             if tc_config in ["Static", "Dynamic"]:
                 process_tc_types[int(process_id)] = tc_config
             else:
-                if debug_mode:
+                _has_tcs = any(
+                    df is not None and not df.empty and "Process_ID" in df.columns
+                    and (pd.to_numeric(df["Process_ID"], errors="coerce") == int(process_id)).any()
+                    for df in (static_tc_defs, dynamic_tc_defs)
+                )
+                if debug_mode or _has_tcs:
                     print(
                         f"--> WARNING: Process {process_id} ({process_logic}) has TC_Configuration='{tc_config}' - skipping TCs"
                     )
