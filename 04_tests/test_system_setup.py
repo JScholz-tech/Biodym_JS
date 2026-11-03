@@ -344,19 +344,19 @@ def test_apply_scenario_weibull_multiply_without_baseline_is_skipped():
     )
     assert dsm[6]["lifetimes"]["Shape"] == [None]  # created but not modified
 
-def test_apply_scenario_warns_when_a_window_cannot_apply(capsys):
-    """DSM/FOMP constants are one value per run: the window is reported, the
-    change still applies to the whole run (unchanged behaviour)."""
+def test_apply_scenario_rejects_a_window_that_cannot_apply():
+    """DSM/FOMP constants are one value per run: a window would put the change
+    in every year, so the scenario stops instead of running with it."""
     from system_setup import apply_scenario
 
     mod = _weibull_mod("Mean", "multiply", 2.0)
     mod.update(start_year=2030, end_year=2040)
-    _, dsm, _, _ = apply_scenario(
-        _fake_mfa_system(), {"S": [mod]}, "S", dsm_params=_weibull_dsm_params()
-    )
-    assert dsm[6]["lifetimes"]["Mean"] == [100.0]
-    out = capsys.readouterr().out
-    assert "WARNING" in out and "2030–2040" in out and "ignored" in out
+    dsm_params = _weibull_dsm_params()
+    with pytest.raises(ValueError, match=r"(?s)Scenario 'S'.*2030–2040.*ignored"):
+        apply_scenario(
+            _fake_mfa_system(), {"S": [mod]}, "S", dsm_params=dsm_params
+        )
+    assert dsm_params[6]["lifetimes"]["Mean"] == [50.0]
 
 
 def test_scenario_parameter_type_matches_the_former_inline_rules():

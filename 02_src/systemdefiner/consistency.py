@@ -719,8 +719,9 @@ def check_config_consistency(cfg) -> list[dict]:
     # ── R8: year windows the scenario engine cannot honour ───────────────────
     at("scenarios", f"{b}/scenarios")
     # apply_scenario applies a window only to flows and dynamic TCs. DSM/FOMP
-    # constants, initial stocks and static TCs take the change for every year,
-    # with at most a log line, so the editor says so up front.
+    # constants, initial stocks and static TCs would take the change for every
+    # year, so apply_scenario refuses such a row (check_scenario_windows) and
+    # the editor says so up front.
     _proc_of = {p.id: p for p in cfg.processes}
     for sc in cfg.scenarios:
         for i, mod in enumerate(sc.modifications, 1):

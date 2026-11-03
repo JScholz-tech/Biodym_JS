@@ -1404,6 +1404,7 @@ def apply_scenario(
     )
 
     modifications = scenario_definitions.get(selected_scenario_name, [])
+    check_scenario_windows(mfa_system, modifications, selected_scenario_name)
 
     for mod in modifications:
         param_name = mod["Parameter_Name"]
@@ -1464,14 +1465,6 @@ def apply_scenario(
         print(
             f"    -> Applying: {param_name} | Type: {param_type} | Operation: {operation} | Value: {value}{year_range_str}"
         )
-        # DSM/FOMP constants and initial stocks are one value per run: a window
-        # cannot be honoured (static TCs warn further down, where their values
-        # are known).
-        window_issue = mc_validation.scenario_window_issue(
-            param_name, param_type, start_year, end_year
-        )
-        if window_issue:
-            print(f"       WARNING: {window_issue}")
 
         # Handle DSM parameter modifications
         if param_type == "DSM":
@@ -1763,14 +1756,8 @@ def apply_scenario(
                         f"       WARNING: Unknown operation '{operation}' for Parameter {param_name}"
                     )
             else:
-                # For static parameters, check if year range is specified
-                window_issue = mc_validation.scenario_window_issue(
-                    param_name, param_type, start_year, end_year, static=True
-                )
-                if window_issue:
-                    print(f"       WARNING: {window_issue}")
-
-                # For static parameters, apply to all values (backward compatibility)
+                # Static parameter: one value for every year (a windowed row
+                # was rejected by check_scenario_windows above)
                 if operation == "replace":
                     param_obj.Values = float(value)
                 elif operation == "multiply":
@@ -1829,6 +1816,52 @@ def apply_scenario(
 
     print("\n✅ Scenario modifications applied successfully.")
     return mfa_system, dsm_params, fomp_params, initial_stock_configs
+
+
+def check_scenario_windows(mfa_system, modifications, scenario_name=""):
+    """Raise ``ValueError`` for scenario rows whose year window cannot be honoured.
+
+    ``apply_scenario`` applies ``start_year``/``end_year`` only to flows and
+    dynamic (time-series) parameters. A DSM or FOMP constant, an initial stock
+    and a static parameter -- a TC of a process with ``tc_config: Static``
+    above all -- hold one value for the whole run, so the change would land
+    in every year. That used to be a printed warning, easily lost in the run
+    log while the scenario reported a change before its start year (Pathway
+    Stop 2075 applied from 2025). Same rule as SystemDefiner check R8; routing
+    follows ``apply_scenario``.
+    """
+    problems = []
+    for mod in modifications:
+        start_year = mod.get("start_year", None)
+        end_year = mod.get("end_year", None)
+        if start_year is None and end_year is None:
+            continue
+        param_name = mod["Parameter_Name"]
+        param_type = mc_validation.scenario_parameter_type(
+            param_name, mod.get("Parameter_Type", "")
+        )
+        static = False
+        if param_type not in ("DSM", "FOMP", "IS", "Initial Stock") and not (
+            param_name.startswith("F_") and param_name in mfa_system.FlowDict
+        ):
+            param_obj = (getattr(mfa_system, "ParameterDict", None) or {}).get(
+                param_name
+            )
+            static = param_obj is not None and not isinstance(
+                param_obj.Values, np.ndarray
+            )
+        issue = mc_validation.scenario_window_issue(
+            param_name, param_type, start_year, end_year, static=static
+        )
+        if issue:
+            problems.append(issue)
+    if problems:
+        label = f"Scenario '{scenario_name}'" if scenario_name else "Scenario"
+        raise ValueError(
+            f"{label}: {len(problems)} modification(s) with a year window the "
+            "scenario engine cannot honour; the change would apply to every "
+            "year.\n  - " + "\n  - ".join(problems)
+        )
 
 
 def _apply_operation(target_list, index, operation, value):
