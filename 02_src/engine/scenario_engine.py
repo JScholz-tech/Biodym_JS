@@ -206,6 +206,13 @@ def run_paired_mc_analysis(
             substitution_params=substitution_params,
         )
 
+    # apply_scenario raises on a year window it cannot honour; inside the
+    # iteration loop that would only drop every iteration, so check up front.
+    for name in participating:
+        system_setup.check_scenario_windows(
+            mfa_system_configured, scenario_definitions[name], name
+        )
+
     n_iterations = getattr(config_obj, "MC_ITERATIONS", 100)
 
     print("\n" + "=" * 60)

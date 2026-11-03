@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A scenario modification with a year window (`start_year`/`end_year`) on a
+  value that holds one number for the whole run now stops the scenario with a
+  `ValueError` naming every such row, instead of printing a warning and applying
+  the change to every year. Mostly this hits a TC of a process with
+  `tc_config: Static`: a "stop from 2075" scenario changed the result from the
+  first year on. DSM/FOMP constants and initial stocks are covered by the same
+  rule (SystemDefiner check R8 already reported all of them as errors). The
+  fix for a TC is to switch the process to dynamic TCs; elsewhere, remove the
+  window. Paired MC × scenario runs check this before the first iteration.
+
 ## [1.6.0] - 2026-10-31
 
 ### Added
