@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-11-05
+
 ### Fixed
 - A scenario modification with a year window (`start_year`/`end_year`) on a
   value that holds one number for the whole run now stops the scenario with a
@@ -1076,7 +1078,8 @@ and a plotting theme system. Not formally announced — superseded by v1.2.0.
 
 ---
 
-[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.1
 [1.6.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.0
 [1.5.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.1
 [1.5.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.0
