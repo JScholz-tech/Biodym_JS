@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rule (SystemDefiner check R8 already reported all of them as errors). The
   fix for a TC is to switch the process to dynamic TCs; elsewhere, remove the
   window. Paired MC × scenario runs check this before the first iteration.
+- A `BOM_Assembler` built nothing when the product element sits at the top of
+  the element hierarchy with no parent (e.g. `{parent: Laptop, children:
+  [Battery, Carcass]}`): its components were scaled from 0, the target flow was
+  0 and the whole inflow went to the residue flow, with the mass balance still
+  closing. An element without a parent is now a child of `material`, as
+  everywhere else in the engine. Studies that declare the product under
+  `material` were not affected (#4).
 
 ## [1.6.0] - 2026-10-31
 
