@@ -50,6 +50,21 @@ def test_absolute_fractions_cascade_parent_relative():
     np.testing.assert_allclose(abs_bom[:, 3], 0.4 * 0.18)
 
 
+def test_absolute_fractions_top_level_product_without_parent():
+    # Issue #4: a product at the top of the parts list has parent None (implicit
+    # material root). Its components must cascade from it, not from 0.
+    elements = ["material", "Laptop", "Battery", "Carcass"]
+    hierarchy = {
+        1: {"name": "material", "parent": None},
+        2: {"name": "Laptop", "parent": None},
+        3: {"name": "Battery", "parent": "Laptop"},
+        4: {"name": "Carcass", "parent": "Laptop"},
+    }
+    bom = np.array([[1.0, 1.0, 0.3, 0.7]])
+    abs_bom = _compute_absolute_bom_fractions_ts(bom, elements, hierarchy)
+    np.testing.assert_allclose(abs_bom, [[1.0, 1.0, 0.3, 0.7]])
+
+
 # --------------------------------------------------------------------------
 # _find_limiting_factor
 # --------------------------------------------------------------------------

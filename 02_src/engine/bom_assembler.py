@@ -417,8 +417,10 @@ def _compute_absolute_bom_fractions_ts(bom_ts, elements, element_hierarchy):
     for _ in range(n_elem):
         for _eid, info in element_hierarchy.items():
             elem = info.get("name")
-            parent = info.get("parent")
-            if elem not in elem_idx or parent not in elem_idx:
+            # No parent = top level, i.e. a child of the implicit material root
+            # (e.g. a product element whose components are its children).
+            parent = info.get("parent") or "material"
+            if elem == "material" or elem not in elem_idx or parent not in elem_idx:
                 continue
             e_i = elem_idx[elem]
             p_i = elem_idx[parent]
