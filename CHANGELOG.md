@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Benchmark study `BM10_aiphoria_Sawnwood`: the illustrative sawnwood example of
+  aiphoria 1.1.1 (Orfanidou and Järvikylä 2026, JOSS) with a construction stock
+  whose retired wood is partly sawn again (second use cycle). bioDYM matches
+  aiphoria to 1e-15 for stocks, stock outflows, the recycled flow and
+  incineration, baseline and residue scenario (`04_tests/benchmarks/test_b_aiphoria.py`,
+  reference values in `bm10_aiphoria_reference.csv`). The loop through the stock
+  costs one solver pass. Variants document where the tools part: a loop without
+  a stock (bioDYM solves it within the year, aiphoria stops) and a stock that
+  releases wood in its entry year (aiphoria sends that part to a virtual flow).
+
 ### Fixed
 - Monte Carlo on a `Splitter_Remainder` (or `Transformer_Remainder`) share
   with a year window (`start_year`/`end_year`) no longer trims the sampled

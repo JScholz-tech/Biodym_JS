@@ -177,7 +177,7 @@ from the repository root.
 ### Data & Configuration
 - **`01_data/`** - Input/output data and examples
   - `01_input/template/` - Excel Systemmanager template (deprecated input, removed in v1.7.0)
-  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM09` (pre-loaded in the SystemDefiner); your own studies are saved here too
+  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM10` (pre-loaded in the SystemDefiner); your own studies are saved here too
   - `02_output/<study>/` - Results and exports, one folder per study (layout in `02_output/README.md`)
 - **`03_studies/`** - Published case studies with input, figures and citation (see `03_studies/README.md`)
 
@@ -193,7 +193,7 @@ from the repository root.
 
 ### Tutorial Studies
 
-Tutorial studies T01–T17 and T30–T34 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01, the workflow notebook's default input) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31), circular flows (T32), Transformer flow roles (T33) and Splitter_Remainder (T34). Numbers T18–T29 are reserved for tutorials that are not released yet. The benchmark studies `BM01`–`BM09` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases and Urban Mine Platform composition data, and are compared with those references.
+Tutorial studies T01–T17 and T30–T34 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01, the workflow notebook's default input) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31), circular flows (T32), Transformer flow roles (T33) and Splitter_Remainder (T34). Numbers T18–T29 are reserved for tutorials that are not released yet. The benchmark studies `BM01`–`BM10` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases, Urban Mine Platform composition data and the aiphoria sawnwood example, and are compared with those references.
 
 ### Published Case Study
 

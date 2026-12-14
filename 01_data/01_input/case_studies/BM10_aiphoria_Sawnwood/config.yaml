@@ -1,0 +1,425 @@
+schema_version: '1.0'
+name: BM10_aiphoria_Sawnwood
+description: 'Benchmark BM10 - rebuild of the illustrative sawnwood example of aiphoria (Orfanidou
+  & Järvikylä 2026, JOSS 11(126) 11039; aiphoria 1.1.1, example_scenario.xlsx): one country,
+  2021-2030, material in Mm3 solid wood equivalent, carbon as child element TC with 0.225
+  Mt C per Mm3.
+
+
+
+  Roundwood 60 Mm3/yr enters sawmilling, which gives 10 Mm3/yr residues and the rest as sawnwood.
+  10 Mm3/yr sawnwood is imported and 20 exported, the rest goes 60 % to construction (Normal
+  lifetime, mean 10 a, sd 1) and 40 % to furniture (Normal, mean 5 a, sd 1). At end of life
+  40 % of construction wood returns to sawmilling (second use cycle) and 60 % is incinerated,
+  furniture is incinerated. aiphoria''s absolute flows (residues 10, export 20) are FlowCap
+  caps, the 60/40 split of the remaining sawnwood is an extra Splitter (P5).
+
+
+
+  Scenario ''Reduce sawmilling residues by 50%'' (aiphoria constrained, linear 2025-2030):
+  residue cap 10 in 2025 falling by 1 per year to 5 in 2030.
+
+
+
+  What you should see
+
+
+  Carbon stock construction 5.4 / 21.6 / 37.8 / 53.25 Mt C and furniture 3.6 / 14.3 / 19.7
+  / 20.0 Mt C in 2021 / 2024 / 2027 / 2030, recycled flow F_06_01 1.523 Mm3 in 2030. Same
+  as aiphoria 1.1.1 within floating point (see 04_tests/benchmarks/test_b_aiphoria.py).'
+group: Benchmarks
+readonly: true
+model:
+  start_year: 2021
+  end_year: 2030
+  elements:
+  - material
+  - TC
+  unit_of_measurement: Mm3 SWE (material), Mt C (TC)
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: true
+  run_fomp_calculation: false
+  run_monte_carlo: false
+  mc_iterations: 1000
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 100
+  solver_rtol: 1.0e-12
+  solver_atol: 1.0e-12
+  run_scenario_analysis: true
+  selected_scenarios:
+  - Reduce sawmilling residues by 50%
+processes:
+- id: 0
+  name: Environment (industrial roundwood and import sources)
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 1
+  name: Sawmilling
+  logic: FlowCap
+  stock: No_Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap:
+    ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    - BM10Mapping
+    capped_flow_id: F_01_02
+    overflow_flow_id: F_01_03
+    cap_series:
+      '2021': 10.0
+      '2030': 10.0
+    cap_tc_id: ''
+  expected_inflow_composition: null
+- id: 2
+  name: Residues (by-products)
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 3
+  name: Sawnwood (domestic)
+  logic: FlowCap
+  stock: No_Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap:
+    ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    - BM10Mapping
+    capped_flow_id: F_03_04
+    overflow_flow_id: F_03_05
+    cap_series:
+      '2021': 20.0
+      '2030': 20.0
+    cap_tc_id: ''
+  expected_inflow_composition: null
+- id: 4
+  name: Sawnwood export
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 5
+  name: Sawnwood end-use split
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 6
+  name: Construction
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    categories:
+    - name: Construction
+      inflow_split: 1.0
+      lifetime_type: Normal
+      lifetime_mean: 10.0
+      lifetime_std: 1.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+    components: []
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 7
+  name: Furniture
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    categories:
+    - name: Furniture
+      inflow_split: 1.0
+      lifetime_type: Normal
+      lifetime_mean: 5.0
+      lifetime_std: 1.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+    components: []
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 8
+  name: Incineration
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: Industrial roundwood (to Sawmilling)
+  from_process: 0
+  to_process: 1
+- id: F_00_03
+  name: Imported sawnwood (to Sawnwood domestic)
+  from_process: 0
+  to_process: 3
+- id: F_01_02
+  name: Sawmill residues (to Residues)
+  from_process: 1
+  to_process: 2
+- id: F_01_03
+  name: Sawnwood (to Sawnwood domestic)
+  from_process: 1
+  to_process: 3
+- id: F_03_04
+  name: Exported sawnwood (to Export)
+  from_process: 3
+  to_process: 4
+- id: F_03_05
+  name: Sawnwood for domestic use (to End-use split)
+  from_process: 3
+  to_process: 5
+- id: F_05_06
+  name: Sawnwood (to Construction)
+  from_process: 5
+  to_process: 6
+- id: F_05_07
+  name: Sawnwood (to Furniture)
+  from_process: 5
+  to_process: 7
+- id: F_06_01
+  name: Recovered construction wood (to Sawmilling)
+  from_process: 6
+  to_process: 1
+- id: F_06_08
+  name: Construction wood waste (to Incineration)
+  from_process: 6
+  to_process: 8
+- id: F_07_08
+  name: Furniture waste (to Incineration)
+  from_process: 7
+  to_process: 8
+transfer_coefficients:
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  process_id: 5
+  flow_id: F_05_06
+  tc_type: static
+  values:
+    material: 0.6
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  process_id: 5
+  flow_id: F_05_07
+  tc_type: static
+  values:
+    material: 0.4
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  process_id: 6
+  flow_id: F_06_01
+  tc_type: static
+  values:
+    material: 0.4
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  process_id: 6
+  flow_id: F_06_08
+  tc_type: static
+  values:
+    material: 0.6
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  process_id: 7
+  flow_id: F_07_08
+  tc_type: static
+  values:
+    material: 1.0
+element_hierarchy:
+- parent: material
+  children:
+  - TC
+flow_compositions:
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  - BM10Mapping
+  flow_id: F_00_01
+  values:
+    material: 1.0
+    TC: 0.225
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  - BM10Mapping
+  flow_id: F_00_03
+  values:
+    material: 1.0
+    TC: 0.225
+flow_data:
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  flow_id: F_00_01
+  element: material
+  values:
+    '2021': 60.0
+    '2022': 60.0
+    '2023': 60.0
+    '2024': 60.0
+    '2025': 60.0
+    '2026': 60.0
+    '2027': 60.0
+    '2028': 60.0
+    '2029': 60.0
+    '2030': 60.0
+- ref: aiphoriaExample
+  refs:
+  - aiphoriaExample
+  flow_id: F_00_03
+  element: material
+  values:
+    '2021': 10.0
+    '2022': 10.0
+    '2023': 10.0
+    '2024': 10.0
+    '2025': 10.0
+    '2026': 10.0
+    '2027': 10.0
+    '2028': 10.0
+    '2029': 10.0
+    '2030': 10.0
+bom_assembly: []
+scenarios:
+- name: Reduce sawmilling residues by 50%
+  modifications:
+  - ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    parameter_name: TC_Cap_01
+    parameter_type: TC
+    operation: replace
+    new_value: 9.0
+    start_year: 2026
+    end_year: 2026
+  - ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    parameter_name: TC_Cap_01
+    parameter_type: TC
+    operation: replace
+    new_value: 8.0
+    start_year: 2027
+    end_year: 2027
+  - ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    parameter_name: TC_Cap_01
+    parameter_type: TC
+    operation: replace
+    new_value: 7.0
+    start_year: 2028
+    end_year: 2028
+  - ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    parameter_name: TC_Cap_01
+    parameter_type: TC
+    operation: replace
+    new_value: 6.0
+    start_year: 2029
+    end_year: 2029
+  - ref: aiphoriaExample
+    refs:
+    - aiphoriaExample
+    parameter_name: TC_Cap_01
+    parameter_type: TC
+    operation: replace
+    new_value: 5.0
+    start_year: 2030
+    end_year: 2030
+mc_parameters: []
+initial_stocks: []
+references:
+- cite_key: aiphoriaExample
+  title: aiphoria example scenario (src/aiphoria/data/example_scenario.xlsx)
+  authors: Orfanidou & Järvikylä (European Forest Institute)
+  year: '2026'
+  item_type: dataset
+  doi: ''
+  note: 'aiphoria 1.1.1 from PyPI (MIT), file SHA-256 2fe7ddc2...af44701. Flows sheet: D4
+    roundwood 60 Mm3 SWE, D6 residues 10 Mm3 SWE (absolute), D5 sawnwood 100 % of the rest,
+    D12 export 20, D13 import 10 (absolute), D7/D8 construction 60 % / furniture 40 %, D9/D10
+    construction EoL 40 % sawmilling / 60 % incineration, D11 furniture 100 % incineration,
+    all for 2021 only (F4:F13), filled to 2030 with fill_method Previous (Settings C22:C24).
+    Carbon indicator 0.225 Mt C per Mm3 on flows d and e (G7, G8). Processes sheet: F8:H8
+    construction Normal mean 10 stddev 1, F9:H9 furniture Normal mean 5 stddev 1. Scenarios
+    sheet row 2: Sawmilling -> Residues -50 %, 2025-2030, Linear, constrained (Settings C26).'
+- cite_key: Orfanidou2026aiphoria
+  title: 'aiphoria: A Python package for dynamic wood material flow and carbon stock analysis'
+  authors: Orfanidou & Järvikylä (2026)
+  year: '2026'
+  item_type: article-journal
+  doi: 10.21105/joss.11039
+  note: 'Journal of Open Source Software 11(126), 11039. Section ''Illustrative example'',
+    Table 2: carbon stock construction 5.4 / 21.6 / 37.8 / 53.2 and furniture 3.6 / 14.3 /
+    19.7 / 20.0 Mt C in 2021 / 2024 / 2027 / 2030.'
+- cite_key: BM10Mapping
+  title: BM10 mapping of aiphoria flow types onto bioDYM process logics
+  authors: bioDYM benchmark
+  year: '2026'
+  item_type: assumption
+  doi: ''
+  note: 'aiphoria mixes absolute and relative outflows: absolute ones are served first, the
+    relative ones share the rest. Sawmilling (absolute residues 10, sawnwood 100 % of the
+    rest) and Sawnwood domestic (absolute export 20, rest 60/40) are FlowCap processes: the
+    capped flow takes the absolute value, the overflow takes the rest. The 60/40 split of
+    the rest needs one extra Splitter (P5), which aiphoria does inside one process. Carbon:
+    aiphoria''s indicator factor 0.225 Mt C per Mm3 is the TC fraction of material (material
+    in Mm3 SWE, TC in Mt C), set on both boundary inflows and carried through the whole system.
+    aiphoria assigns carbon only to flows with a factor (d, e) and to stock outflows, so flows
+    a, b, c, i, j carry no carbon there. Import and roundwood both come from P0.'

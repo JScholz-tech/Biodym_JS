@@ -1,0 +1,268 @@
+# Reference results of aiphoria 1.1.1 (PyPI, MIT licence; github.com/EuropeanForestInstitute/aiphoria,
+# tag v1.1.1) for its illustrative example, run locally on 2026-12-14 with
+# aiphoria.example.run_example() on src/aiphoria/data/example_scenario.xlsx (SHA-256 2fe7ddc2...af44701).
+# Paper: Orfanidou and Jarvikyla (2026), JOSS 11(126) 11039, doi:10.21105/joss.11039, carbon stock table of the illustrative example.
+# Sheets: <scenario>_dynamic_stocks.xlsx Total_stock and Total_stock_outflow, combined_scenario_data.xlsx Flows.
+# material = solid wood equivalent [Mm3 SWE], carbon = aiphoria indicator Carbon [Mt C].
+# incineration_inflow = Construction->Incineration + Furniture->Incineration. Used by test_b_aiphoria.py (BM10).
+scenario,year,quantity,unit,value
+Baseline,2021,flow_recycled_construction_to_sawmilling_carbon,Mt C,0
+Baseline,2022,flow_recycled_construction_to_sawmilling_carbon,Mt C,0
+Baseline,2023,flow_recycled_construction_to_sawmilling_carbon,Mt C,1.4210854715202001e-15
+Baseline,2024,flow_recycled_construction_to_sawmilling_carbon,Mt C,2.7643665134746699e-12
+Baseline,2025,flow_recycled_construction_to_sawmilling_carbon,Mt C,2.1310295750254231e-09
+Baseline,2026,flow_recycled_construction_to_sawmilling_carbon,Mt C,6.1916739539924499e-07
+Baseline,2027,flow_recycled_construction_to_sawmilling_carbon,Mt C,6.8409882359432578e-05
+Baseline,2028,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.0029157797483210998
+Baseline,2029,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.049140285008067101
+Baseline,2030,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.34269534849194733
+Baseline,2021,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0
+Baseline,2022,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0
+Baseline,2023,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,5.6843418860808018e-15
+Baseline,2024,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,1.228670498676365e-11
+Baseline,2025,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,9.4712433451604722e-09
+Baseline,2026,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,2.7518550908212088e-06
+Baseline,2027,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.00030404392159789998
+Baseline,2028,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.0129590211036486
+Baseline,2029,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.21840126670252011
+Baseline,2030,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,1.523090437741988
+Baseline,2021,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2022,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2023,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2024,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2025,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2026,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2027,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2028,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2029,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2030,flow_sawmill_residues_material,Mm3 SWE,10
+Baseline,2021,incineration_inflow_carbon,Mt C,1.0319456591467713e-06
+Baseline,2022,incineration_inflow_carbon,Mt C,0.000114016470599
+Baseline,2023,incineration_inflow_carbon,Mt C,0.0048596329138706996
+Baseline,2024,incineration_inflow_carbon,Mt C,0.081900475017591595
+Baseline,2025,incineration_inflow_carbon,Mt C,0.57115891734978985
+Baseline,2026,incineration_inflow_carbon,Mt C,1.8000009287511922
+Baseline,2027,incineration_inflow_carbon,Mt C,3.0289437006870581
+Baseline,2028,incineration_inflow_carbon,Mt C,3.5224731961470428
+Baseline,2029,incineration_inflow_carbon,Mt C,3.668850878325161
+Baseline,2030,incineration_inflow_carbon,Mt C,4.1139318194692063
+Baseline,2021,incineration_inflow_material,Mm3 SWE,4.586425150776563e-06
+Baseline,2022,incineration_inflow_material,Mm3 SWE,0.00050673986932990003
+Baseline,2023,incineration_inflow_material,Mm3 SWE,0.0215983685060901
+Baseline,2024,incineration_inflow_material,Mm3 SWE,0.36400211118929732
+Baseline,2025,incineration_inflow_material,Mm3 SWE,2.53848407711018
+Baseline,2026,incineration_inflow_material,Mm3 SWE,8.0000041277830807
+Baseline,2027,incineration_inflow_material,Mm3 SWE,13.461972003053589
+Baseline,2028,incineration_inflow_material,Mm3 SWE,15.655436427320184
+Baseline,2029,incineration_inflow_material,Mm3 SWE,16.306003903667378
+Baseline,2030,incineration_inflow_material,Mm3 SWE,18.28414141986314
+Baseline,2021,stock_construction_carbon,Mt C,5.4000000000000004
+Baseline,2022,stock_construction_carbon,Mt C,10.800000000000001
+Baseline,2023,stock_construction_carbon,Mt C,16.199999999999999
+Baseline,2024,stock_construction_carbon,Mt C,21.599999999994751
+Baseline,2025,stock_construction_carbon,Mt C,26.999999995945789
+Baseline,2026,stock_construction_carbon,Mt C,32.399998819527738
+Baseline,2027,stock_construction_carbon,Mt C,37.799868840751259
+Baseline,2028,stock_construction_carbon,Mt C,43.194328859229437
+Baseline,2029,stock_construction_carbon,Mt C,48.500962317714126
+Baseline,2030,stock_construction_carbon,Mt C,53.249841155579432
+Baseline,2021,stock_construction_material,Mm3 SWE,24
+Baseline,2022,stock_construction_material,Mm3 SWE,48
+Baseline,2023,stock_construction_material,Mm3 SWE,71.999999999999986
+Baseline,2024,stock_construction_material,Mm3 SWE,95.999999999976637
+Baseline,2025,stock_construction_material,Mm3 SWE,119.9999999819813
+Baseline,2026,stock_construction_material,Mm3 SWE,143.9999947534566
+Baseline,2027,stock_construction_material,Mm3 SWE,167.99941707000559
+Baseline,2028,stock_construction_material,Mm3 SWE,191.9747949299086
+Baseline,2029,stock_construction_material,Mm3 SWE,215.55983252317381
+Baseline,2030,stock_construction_material,Mm3 SWE,236.66596069146408
+Baseline,2021,stock_furniture_carbon,Mt C,3.5999989680543409
+Baseline,2022,stock_furniture_carbon,Mt C,7.1998849515837424
+Baseline,2023,stock_furniture_carbon,Mt C,10.795025318669881
+Baseline,2024,stock_furniture_carbon,Mt C,14.31312484365753
+Baseline,2025,stock_furniture_carbon,Mt C,17.3419659303567
+Baseline,2026,stock_furniture_carbon,Mt C,19.141966178023559
+Baseline,2027,stock_furniture_carbon,Mt C,19.71315245611299
+Baseline,2028,stock_furniture_carbon,Mt C,19.796219241487751
+Baseline,2029,stock_furniture_carbon,Mt C,19.82073490467792
+Baseline,2030,stock_furniture_carbon,Mt C,19.95792424734341
+Baseline,2021,stock_furniture_material,Mm3 SWE,15.999995413574847
+Baseline,2022,stock_furniture_material,Mm3 SWE,31.999488673705521
+Baseline,2023,stock_furniture_material,Mm3 SWE,47.977890305199438
+Baseline,2024,stock_furniture_material,Mm3 SWE,63.613888194033485
+Baseline,2025,stock_furniture_material,Mm3 SWE,77.075404134918671
+Baseline,2026,stock_furniture_material,Mm3 SWE,85.075405235660256
+Baseline,2027,stock_furniture_material,Mm3 SWE,87.614010916057694
+Baseline,2028,stock_furniture_material,Mm3 SWE,87.983196628834449
+Baseline,2029,stock_furniture_material,Mm3 SWE,88.092155131901862
+Baseline,2030,stock_furniture_material,Mm3 SWE,88.701885543748503
+Baseline,2021,stock_outflow_construction_carbon,Mt C,0
+Baseline,2022,stock_outflow_construction_carbon,Mt C,0
+Baseline,2023,stock_outflow_construction_carbon,Mt C,3.5527136788005009e-15
+Baseline,2024,stock_outflow_construction_carbon,Mt C,6.9109162836866736e-12
+Baseline,2025,stock_outflow_construction_carbon,Mt C,5.3275739375635567e-09
+Baseline,2026,stock_outflow_construction_carbon,Mt C,1.5479184884981121e-06
+Baseline,2027,stock_outflow_construction_carbon,Mt C,0.00017102470589850001
+Baseline,2028,stock_outflow_construction_carbon,Mt C,0.0072894493708027999
+Baseline,2029,stock_outflow_construction_carbon,Mt C,0.1228507125201679
+Baseline,2030,stock_outflow_construction_carbon,Mt C,0.85673837122986807
+Baseline,2021,stock_outflow_construction_material,Mm3 SWE,0
+Baseline,2022,stock_outflow_construction_material,Mm3 SWE,0
+Baseline,2023,stock_outflow_construction_material,Mm3 SWE,1.4210854715201999e-14
+Baseline,2024,stock_outflow_construction_material,Mm3 SWE,3.0716762466909125e-11
+Baseline,2025,stock_outflow_construction_material,Mm3 SWE,2.3678108362901181e-08
+Baseline,2026,stock_outflow_construction_material,Mm3 SWE,6.8796377270530229e-06
+Baseline,2027,stock_outflow_construction_material,Mm3 SWE,0.00076010980399480001
+Baseline,2028,stock_outflow_construction_material,Mm3 SWE,0.032397552759121602
+Baseline,2029,stock_outflow_construction_material,Mm3 SWE,0.54600316675630012
+Baseline,2030,stock_outflow_construction_material,Mm3 SWE,3.8077260943549689
+Baseline,2021,stock_outflow_furniture_carbon,Mt C,1.0319456591467713e-06
+Baseline,2022,stock_outflow_furniture_carbon,Mt C,0.000114016470599
+Baseline,2023,stock_outflow_furniture_carbon,Mt C,0.0048596329138685
+Baseline,2024,stock_outflow_furniture_carbon,Mt C,0.081900475013445106
+Baseline,2025,stock_outflow_furniture_carbon,Mt C,0.5711589141532456
+Baseline,2026,stock_outflow_furniture_carbon,Mt C,1.8000000000000993
+Baseline,2027,stock_outflow_furniture_carbon,Mt C,3.0288410858635189
+Baseline,2028,stock_outflow_furniture_carbon,Mt C,3.5180995265245607
+Baseline,2029,stock_outflow_furniture_carbon,Mt C,3.59514045081306
+Baseline,2030,stock_outflow_furniture_carbon,Mt C,3.5998887967312858
+Baseline,2021,stock_outflow_furniture_material,Mm3 SWE,4.586425150776563e-06
+Baseline,2022,stock_outflow_furniture_material,Mm3 SWE,0.00050673986932990003
+Baseline,2023,stock_outflow_furniture_material,Mm3 SWE,0.0215983685060816
+Baseline,2024,stock_outflow_furniture_material,Mm3 SWE,0.36400211117086723
+Baseline,2025,stock_outflow_furniture_material,Mm3 SWE,2.538484062903315
+Baseline,2026,stock_outflow_furniture_material,Mm3 SWE,8.0000000000004423
+Baseline,2027,stock_outflow_furniture_material,Mm3 SWE,13.461515937171193
+Baseline,2028,stock_outflow_furniture_material,Mm3 SWE,15.63599789566471
+Baseline,2029,stock_outflow_furniture_material,Mm3 SWE,15.978402003613599
+Baseline,2030,stock_outflow_furniture_material,Mm3 SWE,15.999505763250159
+Reduce sawmilling residues by 50%,2021,flow_recycled_construction_to_sawmilling_carbon,Mt C,0
+Reduce sawmilling residues by 50%,2022,flow_recycled_construction_to_sawmilling_carbon,Mt C,0
+Reduce sawmilling residues by 50%,2023,flow_recycled_construction_to_sawmilling_carbon,Mt C,1.4210854715202001e-15
+Reduce sawmilling residues by 50%,2024,flow_recycled_construction_to_sawmilling_carbon,Mt C,2.7643665134746699e-12
+Reduce sawmilling residues by 50%,2025,flow_recycled_construction_to_sawmilling_carbon,Mt C,2.1310295750254231e-09
+Reduce sawmilling residues by 50%,2026,flow_recycled_construction_to_sawmilling_carbon,Mt C,6.1916739539924499e-07
+Reduce sawmilling residues by 50%,2027,flow_recycled_construction_to_sawmilling_carbon,Mt C,6.8409882359432578e-05
+Reduce sawmilling residues by 50%,2028,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.0029157797483210998
+Reduce sawmilling residues by 50%,2029,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.0491402850081364
+Reduce sawmilling residues by 50%,2030,flow_recycled_construction_to_sawmilling_carbon,Mt C,0.34269534854529232
+Reduce sawmilling residues by 50%,2021,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0
+Reduce sawmilling residues by 50%,2022,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0
+Reduce sawmilling residues by 50%,2023,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,5.6843418860808018e-15
+Reduce sawmilling residues by 50%,2024,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,1.228670498676365e-11
+Reduce sawmilling residues by 50%,2025,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,9.4712433451604722e-09
+Reduce sawmilling residues by 50%,2026,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,2.7518550908212088e-06
+Reduce sawmilling residues by 50%,2027,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.00030404392159789998
+Reduce sawmilling residues by 50%,2028,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.0129590211036486
+Reduce sawmilling residues by 50%,2029,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,0.218401266702827
+Reduce sawmilling residues by 50%,2030,flow_recycled_construction_to_sawmilling_material,Mm3 SWE,1.523090437979076
+Reduce sawmilling residues by 50%,2021,flow_sawmill_residues_material,Mm3 SWE,10
+Reduce sawmilling residues by 50%,2022,flow_sawmill_residues_material,Mm3 SWE,10
+Reduce sawmilling residues by 50%,2023,flow_sawmill_residues_material,Mm3 SWE,10
+Reduce sawmilling residues by 50%,2024,flow_sawmill_residues_material,Mm3 SWE,10
+Reduce sawmilling residues by 50%,2025,flow_sawmill_residues_material,Mm3 SWE,10
+Reduce sawmilling residues by 50%,2026,flow_sawmill_residues_material,Mm3 SWE,9
+Reduce sawmilling residues by 50%,2027,flow_sawmill_residues_material,Mm3 SWE,8
+Reduce sawmilling residues by 50%,2028,flow_sawmill_residues_material,Mm3 SWE,7
+Reduce sawmilling residues by 50%,2029,flow_sawmill_residues_material,Mm3 SWE,6
+Reduce sawmilling residues by 50%,2030,flow_sawmill_residues_material,Mm3 SWE,5
+Reduce sawmilling residues by 50%,2021,incineration_inflow_carbon,Mt C,1.0319456591467713e-06
+Reduce sawmilling residues by 50%,2022,incineration_inflow_carbon,Mt C,0.000114016470599
+Reduce sawmilling residues by 50%,2023,incineration_inflow_carbon,Mt C,0.0048596329138706996
+Reduce sawmilling residues by 50%,2024,incineration_inflow_carbon,Mt C,0.081900475017591595
+Reduce sawmilling residues by 50%,2025,incineration_inflow_carbon,Mt C,0.57115891734978985
+Reduce sawmilling residues by 50%,2026,incineration_inflow_carbon,Mt C,1.8000009545498341
+Reduce sawmilling residues by 50%,2027,incineration_inflow_carbon,Mt C,3.0289465768974653
+Reduce sawmilling residues by 50%,2028,incineration_inflow_carbon,Mt C,3.5225975631802946
+Reduce sawmilling residues by 50%,2029,incineration_inflow_carbon,Mt C,3.6710227572338554
+Reduce sawmilling residues by 50%,2030,incineration_inflow_carbon,Mt C,4.1303826713116445
+Reduce sawmilling residues by 50%,2021,incineration_inflow_material,Mm3 SWE,4.586425150776563e-06
+Reduce sawmilling residues by 50%,2022,incineration_inflow_material,Mm3 SWE,0.00050673986932990003
+Reduce sawmilling residues by 50%,2023,incineration_inflow_material,Mm3 SWE,0.0215983685060901
+Reduce sawmilling residues by 50%,2024,incineration_inflow_material,Mm3 SWE,0.36400211118929732
+Reduce sawmilling residues by 50%,2025,incineration_inflow_material,Mm3 SWE,2.53848407711018
+Reduce sawmilling residues by 50%,2026,incineration_inflow_material,Mm3 SWE,8.0000042424437048
+Reduce sawmilling residues by 50%,2027,incineration_inflow_material,Mm3 SWE,13.461984786210955
+Reduce sawmilling residues by 50%,2028,incineration_inflow_material,Mm3 SWE,15.655989169690192
+Reduce sawmilling residues by 50%,2029,incineration_inflow_material,Mm3 SWE,16.315656698817129
+Reduce sawmilling residues by 50%,2030,incineration_inflow_material,Mm3 SWE,18.357256316940635
+Reduce sawmilling residues by 50%,2021,stock_construction_carbon,Mt C,5.4000000000000004
+Reduce sawmilling residues by 50%,2022,stock_construction_carbon,Mt C,10.800000000000001
+Reduce sawmilling residues by 50%,2023,stock_construction_carbon,Mt C,16.199999999999999
+Reduce sawmilling residues by 50%,2024,stock_construction_carbon,Mt C,21.599999999994751
+Reduce sawmilling residues by 50%,2025,stock_construction_carbon,Mt C,26.999999995945789
+Reduce sawmilling residues by 50%,2026,stock_construction_carbon,Mt C,32.534998819527743
+Reduce sawmilling residues by 50%,2027,stock_construction_carbon,Mt C,38.20486884075126
+Reduce sawmilling residues by 50%,2028,stock_construction_carbon,Mt C,44.004328859229446
+Reduce sawmilling residues by 50%,2029,stock_construction_carbon,Mt C,49.850962317713993
+Reduce sawmilling residues by 50%,2030,stock_construction_carbon,Mt C,55.27484115547793
+Reduce sawmilling residues by 50%,2021,stock_construction_material,Mm3 SWE,24
+Reduce sawmilling residues by 50%,2022,stock_construction_material,Mm3 SWE,48
+Reduce sawmilling residues by 50%,2023,stock_construction_material,Mm3 SWE,71.999999999999986
+Reduce sawmilling residues by 50%,2024,stock_construction_material,Mm3 SWE,95.999999999976637
+Reduce sawmilling residues by 50%,2025,stock_construction_material,Mm3 SWE,119.9999999819813
+Reduce sawmilling residues by 50%,2026,stock_construction_material,Mm3 SWE,144.5999947534566
+Reduce sawmilling residues by 50%,2027,stock_construction_material,Mm3 SWE,169.7994170700056
+Reduce sawmilling residues by 50%,2028,stock_construction_material,Mm3 SWE,195.57479492990856
+Reduce sawmilling residues by 50%,2029,stock_construction_material,Mm3 SWE,221.5598325231733
+Reduce sawmilling residues by 50%,2030,stock_construction_material,Mm3 SWE,245.66596069101311
+Reduce sawmilling residues by 50%,2021,stock_furniture_carbon,Mt C,3.5999989680543409
+Reduce sawmilling residues by 50%,2022,stock_furniture_carbon,Mt C,7.1998849515837424
+Reduce sawmilling residues by 50%,2023,stock_furniture_carbon,Mt C,10.795025318669881
+Reduce sawmilling residues by 50%,2024,stock_furniture_carbon,Mt C,14.31312484365753
+Reduce sawmilling residues by 50%,2025,stock_furniture_carbon,Mt C,17.3419659303567
+Reduce sawmilling residues by 50%,2026,stock_furniture_carbon,Mt C,19.231966152224921
+Reduce sawmilling residues by 50%,2027,stock_furniture_carbon,Mt C,19.983149554103935
+Reduce sawmilling residues by 50%,2028,stock_furniture_carbon,Mt C,20.336091972445448
+Reduce sawmilling residues by 50%,2029,stock_furniture_carbon,Mt C,20.718435756727061
+Reduce sawmilling residues by 50%,2030,stock_furniture_carbon,Mt C,21.28917424765147
+Reduce sawmilling residues by 50%,2021,stock_furniture_material,Mm3 SWE,15.999995413574847
+Reduce sawmilling residues by 50%,2022,stock_furniture_material,Mm3 SWE,31.999488673705521
+Reduce sawmilling residues by 50%,2023,stock_furniture_material,Mm3 SWE,47.977890305199438
+Reduce sawmilling residues by 50%,2024,stock_furniture_material,Mm3 SWE,63.613888194033485
+Reduce sawmilling residues by 50%,2025,stock_furniture_material,Mm3 SWE,77.075404134918671
+Reduce sawmilling residues by 50%,2026,stock_furniture_material,Mm3 SWE,85.475405120999611
+Reduce sawmilling residues by 50%,2027,stock_furniture_material,Mm3 SWE,88.813998018239715
+Reduce sawmilling residues by 50%,2028,stock_furniture_material,Mm3 SWE,90.382630988646426
+Reduce sawmilling residues by 50%,2029,stock_furniture_material,Mm3 SWE,92.081936696564668
+Reduce sawmilling residues by 50%,2030,stock_furniture_material,Mm3 SWE,94.618552211784305
+Reduce sawmilling residues by 50%,2021,stock_outflow_construction_carbon,Mt C,0
+Reduce sawmilling residues by 50%,2022,stock_outflow_construction_carbon,Mt C,0
+Reduce sawmilling residues by 50%,2023,stock_outflow_construction_carbon,Mt C,3.5527136788005009e-15
+Reduce sawmilling residues by 50%,2024,stock_outflow_construction_carbon,Mt C,6.9109162836866736e-12
+Reduce sawmilling residues by 50%,2025,stock_outflow_construction_carbon,Mt C,5.3275739375635567e-09
+Reduce sawmilling residues by 50%,2026,stock_outflow_construction_carbon,Mt C,1.5479184884981121e-06
+Reduce sawmilling residues by 50%,2027,stock_outflow_construction_carbon,Mt C,0.00017102470589850001
+Reduce sawmilling residues by 50%,2028,stock_outflow_construction_carbon,Mt C,0.0072894493708027999
+Reduce sawmilling residues by 50%,2029,stock_outflow_construction_carbon,Mt C,0.1228507125203411
+Reduce sawmilling residues by 50%,2030,stock_outflow_construction_carbon,Mt C,0.85673837136323083
+Reduce sawmilling residues by 50%,2021,stock_outflow_construction_material,Mm3 SWE,0
+Reduce sawmilling residues by 50%,2022,stock_outflow_construction_material,Mm3 SWE,0
+Reduce sawmilling residues by 50%,2023,stock_outflow_construction_material,Mm3 SWE,1.4210854715201999e-14
+Reduce sawmilling residues by 50%,2024,stock_outflow_construction_material,Mm3 SWE,3.0716762466909125e-11
+Reduce sawmilling residues by 50%,2025,stock_outflow_construction_material,Mm3 SWE,2.3678108362901181e-08
+Reduce sawmilling residues by 50%,2026,stock_outflow_construction_material,Mm3 SWE,6.8796377270530229e-06
+Reduce sawmilling residues by 50%,2027,stock_outflow_construction_material,Mm3 SWE,0.00076010980399480001
+Reduce sawmilling residues by 50%,2028,stock_outflow_construction_material,Mm3 SWE,0.032397552759121602
+Reduce sawmilling residues by 50%,2029,stock_outflow_construction_material,Mm3 SWE,0.5460031667570675
+Reduce sawmilling residues by 50%,2030,stock_outflow_construction_material,Mm3 SWE,3.807726094947689
+Reduce sawmilling residues by 50%,2021,stock_outflow_furniture_carbon,Mt C,1.0319456591467713e-06
+Reduce sawmilling residues by 50%,2022,stock_outflow_furniture_carbon,Mt C,0.000114016470599
+Reduce sawmilling residues by 50%,2023,stock_outflow_furniture_carbon,Mt C,0.0048596329138685
+Reduce sawmilling residues by 50%,2024,stock_outflow_furniture_carbon,Mt C,0.081900475013445106
+Reduce sawmilling residues by 50%,2025,stock_outflow_furniture_carbon,Mt C,0.5711589141532456
+Reduce sawmilling residues by 50%,2026,stock_outflow_furniture_carbon,Mt C,1.800000025798741
+Reduce sawmilling residues by 50%,2027,stock_outflow_furniture_carbon,Mt C,3.028843962073926
+Reduce sawmilling residues by 50%,2028,stock_outflow_furniture_carbon,Mt C,3.518223893557813
+Reduce sawmilling residues by 50%,2029,stock_outflow_furniture_carbon,Mt C,3.59731232972165
+Reduce sawmilling residues by 50%,2030,stock_outflow_furniture_carbon,Mt C,3.6163396484937058
+Reduce sawmilling residues by 50%,2021,stock_outflow_furniture_material,Mm3 SWE,4.586425150776563e-06
+Reduce sawmilling residues by 50%,2022,stock_outflow_furniture_material,Mm3 SWE,0.00050673986932990003
+Reduce sawmilling residues by 50%,2023,stock_outflow_furniture_material,Mm3 SWE,0.0215983685060816
+Reduce sawmilling residues by 50%,2024,stock_outflow_furniture_material,Mm3 SWE,0.36400211117086723
+Reduce sawmilling residues by 50%,2025,stock_outflow_furniture_material,Mm3 SWE,2.538484062903315
+Reduce sawmilling residues by 50%,2026,stock_outflow_furniture_material,Mm3 SWE,8.00000011466107
+Reduce sawmilling residues by 50%,2027,stock_outflow_furniture_material,Mm3 SWE,13.461528720328561
+Reduce sawmilling residues by 50%,2028,stock_outflow_furniture_material,Mm3 SWE,15.63655063803472
+Reduce sawmilling residues by 50%,2029,stock_outflow_furniture_material,Mm3 SWE,15.98805479876289
+Reduce sawmilling residues by 50%,2030,stock_outflow_furniture_material,Mm3 SWE,16.072620659972021
