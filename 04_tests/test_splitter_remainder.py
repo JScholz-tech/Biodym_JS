@@ -309,6 +309,49 @@ def test_mc_share_sum_above_one_is_redrawn_and_counted(tmp_path):
     assert (result["S_4_material"] >= -1e-9).all()
 
 
+def _windowed(data):
+    """beta 0.35 up to 2049, 0.15 from 2050; alpha drawn U(0.5, 0.8) only 2050-2075."""
+    next(p for p in data["processes"] if p["id"] == 1)["tc_config"] = "Dynamic"
+    alpha = _tc(data, "F_01_02")   # a window needs a time series to mask
+    alpha.update(tc_type="dynamic", values={}, time_series=[
+        {"year": 2025, "values": {"material": ALPHA}}, {"year": 2075, "values": {"material": ALPHA}}])
+    beta = _tc(data, "F_01_03")
+    beta.update(tc_type="dynamic", values={}, time_series=[
+        {"year": 2025, "values": {"material": 0.35}}, {"year": 2049, "values": {"material": 0.35}},
+        {"year": 2050, "values": {"material": BETA}}, {"year": 2075, "values": {"material": BETA}}])
+    data["mc_parameters"][0].update(distribution="uniform", min=0.5, max=0.8,
+                                    start_year=2050, end_year=2075)
+    data["mc_parameters"][0].pop("mode", None)
+
+
+def test_windowed_draw_is_checked_only_in_its_window(tmp_path):
+    """A draw is feasible when the shares leave room in the years it applies to.
+
+    Before 2050 alpha + beta would exceed 1 for any alpha > 0.65, but alpha is
+    drawn only for 2050-2075, where beta is 0.15. Checking every year rejected
+    every alpha above 0.65 and trimmed the distribution (12.12.2026).
+    """
+    parts = _quiet(golden_utils.build_case_study_yaml, _variant(tmp_path, "windowed", _windowed))
+    result, _ = _run_mc(parts)
+    alpha = result["TC_E1_01_02_sample"]
+    assert result.attrs["mc_summary"]["n_failed"] == 0
+    assert (result["role_redraws"] == 0).all()
+    assert alpha.max() > 0.7  # the upper part of U(0.5, 0.8) survives
+    assert (result["S_4_material"] >= -1e-9).all()
+
+
+def test_windowed_draw_infeasible_in_its_window_is_still_redrawn(solved):
+    parts, _, _ = solved
+    defn = {"TC_E1_01_02": {"distribution": "uniform", "min": 0.5, "max": 0.84,
+                            "start_year": 2030, "end_year": 2040}}
+    updates = {"TC_E1_01_02": 0.9}   # 0.9 + 0.15 > 1 inside the window
+    stats = {}
+    mc_simulation._redraw_infeasible_role_tcs(
+        updates, parts["mfa_system"], defn, rng=np.random.default_rng(3), stats=stats)
+    assert updates["TC_E1_01_02"] <= 0.85
+    assert stats["role_redraws"][1] >= 1
+
+
 def test_redraw_gives_up_when_no_draw_leaves_room(solved):
     parts, _, _ = solved
     impossible = {"TC_E1_01_02": {"distribution": "uniform", "min": 0.9, "max": 1.0}}

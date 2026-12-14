@@ -919,13 +919,25 @@ def _group_tc_params(uncertainty_params):
     return tc_groups
 
 
-def _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id):
+def _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id, uncertainty_params=None):
     """Σ of one element's share coefficients of a role process, per year.
 
     Sampled values come from ``tc_updates``, all others from the system's
     parameters (every coefficient of a role process belongs to a share flow —
     remainder flows have none).
+
+    A sampled value counts only in the years its MC row covers
+    (``start_year``/``end_year``), exactly as the solver applies it; outside
+    that window the coefficient keeps its baseline series. Checking a windowed
+    draw against every year would reject draws that are feasible where they
+    apply, because a sibling share may be large in years the draw never
+    touches, and silently trim the sampled distribution (found 12.12.2026:
+    a 2021-2124 draw of a collection share was capped by a landfill share that
+    is non-zero only before 2005). Multi-window rows (``name::N``) are matched
+    to their coefficient through ``tc_id``.
     """
+    uncertainty_params = uncertainty_params or {}
+    years = None
     total = 0.0
     for name, param in mfa_system.ParameterDict.items():
         if not name.startswith("TC_"):
@@ -933,9 +945,29 @@ def _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id):
         key = _parse_tc_group_key(name)
         if key is None or key[0] != elem_prefix or key[1] != process_id or key[2] is not None:
             continue
-        value = tc_updates.get(name, param.Values)
-        if isinstance(value, dict):
-            value = value.get("value")
+        value = param.Values
+        for upd_name, upd in tc_updates.items():
+            defn = uncertainty_params.get(upd_name, {})
+            spec = upd if isinstance(upd, dict) else {}
+            if spec.get("tc_id", defn.get("tc_id", upd_name)) != name:
+                continue
+            drawn = spec.get("value") if spec else upd
+            start_y = spec.get("start_year", defn.get("start_year"))
+            end_y = spec.get("end_year", defn.get("end_year"))
+            base = np.asarray(value, dtype=float)
+            if (start_y is None and end_y is None) or base.ndim == 0:
+                value = drawn
+                continue
+            if years is None:
+                years = np.asarray(mfa_system.IndexTable.Classification["Time"].Items)
+            mask = np.ones(len(years), dtype=bool)
+            if start_y is not None:
+                mask &= years >= start_y
+            if end_y is not None:
+                mask &= years <= end_y
+            value = np.array(np.broadcast_to(base, years.shape), dtype=float)
+            drawn = np.asarray(drawn, dtype=float)
+            value[mask] = drawn[mask] if drawn.shape == years.shape else drawn
         total = total + np.asarray(value, dtype=float)
     return np.atleast_1d(total)
 
@@ -1000,7 +1032,8 @@ def _redraw_infeasible_role_tcs(
         attempts = 0
         group_rng = None
         while np.any(
-            _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id) > 1.0 + 1e-12
+            _role_tc_total(tc_updates, mfa_system, elem_prefix, process_id,
+                           uncertainty_params) > 1.0 + 1e-12
         ):
             if attempts >= max_retries:
                 raise ValueError(

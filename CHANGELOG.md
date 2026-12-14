@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Monte Carlo on a `Splitter_Remainder` (or `Transformer_Remainder`) share
+  with a year window (`start_year`/`end_year`) no longer trims the sampled
+  distribution. The check that the shares of a role process leave a
+  non-negative remainder compared the drawn value with every year of the run,
+  including years outside the window where the draw never applies; when a
+  sibling share was large there (e.g. a landfill share that is non-zero only
+  before 2005), every draw above `1 - sibling` was redrawn, so the upper part
+  of the range never occurred and the run still reported success (the redraws
+  were only visible in the `role_redraws` column). The check now uses the
+  drawn value inside its window and the baseline series outside, as the solver
+  does. Runs without windows, or with draws that fit in every year, are
+  unchanged.
+
 ## [1.6.1] - 2026-11-05
 
 ### Fixed
