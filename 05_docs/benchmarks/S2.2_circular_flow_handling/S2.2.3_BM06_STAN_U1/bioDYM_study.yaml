@@ -1,0 +1,204 @@
+schema_version: '1.0'
+name: BM06_Uncertainty_STAN
+description: 'Benchmark BM06 - uncertainty propagation, bioDYM Monte Carlo vs STAN
+  2.7 (first-order Gaussian error propagation). System of ODYM tutorial 1 (recycling
+  loop), one year: inflow a = D ~ N(100, 10) Mt/yr; waste management splits into recovered
+  material d (SHARE alpha) and output c (REMAINDER 1 - alpha, as in STAN, where c
+  follows from the balance). Loop throughput b = D/(1 - alpha).
+
+
+  This study is variant U2b: alpha ~ N(0.8, 0.03). Variants U1 (alpha fixed 0.8) and
+  U2a (alpha ~ N(0.5, 0.05)) are run by the benchmark script with the same structure.
+  Values are illustrative (the tutorial has no uncertainties).
+
+
+  What you should see
+
+  Every Monte Carlo run gives b = D/(1 - alpha) exactly; the distribution of b is
+  right-skewed, so STAN''s symmetric 95 % range (mean +- 1.96 SD) lies below the Monte
+  Carlo range.'
+group: Benchmarks
+readonly: true
+model:
+  start_year: 2025
+  end_year: 2026
+  elements:
+  - material
+  unit_of_measurement: Mt
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  run_monte_carlo: true
+  mc_iterations: 5000
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 2000
+  solver_rtol: 1.0e-12
+  solver_atol: 1.0e-12
+  run_scenario_analysis: false
+  selected_scenarios:
+  - ''
+  mc_record_flows: true
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 1
+  name: Production and use
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 2
+  name: Waste management
+  logic: Splitter_Remainder
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: 'a: Input (to Process 1)'
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: 'b: Consumption (to Process 2)'
+  from_process: 1
+  to_process: 2
+- id: F_02_00
+  name: 'c: Output (to Environment)'
+  from_process: 2
+  to_process: 0
+- id: F_02_01
+  name: 'd: Recovered material (to Process 1)'
+  from_process: 2
+  to_process: 1
+transfer_coefficients:
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ''
+  refs: []
+  process_id: 2
+  flow_id: F_02_01
+  tc_type: static
+  values:
+    material: 0.8
+  time_series: []
+- ref: ''
+  refs: []
+  process_id: 2
+  flow_id: F_02_00
+  tc_type: static
+  values: {}
+  time_series: []
+  amount: remainder
+element_hierarchy: []
+flow_compositions:
+- ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  flow_id: F_00_01
+  values:
+    material: 1.0
+flow_data:
+- ref: ''
+  refs: []
+  flow_id: F_00_01
+  element: material
+  values:
+    '2025': 100.0
+    '2026': 100.0
+bom_assembly: []
+scenarios:
+- name: Scenario 1
+  modifications: []
+mc_parameters:
+- ref: ''
+  refs: []
+  parameter_id: F_00_01
+  enabled: true
+  distribution: normal
+  mean: 1.0
+  std: 0.1
+  min: null
+  max: null
+  mode: null
+  operation: multiply
+  start_year: null
+  end_year: null
+  flow_group: null
+- ref: ''
+  refs: []
+  parameter_id: TC_E1_02_01
+  enabled: true
+  distribution: normal
+  mean: 0.8
+  std: 0.03
+  min: null
+  max: null
+  mode: null
+  operation: set
+  start_year: null
+  end_year: null
+  flow_group: null
+initial_stocks: []
+references:
+- cite_key: ODYMTutorial1
+  title: ODYM Tutorial 1 (docs/tutorials/tutorial_1.ipynb)
+  authors: Pauliuk (ODYM developers)
+  year: '2025'
+  item_type: software
+  doi: ''
+  note: https://github.com/IndEcol/ODYM, commit 9792c23 (2025-09-26). Source of all
+    input data and of the reference results of this benchmark.
+- cite_key: Pauliuk2020ODYM
+  title: 'ODYM - An open software framework for studying dynamic material systems:
+    Principles, implementation, and data structures'
+  authors: Pauliuk & Heeren (2020)
+  year: '2020'
+  item_type: article-journal
+  doi: 10.1111/jiec.12952
+  note: Journal of Industrial Ecology 24(3), 446-458. Framework the tutorial is written
+    for.
+- cite_key: Durrwachter2026flodym
+  title: 'flodym: A Python package for dynamic material flow analysis'
+  authors: Dürrwächter et al. (2026)
+  year: '2026'
+  item_type: article-journal
+  doi: 10.21105/joss.10105
+  note: Journal of Open Source Software 11(119), 10105. flodym 1.0.0 ports ODYM tutorials
+    1-3 as examples 1-3.
+- cite_key: cencicMaterialFlowAnalysis2008
+  title: Material flow analysis with software STAN
+  authors: Cencic & Rechberger (2008)
+  year: '2008'
+  item_type: article-journal
+  doi: ''
+  note: 'STAN: Gaussian error propagation; benchmark side of BM06.'

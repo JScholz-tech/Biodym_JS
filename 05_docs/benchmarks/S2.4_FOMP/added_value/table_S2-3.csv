@@ -1,0 +1,5 @@
+approach,annual_stock_change_GgC,deviation
+first-order decay (bioDYM = IPCC),239.05311792518617,0.0
+instant oxidation (IPCC Tier 1),0.0,-1.0
+100-year permanence factor,58.066966794708,-0.7570959655381673
+"stock model, exponential lifetime",,0.0725276375856152

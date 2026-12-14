@@ -1,0 +1,145 @@
+level,node,bioDYM_constituent,bioDYM,Urban_Mine_Platform,relative_difference
+component,PCB,PCB,82999.2739,82999.2739,0.0
+material,PCB / WEEEMaterialRest,PCB__WEEEMaterialRest,82999.27334,82999.27334,0.0
+element,PCB / WEEEMaterialRest / Ag,PCB__WEEEMaterialRest__Ag,88.40449581,88.40449581,0.0
+element,PCB / WEEEMaterialRest / Al,PCB__WEEEMaterialRest__Al,3580.430732,3580.430732,0.0
+element,PCB / WEEEMaterialRest / Au,PCB__WEEEMaterialRest__Au,23.006329450000003,23.00632945,1.5442331583235243e-16
+element,PCB / WEEEMaterialRest / Co,PCB__WEEEMaterialRest__Co,3.808740405,3.808740405,0.0
+element,PCB / WEEEMaterialRest / Cu,PCB__WEEEMaterialRest__Cu,13049.49055,13049.49055,0.0
+element,PCB / WEEEMaterialRest / Fe,PCB__WEEEMaterialRest__Fe,4423.069728,4423.069728,0.0
+element,PCB / WEEEMaterialRest / Ga,PCB__WEEEMaterialRest__Ga,3.046287702,3.046287702,0.0
+element,PCB / WEEEMaterialRest / In,PCB__WEEEMaterialRest__In,5.054495254,5.054495254,0.0
+element,PCB / WEEEMaterialRest / Mg,PCB__WEEEMaterialRest__Mg,89.53916447000002,89.53916447,1.5871104895068945e-16
+element,PCB / WEEEMaterialRest / Nd,PCB__WEEEMaterialRest__Nd,5.840956443,5.840956443,0.0
+element,PCB / WEEEMaterialRest / Ni,PCB__WEEEMaterialRest__Ni,884.6921923,884.6921923,0.0
+element,PCB / WEEEMaterialRest / Pd,PCB__WEEEMaterialRest__Pd,3.812134728,3.812134728,0.0
+element,PCB / WEEEMaterialRest / Sb,PCB__WEEEMaterialRest__Sb,95.5925,95.5925,0.0
+element,PCB / WEEEMaterialRest / Sc,PCB__WEEEMaterialRest__Sc,0.522648042,0.522648042,0.0
+element,PCB / WEEEMaterialRest / Si,PCB__WEEEMaterialRest__Si,5425.828708,5425.828708,0.0
+element,PCB / WEEEMaterialRest / Sn,PCB__WEEEMaterialRest__Sn,1811.887106,1811.887106,0.0
+element,PCB / WEEEMaterialRest / Ta,PCB__WEEEMaterialRest__Ta,24.95909756,24.95909756,0.0
+element,PCB / WEEEMaterialRest / W,PCB__WEEEMaterialRest__W,12.847940220000002,12.84794022,1.382600486134773e-16
+element,PCB / WEEEMaterialRest / WEEEElementRest,PCB__WEEEMaterialRest__WEEEElementRest,53467.43953,53467.43953,0.0
+component,WEEEComponentRest,WEEEComponentRest,827995.2649,827995.2649,0.0
+material,WEEEComponentRest / AlAndAlAlloys,WEEEComponentRest__AlAndAlAlloys,14756.218,14756.218,0.0
+element,WEEEComponentRest / AlAndAlAlloys / Al,WEEEComponentRest__AlAndAlAlloys__Al,14312.05584,14312.05584,0.0
+element,WEEEComponentRest / AlAndAlAlloys / Fe,WEEEComponentRest__AlAndAlAlloys__Fe,14.756218,14.756218,0.0
+element,WEEEComponentRest / AlAndAlAlloys / Mg,WEEEComponentRest__AlAndAlAlloys__Mg,365.9542064,365.9542064,0.0
+element,WEEEComponentRest / AlAndAlAlloys / Si,WEEEComponentRest__AlAndAlAlloys__Si,4.4268654,4.4268654,0.0
+element,WEEEComponentRest / AlAndAlAlloys / WEEEElementRest,WEEEComponentRest__AlAndAlAlloys__WEEEElementRest,59.024871989999994,59.02487199,1.203802247771889e-16
+material,WEEEComponentRest / CuAndCuAlloys,WEEEComponentRest__CuAndCuAlloys,5591.445877,5591.445877,0.0
+element,WEEEComponentRest / CuAndCuAlloys / Cu,WEEEComponentRest__CuAndCuAlloys__Cu,4820.864618,4820.864618,0.0
+element,WEEEComponentRest / CuAndCuAlloys / Sn,WEEEComponentRest__CuAndCuAlloys__Sn,51.28098335,51.28098335,0.0
+element,WEEEComponentRest / CuAndCuAlloys / WEEEElementRest,WEEEComponentRest__CuAndCuAlloys__WEEEElementRest,719.3002763,719.3002763,0.0
+material,WEEEComponentRest / WEEEMaterialRest,WEEEComponentRest__WEEEMaterialRest,475831.04060000007,475831.0406,1.2232842321524539e-16
+element,WEEEComponentRest / WEEEMaterialRest / Ag,WEEEComponentRest__WEEEMaterialRest__Ag,0.5140411870000001,0.514041187,2.1597939089366327e-16
+element,WEEEComponentRest / WEEEMaterialRest / Al,WEEEComponentRest__WEEEMaterialRest__Al,164.24163850000002,164.2416385,1.7304813620940592e-16
+element,WEEEComponentRest / WEEEMaterialRest / Au,WEEEComponentRest__WEEEMaterialRest__Au,0.177915484,0.177915484,0.0
+element,WEEEComponentRest / WEEEMaterialRest / Co,WEEEComponentRest__WEEEMaterialRest__Co,0.00035340800000000004,0.000353408,1.5339242072696493e-16
+element,WEEEComponentRest / WEEEMaterialRest / Cu,WEEEComponentRest__WEEEMaterialRest__Cu,1109.7868280000002,1109.786828,2.0488049570113664e-16
+element,WEEEComponentRest / WEEEMaterialRest / Eu,WEEEComponentRest__WEEEMaterialRest__Eu,0.12807583000000003,0.12807583,2.1671204953837827e-16
+element,WEEEComponentRest / WEEEMaterialRest / Fe,WEEEComponentRest__WEEEMaterialRest__Fe,4719.022802,4719.022802,0.0
+element,WEEEComponentRest / WEEEMaterialRest / Ga,WEEEComponentRest__WEEEMaterialRest__Ga,0.03878656900000001,0.038786569,1.7889939952944094e-16
+element,WEEEComponentRest / WEEEMaterialRest / In,WEEEComponentRest__WEEEMaterialRest__In,0.0019815200000000005,0.00198152,2.1886272608613678e-16
+element,WEEEComponentRest / WEEEMaterialRest / Mg,WEEEComponentRest__WEEEMaterialRest__Mg,0.6554910350000002,0.655491035,1.693727244683303e-16
+element,WEEEComponentRest / WEEEMaterialRest / Ni,WEEEComponentRest__WEEEMaterialRest__Ni,1389.8837430000003,1389.883743,1.6359186628980668e-16
+element,WEEEComponentRest / WEEEMaterialRest / Pd,WEEEComponentRest__WEEEMaterialRest__Pd,0.027311976000000005,0.027311976,1.270302431414561e-16
+element,WEEEComponentRest / WEEEMaterialRest / Sb,WEEEComponentRest__WEEEMaterialRest__Sb,6.590224723000001,6.590224723,1.3477209913652366e-16
+element,WEEEComponentRest / WEEEMaterialRest / Si,WEEEComponentRest__WEEEMaterialRest__Si,9.854707858000001,9.854707858,1.8025464224778753e-16
+element,WEEEComponentRest / WEEEMaterialRest / Sn,WEEEComponentRest__WEEEMaterialRest__Sn,18.11896373,18.11896373,0.0
+element,WEEEComponentRest / WEEEMaterialRest / W,WEEEComponentRest__WEEEMaterialRest__W,0.005121293,0.005121293,0.0
+element,WEEEComponentRest / WEEEMaterialRest / WEEEElementRest,WEEEComponentRest__WEEEMaterialRest__WEEEElementRest,468411.99260000006,468411.9926,1.242659492776347e-16
+material,WEEEComponentRest / ferrousMetals,WEEEComponentRest__ferrousMetals,310367.5767,310367.5767,0.0
+element,WEEEComponentRest / ferrousMetals / Fe,WEEEComponentRest__ferrousMetals__Fe,301626.7474,301626.7474,0.0
+element,WEEEComponentRest / ferrousMetals / Ni,WEEEComponentRest__ferrousMetals__Ni,1440.965355,1440.965355,0.0
+element,WEEEComponentRest / ferrousMetals / Si,WEEEComponentRest__ferrousMetals__Si,965.6135387,965.6135387,0.0
+element,WEEEComponentRest / ferrousMetals / WEEEElementRest,WEEEComponentRest__ferrousMetals__WEEEElementRest,6334.250413,6334.250413,0.0
+material,WEEEComponentRest / glassAndCeramics,WEEEComponentRest__glassAndCeramics,19375.9526,19375.9526,0.0
+element,WEEEComponentRest / glassAndCeramics / Al,WEEEComponentRest__glassAndCeramics__Al,111.227596,111.227596,0.0
+element,WEEEComponentRest / glassAndCeramics / Si,WEEEComponentRest__glassAndCeramics__Si,3498.080183,3498.080183,0.0
+element,WEEEComponentRest / glassAndCeramics / WEEEElementRest,WEEEComponentRest__glassAndCeramics__WEEEElementRest,15766.64482,15766.64482,0.0
+material,WEEEComponentRest / nonCuAndAlAlloys,WEEEComponentRest__nonCuAndAlAlloys,2073.032323,2073.032323,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Ag,WEEEComponentRest__nonCuAndAlAlloys__Ag,0.414427737,0.414427737,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Al,WEEEComponentRest__nonCuAndAlAlloys__Al,16.95929018,16.95929018,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Cu,WEEEComponentRest__nonCuAndAlAlloys__Cu,0.704711778,0.704711778,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Fe,WEEEComponentRest__nonCuAndAlAlloys__Fe,0.987996378,0.987996378,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Ni,WEEEComponentRest__nonCuAndAlAlloys__Ni,326.0388046,326.0388046,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / Si,WEEEComponentRest__nonCuAndAlAlloys__Si,0.658664252,0.658664252,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / W,WEEEComponentRest__nonCuAndAlAlloys__W,21.63983997,21.63983997,0.0
+element,WEEEComponentRest / nonCuAndAlAlloys / WEEEElementRest,WEEEComponentRest__nonCuAndAlAlloys__WEEEElementRest,1705.628589,1705.628589,0.0
+component,cables,cables,47867.10926,47867.10926,0.0
+material,cables / WEEEMaterialRest,cables__WEEEMaterialRest,47867.10894,47867.10894,0.0
+element,cables / WEEEMaterialRest / Al,cables__WEEEMaterialRest__Al,2258.024809,2258.024809,0.0
+element,cables / WEEEMaterialRest / Cu,cables__WEEEMaterialRest__Cu,14240.526490000002,14240.52649,1.2773329727824245e-16
+element,cables / WEEEMaterialRest / Fe,cables__WEEEMaterialRest__Fe,2532.162403,2532.162403,0.0
+element,cables / WEEEMaterialRest / Si,cables__WEEEMaterialRest__Si,26.35126233,26.35126233,0.0
+element,cables / WEEEMaterialRest / Sn,cables__WEEEMaterialRest__Sn,158.107574,158.107574,0.0
+element,cables / WEEEMaterialRest / WEEEElementRest,cables__WEEEMaterialRest__WEEEElementRest,28651.936399999995,28651.9364,1.2697148130943475e-16
+component,displayLCD,displayLCD,3397.876755,3397.876755,0.0
+material,displayLCD / WEEEMaterialRest,displayLCD__WEEEMaterialRest,3397.876732,3397.876732,0.0
+element,displayLCD / WEEEMaterialRest / Ag,displayLCD__WEEEMaterialRest__Ag,2.971618595,2.971618595,0.0
+element,displayLCD / WEEEMaterialRest / Al,displayLCD__WEEEMaterialRest__Al,97.69256717,97.69256717,0.0
+element,displayLCD / WEEEMaterialRest / Au,displayLCD__WEEEMaterialRest__Au,0.762156751,0.762156751,0.0
+element,displayLCD / WEEEMaterialRest / Cu,displayLCD__WEEEMaterialRest__Cu,0.050638691,0.050638691,0.0
+element,displayLCD / WEEEMaterialRest / Fe,displayLCD__WEEEMaterialRest__Fe,4.32492813,4.32492813,0.0
+element,displayLCD / WEEEMaterialRest / Ga,displayLCD__WEEEMaterialRest__Ga,0.023782009,0.023782009,0.0
+element,displayLCD / WEEEMaterialRest / In,displayLCD__WEEEMaterialRest__In,0.587053219,0.587053219,0.0
+element,displayLCD / WEEEMaterialRest / Mg,displayLCD__WEEEMaterialRest__Mg,9.098316993,9.098316993,0.0
+element,displayLCD / WEEEMaterialRest / Ni,displayLCD__WEEEMaterialRest__Ni,0.518457494,0.518457494,0.0
+element,displayLCD / WEEEMaterialRest / Pd,displayLCD__WEEEMaterialRest__Pd,0.134436297,0.134436297,0.0
+element,displayLCD / WEEEMaterialRest / Sn,displayLCD__WEEEMaterialRest__Sn,2.198137078,2.198137078,0.0
+element,displayLCD / WEEEMaterialRest / WEEEElementRest,displayLCD__WEEEMaterialRest__WEEEElementRest,3279.51464,3279.51464,0.0
+component,displayOther,displayOther,805.0592569,805.0592569,0.0
+material,displayOther / WEEEMaterialRest,displayOther__WEEEMaterialRest,805.0592514,805.0592514,0.0
+element,displayOther / WEEEMaterialRest / WEEEElementRest,displayOther__WEEEMaterialRest__WEEEElementRest,805.0592514,805.0592514,0.0
+component,driveHDD,driveHDD,5751.3803,5751.3803,0.0
+material,driveHDD / WEEEMaterialRest,driveHDD__WEEEMaterialRest,5751.380261,5751.380261,0.0
+element,driveHDD / WEEEMaterialRest / Ag,driveHDD__WEEEMaterialRest__Ag,1.5231512930000002,1.523151293,1.457797435786514e-16
+element,driveHDD / WEEEMaterialRest / Al,driveHDD__WEEEMaterialRest__Al,456.815758,456.815758,0.0
+element,driveHDD / WEEEMaterialRest / Cu,driveHDD__WEEEMaterialRest__Cu,184.3877264,184.3877264,0.0
+element,driveHDD / WEEEMaterialRest / Fe,driveHDD__WEEEMaterialRest__Fe,418.4669134,418.4669134,0.0
+element,driveHDD / WEEEMaterialRest / Ni,driveHDD__WEEEMaterialRest__Ni,26.44449904,26.44449904,0.0
+element,driveHDD / WEEEMaterialRest / Pd,driveHDD__WEEEMaterialRest__Pd,0.140432389,0.140432389,0.0
+element,driveHDD / WEEEMaterialRest / Sb,driveHDD__WEEEMaterialRest__Sb,2.614202928,2.614202928,0.0
+element,driveHDD / WEEEMaterialRest / Sn,driveHDD__WEEEMaterialRest__Sn,10.89971386,10.89971386,0.0
+element,driveHDD / WEEEMaterialRest / WEEEElementRest,driveHDD__WEEEMaterialRest__WEEEElementRest,4650.087863,4650.087863,0.0
+component,driveOther,driveOther,17008.9652,17008.9652,0.0
+material,driveOther / CuAndCuAlloys,driveOther__CuAndCuAlloys,17.125689,17.125689,0.0
+element,driveOther / CuAndCuAlloys / Cu,driveOther__CuAndCuAlloys__Cu,16.56799093,16.56799093,0.0
+element,driveOther / CuAndCuAlloys / Sn,driveOther__CuAndCuAlloys__Sn,0.126610219,0.126610219,0.0
+element,driveOther / CuAndCuAlloys / WEEEElementRest,driveOther__CuAndCuAlloys__WEEEElementRest,0.431087843,0.431087843,0.0
+material,driveOther / WEEEMaterialRest,driveOther__WEEEMaterialRest,16828.59291,16828.59291,0.0
+element,driveOther / WEEEMaterialRest / Ag,driveOther__WEEEMaterialRest__Ag,2.575456337,2.575456337,0.0
+element,driveOther / WEEEMaterialRest / Al,driveOther__WEEEMaterialRest__Al,60.15003116,60.15003116,0.0
+element,driveOther / WEEEMaterialRest / Cu,driveOther__WEEEMaterialRest__Cu,203.60014,203.60014,0.0
+element,driveOther / WEEEMaterialRest / Fe,driveOther__WEEEMaterialRest__Fe,518.5616218,518.5616218,0.0
+element,driveOther / WEEEMaterialRest / Ni,driveOther__WEEEMaterialRest__Ni,3.915342042,3.915342042,0.0
+element,driveOther / WEEEMaterialRest / Pd,driveOther__WEEEMaterialRest__Pd,0.087883877,0.087883877,0.0
+element,driveOther / WEEEMaterialRest / Sb,driveOther__WEEEMaterialRest__Sb,2.443746151,2.443746151,0.0
+element,driveOther / WEEEMaterialRest / Sn,driveOther__WEEEMaterialRest__Sn,13.63582295,13.63582295,0.0
+element,driveOther / WEEEMaterialRest / WEEEElementRest,driveOther__WEEEMaterialRest__WEEEElementRest,16023.62286,16023.62286,0.0
+material,driveOther / ferrousMetals,driveOther__ferrousMetals,163.2464871,163.2464871,0.0
+element,driveOther / ferrousMetals / Fe,driveOther__ferrousMetals__Fe,161.1242827,161.1242827,0.0
+element,driveOther / ferrousMetals / Si,driveOther__ferrousMetals__Si,0.489739461,0.489739461,0.0
+element,driveOther / ferrousMetals / WEEEElementRest,driveOther__ferrousMetals__WEEEElementRest,1.632464871,1.632464871,0.0
+component,gasDischargeLamp,gasDischargeLamp,331.4880722,331.4880722,0.0
+material,gasDischargeLamp / WEEEMaterialRest,gasDischargeLamp__WEEEMaterialRest,331.48807,331.48807,0.0
+element,gasDischargeLamp / WEEEMaterialRest / WEEEElementRest,gasDischargeLamp__WEEEMaterialRest__WEEEElementRest,331.48807,331.48807,0.0
+component,magnetPermanent,magnetPermanent,13843.58234,13843.58234,0.0
+material,magnetPermanent / WEEEMaterialRest,magnetPermanent__WEEEMaterialRest,13843.58225,13843.58225,0.0
+element,magnetPermanent / WEEEMaterialRest / Ag,magnetPermanent__WEEEMaterialRest__Ag,0.135570524,0.135570524,0.0
+element,magnetPermanent / WEEEMaterialRest / Al,magnetPermanent__WEEEMaterialRest__Al,75.42157604,75.42157604,0.0
+element,magnetPermanent / WEEEMaterialRest / Co,magnetPermanent__WEEEMaterialRest__Co,307.7012575,307.7012575,0.0
+element,magnetPermanent / WEEEMaterialRest / Cu,magnetPermanent__WEEEMaterialRest__Cu,25.05686249,25.05686249,0.0
+element,magnetPermanent / WEEEMaterialRest / Dy,magnetPermanent__WEEEMaterialRest__Dy,31.18665453,31.18665453,0.0
+element,magnetPermanent / WEEEMaterialRest / Fe,magnetPermanent__WEEEMaterialRest__Fe,9107.257809,9107.257809,0.0
+element,magnetPermanent / WEEEMaterialRest / Ga,magnetPermanent__WEEEMaterialRest__Ga,0.66808333,0.66808333,0.0
+element,magnetPermanent / WEEEMaterialRest / Nd,magnetPermanent__WEEEMaterialRest__Nd,298.7744077,298.7744077,0.0
+element,magnetPermanent / WEEEMaterialRest / Ni,magnetPermanent__WEEEMaterialRest__Ni,126.7512361,126.7512361,0.0
+element,magnetPermanent / WEEEMaterialRest / Pr,magnetPermanent__WEEEMaterialRest__Pr,60.71104539,60.71104539,0.0
+element,magnetPermanent / WEEEMaterialRest / Sb,magnetPermanent__WEEEMaterialRest__Sb,0.023784833,0.023784833,0.0
+element,magnetPermanent / WEEEMaterialRest / Sm,magnetPermanent__WEEEMaterialRest__Sm,18.09130332,18.09130332,0.0
+element,magnetPermanent / WEEEMaterialRest / Sn,magnetPermanent__WEEEMaterialRest__Sn,0.170289147,0.170289147,0.0
+element,magnetPermanent / WEEEMaterialRest / Ta,magnetPermanent__WEEEMaterialRest__Ta,0.011999549,0.011999549,0.0
+element,magnetPermanent / WEEEMaterialRest / W,magnetPermanent__WEEEMaterialRest__W,6.134794668,6.134794668,0.0
+element,magnetPermanent / WEEEMaterialRest / WEEEElementRest,magnetPermanent__WEEEMaterialRest__WEEEElementRest,3785.485577,3785.485577,0.0

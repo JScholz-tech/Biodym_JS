@@ -1,0 +1,2233 @@
+series,year,ODYM_tutorial2
+baseline | F_00_01 | Fe,1980,12.4
+baseline | F_00_01 | Fe,1981,12.8
+baseline | F_00_01 | Fe,1982,13.200000000000001
+baseline | F_00_01 | Fe,1983,13.600000000000001
+baseline | F_00_01 | Fe,1984,14.0
+baseline | F_00_01 | Fe,1985,14.4
+baseline | F_00_01 | Fe,1986,14.8
+baseline | F_00_01 | Fe,1987,15.200000000000001
+baseline | F_00_01 | Fe,1988,15.600000000000001
+baseline | F_00_01 | Fe,1989,16.0
+baseline | F_00_01 | Fe,1990,16.400000000000002
+baseline | F_00_01 | Fe,1991,16.8
+baseline | F_00_01 | Fe,1992,17.2
+baseline | F_00_01 | Fe,1993,17.6
+baseline | F_00_01 | Fe,1994,18.0
+baseline | F_00_01 | Fe,1995,18.400000000000002
+baseline | F_00_01 | Fe,1996,18.8
+baseline | F_00_01 | Fe,1997,19.200000000000003
+baseline | F_00_01 | Fe,1998,19.6
+baseline | F_00_01 | Fe,1999,20.0
+baseline | F_00_01 | Fe,2000,20.400000000000002
+baseline | F_00_01 | Fe,2001,20.8
+baseline | F_00_01 | Fe,2002,21.200000000000003
+baseline | F_00_01 | Fe,2003,21.6
+baseline | F_00_01 | Fe,2004,22.0
+baseline | F_00_01 | Fe,2005,22.400000000000002
+baseline | F_00_01 | Fe,2006,22.8
+baseline | F_00_01 | Fe,2007,23.200000000000003
+baseline | F_00_01 | Fe,2008,23.6
+baseline | F_00_01 | Fe,2009,24.0
+baseline | F_00_01 | Fe,2010,24.400000000000002
+baseline | F_00_01 | Cu,1980,2.3249999999999997
+baseline | F_00_01 | Cu,1981,2.4
+baseline | F_00_01 | Cu,1982,2.475
+baseline | F_00_01 | Cu,1983,2.55
+baseline | F_00_01 | Cu,1984,2.625
+baseline | F_00_01 | Cu,1985,2.6999999999999997
+baseline | F_00_01 | Cu,1986,2.775
+baseline | F_00_01 | Cu,1987,2.85
+baseline | F_00_01 | Cu,1988,2.925
+baseline | F_00_01 | Cu,1989,3.0
+baseline | F_00_01 | Cu,1990,3.0749999999999997
+baseline | F_00_01 | Cu,1991,3.15
+baseline | F_00_01 | Cu,1992,3.225
+baseline | F_00_01 | Cu,1993,3.3
+baseline | F_00_01 | Cu,1994,3.375
+baseline | F_00_01 | Cu,1995,3.4499999999999997
+baseline | F_00_01 | Cu,1996,3.525
+baseline | F_00_01 | Cu,1997,3.5999999999999996
+baseline | F_00_01 | Cu,1998,3.675
+baseline | F_00_01 | Cu,1999,3.75
+baseline | F_00_01 | Cu,2000,3.8249999999999997
+baseline | F_00_01 | Cu,2001,3.9
+baseline | F_00_01 | Cu,2002,3.9749999999999996
+baseline | F_00_01 | Cu,2003,4.05
+baseline | F_00_01 | Cu,2004,4.125
+baseline | F_00_01 | Cu,2005,4.2
+baseline | F_00_01 | Cu,2006,4.2749999999999995
+baseline | F_00_01 | Cu,2007,4.35
+baseline | F_00_01 | Cu,2008,4.425
+baseline | F_00_01 | Cu,2009,4.5
+baseline | F_00_01 | Cu,2010,4.575
+baseline | F_00_01 | Mn,1980,0.775
+baseline | F_00_01 | Mn,1981,0.8
+baseline | F_00_01 | Mn,1982,0.8250000000000001
+baseline | F_00_01 | Mn,1983,0.8500000000000001
+baseline | F_00_01 | Mn,1984,0.875
+baseline | F_00_01 | Mn,1985,0.9
+baseline | F_00_01 | Mn,1986,0.925
+baseline | F_00_01 | Mn,1987,0.9500000000000001
+baseline | F_00_01 | Mn,1988,0.9750000000000001
+baseline | F_00_01 | Mn,1989,1.0
+baseline | F_00_01 | Mn,1990,1.0250000000000001
+baseline | F_00_01 | Mn,1991,1.05
+baseline | F_00_01 | Mn,1992,1.075
+baseline | F_00_01 | Mn,1993,1.1
+baseline | F_00_01 | Mn,1994,1.125
+baseline | F_00_01 | Mn,1995,1.1500000000000001
+baseline | F_00_01 | Mn,1996,1.175
+baseline | F_00_01 | Mn,1997,1.2000000000000002
+baseline | F_00_01 | Mn,1998,1.225
+baseline | F_00_01 | Mn,1999,1.25
+baseline | F_00_01 | Mn,2000,1.2750000000000001
+baseline | F_00_01 | Mn,2001,1.3
+baseline | F_00_01 | Mn,2002,1.3250000000000002
+baseline | F_00_01 | Mn,2003,1.35
+baseline | F_00_01 | Mn,2004,1.375
+baseline | F_00_01 | Mn,2005,1.4000000000000001
+baseline | F_00_01 | Mn,2006,1.425
+baseline | F_00_01 | Mn,2007,1.4500000000000002
+baseline | F_00_01 | Mn,2008,1.475
+baseline | F_00_01 | Mn,2009,1.5
+baseline | F_00_01 | Mn,2010,1.5250000000000001
+baseline | F_00_02 | Fe,1980,114.0
+baseline | F_00_02 | Fe,1981,121.6
+baseline | F_00_02 | Fe,1982,129.2
+baseline | F_00_02 | Fe,1983,136.79999999999998
+baseline | F_00_02 | Fe,1984,144.4
+baseline | F_00_02 | Fe,1985,152.0
+baseline | F_00_02 | Fe,1986,159.6
+baseline | F_00_02 | Fe,1987,167.2
+baseline | F_00_02 | Fe,1988,174.79999999999998
+baseline | F_00_02 | Fe,1989,182.39999999999998
+baseline | F_00_02 | Fe,1990,190.0
+baseline | F_00_02 | Fe,1991,197.6
+baseline | F_00_02 | Fe,1992,205.2
+baseline | F_00_02 | Fe,1993,212.79999999999998
+baseline | F_00_02 | Fe,1994,220.39999999999998
+baseline | F_00_02 | Fe,1995,228.0
+baseline | F_00_02 | Fe,1996,235.6
+baseline | F_00_02 | Fe,1997,243.2
+baseline | F_00_02 | Fe,1998,250.79999999999998
+baseline | F_00_02 | Fe,1999,258.4
+baseline | F_00_02 | Fe,2000,266.0
+baseline | F_00_02 | Fe,2001,273.59999999999997
+baseline | F_00_02 | Fe,2002,281.2
+baseline | F_00_02 | Fe,2003,288.8
+baseline | F_00_02 | Fe,2004,296.4
+baseline | F_00_02 | Fe,2005,304.0
+baseline | F_00_02 | Fe,2006,311.59999999999997
+baseline | F_00_02 | Fe,2007,319.2
+baseline | F_00_02 | Fe,2008,326.8
+baseline | F_00_02 | Fe,2009,334.4
+baseline | F_00_02 | Fe,2010,342.0
+baseline | F_00_02 | Cu,1980,5.3999999999999995
+baseline | F_00_02 | Cu,1981,5.76
+baseline | F_00_02 | Cu,1982,6.12
+baseline | F_00_02 | Cu,1983,6.4799999999999995
+baseline | F_00_02 | Cu,1984,6.84
+baseline | F_00_02 | Cu,1985,7.199999999999999
+baseline | F_00_02 | Cu,1986,7.56
+baseline | F_00_02 | Cu,1987,7.92
+baseline | F_00_02 | Cu,1988,8.28
+baseline | F_00_02 | Cu,1989,8.64
+baseline | F_00_02 | Cu,1990,9.0
+baseline | F_00_02 | Cu,1991,9.36
+baseline | F_00_02 | Cu,1992,9.719999999999999
+baseline | F_00_02 | Cu,1993,10.08
+baseline | F_00_02 | Cu,1994,10.44
+baseline | F_00_02 | Cu,1995,10.799999999999999
+baseline | F_00_02 | Cu,1996,11.16
+baseline | F_00_02 | Cu,1997,11.52
+baseline | F_00_02 | Cu,1998,11.879999999999999
+baseline | F_00_02 | Cu,1999,12.24
+baseline | F_00_02 | Cu,2000,12.6
+baseline | F_00_02 | Cu,2001,12.959999999999999
+baseline | F_00_02 | Cu,2002,13.32
+baseline | F_00_02 | Cu,2003,13.68
+baseline | F_00_02 | Cu,2004,14.04
+baseline | F_00_02 | Cu,2005,14.399999999999999
+baseline | F_00_02 | Cu,2006,14.76
+baseline | F_00_02 | Cu,2007,15.12
+baseline | F_00_02 | Cu,2008,15.479999999999999
+baseline | F_00_02 | Cu,2009,15.84
+baseline | F_00_02 | Cu,2010,16.2
+baseline | F_00_02 | Mn,1980,0.6
+baseline | F_00_02 | Mn,1981,0.64
+baseline | F_00_02 | Mn,1982,0.68
+baseline | F_00_02 | Mn,1983,0.72
+baseline | F_00_02 | Mn,1984,0.76
+baseline | F_00_02 | Mn,1985,0.8
+baseline | F_00_02 | Mn,1986,0.84
+baseline | F_00_02 | Mn,1987,0.88
+baseline | F_00_02 | Mn,1988,0.92
+baseline | F_00_02 | Mn,1989,0.96
+baseline | F_00_02 | Mn,1990,1.0
+baseline | F_00_02 | Mn,1991,1.04
+baseline | F_00_02 | Mn,1992,1.08
+baseline | F_00_02 | Mn,1993,1.12
+baseline | F_00_02 | Mn,1994,1.16
+baseline | F_00_02 | Mn,1995,1.2
+baseline | F_00_02 | Mn,1996,1.24
+baseline | F_00_02 | Mn,1997,1.28
+baseline | F_00_02 | Mn,1998,1.32
+baseline | F_00_02 | Mn,1999,1.36
+baseline | F_00_02 | Mn,2000,1.4000000000000001
+baseline | F_00_02 | Mn,2001,1.44
+baseline | F_00_02 | Mn,2002,1.48
+baseline | F_00_02 | Mn,2003,1.52
+baseline | F_00_02 | Mn,2004,1.56
+baseline | F_00_02 | Mn,2005,1.6
+baseline | F_00_02 | Mn,2006,1.6400000000000001
+baseline | F_00_02 | Mn,2007,1.68
+baseline | F_00_02 | Mn,2008,1.72
+baseline | F_00_02 | Mn,2009,1.76
+baseline | F_00_02 | Mn,2010,1.8
+baseline | F_01_03 | Fe,1980,11.408000000000001
+baseline | F_01_03 | Fe,1981,11.776000000000002
+baseline | F_01_03 | Fe,1982,12.144000000000002
+baseline | F_01_03 | Fe,1983,12.512000000000002
+baseline | F_01_03 | Fe,1984,12.88
+baseline | F_01_03 | Fe,1985,13.248000000000001
+baseline | F_01_03 | Fe,1986,13.616000000000001
+baseline | F_01_03 | Fe,1987,13.984000000000002
+baseline | F_01_03 | Fe,1988,14.352000000000002
+baseline | F_01_03 | Fe,1989,14.72
+baseline | F_01_03 | Fe,1990,15.088000000000003
+baseline | F_01_03 | Fe,1991,15.456000000000001
+baseline | F_01_03 | Fe,1992,15.824
+baseline | F_01_03 | Fe,1993,16.192000000000004
+baseline | F_01_03 | Fe,1994,16.560000000000002
+baseline | F_01_03 | Fe,1995,16.928000000000004
+baseline | F_01_03 | Fe,1996,17.296000000000003
+baseline | F_01_03 | Fe,1997,17.664000000000005
+baseline | F_01_03 | Fe,1998,18.032000000000004
+baseline | F_01_03 | Fe,1999,18.400000000000002
+baseline | F_01_03 | Fe,2000,18.768000000000004
+baseline | F_01_03 | Fe,2001,19.136000000000003
+baseline | F_01_03 | Fe,2002,19.504000000000005
+baseline | F_01_03 | Fe,2003,19.872000000000003
+baseline | F_01_03 | Fe,2004,20.240000000000002
+baseline | F_01_03 | Fe,2005,20.608000000000004
+baseline | F_01_03 | Fe,2006,20.976000000000003
+baseline | F_01_03 | Fe,2007,21.344000000000005
+baseline | F_01_03 | Fe,2008,21.712000000000003
+baseline | F_01_03 | Fe,2009,22.080000000000002
+baseline | F_01_03 | Fe,2010,22.448000000000004
+baseline | F_01_03 | Cu,1980,0.23249999999999998
+baseline | F_01_03 | Cu,1981,0.24
+baseline | F_01_03 | Cu,1982,0.24750000000000003
+baseline | F_01_03 | Cu,1983,0.255
+baseline | F_01_03 | Cu,1984,0.2625
+baseline | F_01_03 | Cu,1985,0.26999999999999996
+baseline | F_01_03 | Cu,1986,0.2775
+baseline | F_01_03 | Cu,1987,0.28500000000000003
+baseline | F_01_03 | Cu,1988,0.2925
+baseline | F_01_03 | Cu,1989,0.30000000000000004
+baseline | F_01_03 | Cu,1990,0.3075
+baseline | F_01_03 | Cu,1991,0.315
+baseline | F_01_03 | Cu,1992,0.3225
+baseline | F_01_03 | Cu,1993,0.33
+baseline | F_01_03 | Cu,1994,0.3375
+baseline | F_01_03 | Cu,1995,0.345
+baseline | F_01_03 | Cu,1996,0.35250000000000004
+baseline | F_01_03 | Cu,1997,0.36
+baseline | F_01_03 | Cu,1998,0.3675
+baseline | F_01_03 | Cu,1999,0.375
+baseline | F_01_03 | Cu,2000,0.3825
+baseline | F_01_03 | Cu,2001,0.39
+baseline | F_01_03 | Cu,2002,0.39749999999999996
+baseline | F_01_03 | Cu,2003,0.405
+baseline | F_01_03 | Cu,2004,0.41250000000000003
+baseline | F_01_03 | Cu,2005,0.42000000000000004
+baseline | F_01_03 | Cu,2006,0.4275
+baseline | F_01_03 | Cu,2007,0.435
+baseline | F_01_03 | Cu,2008,0.4425
+baseline | F_01_03 | Cu,2009,0.45
+baseline | F_01_03 | Cu,2010,0.4575
+baseline | F_01_03 | Mn,1980,0.7130000000000001
+baseline | F_01_03 | Mn,1981,0.7360000000000001
+baseline | F_01_03 | Mn,1982,0.7590000000000001
+baseline | F_01_03 | Mn,1983,0.7820000000000001
+baseline | F_01_03 | Mn,1984,0.805
+baseline | F_01_03 | Mn,1985,0.8280000000000001
+baseline | F_01_03 | Mn,1986,0.8510000000000001
+baseline | F_01_03 | Mn,1987,0.8740000000000001
+baseline | F_01_03 | Mn,1988,0.8970000000000001
+baseline | F_01_03 | Mn,1989,0.92
+baseline | F_01_03 | Mn,1990,0.9430000000000002
+baseline | F_01_03 | Mn,1991,0.9660000000000001
+baseline | F_01_03 | Mn,1992,0.989
+baseline | F_01_03 | Mn,1993,1.0120000000000002
+baseline | F_01_03 | Mn,1994,1.0350000000000001
+baseline | F_01_03 | Mn,1995,1.0580000000000003
+baseline | F_01_03 | Mn,1996,1.0810000000000002
+baseline | F_01_03 | Mn,1997,1.1040000000000003
+baseline | F_01_03 | Mn,1998,1.1270000000000002
+baseline | F_01_03 | Mn,1999,1.1500000000000001
+baseline | F_01_03 | Mn,2000,1.1730000000000003
+baseline | F_01_03 | Mn,2001,1.1960000000000002
+baseline | F_01_03 | Mn,2002,1.2190000000000003
+baseline | F_01_03 | Mn,2003,1.2420000000000002
+baseline | F_01_03 | Mn,2004,1.2650000000000001
+baseline | F_01_03 | Mn,2005,1.2880000000000003
+baseline | F_01_03 | Mn,2006,1.3110000000000002
+baseline | F_01_03 | Mn,2007,1.3340000000000003
+baseline | F_01_03 | Mn,2008,1.3570000000000002
+baseline | F_01_03 | Mn,2009,1.3800000000000001
+baseline | F_01_03 | Mn,2010,1.4030000000000002
+baseline | F_01_00 | Fe,1980,0.9919999999999995
+baseline | F_01_00 | Fe,1981,1.0239999999999996
+baseline | F_01_00 | Fe,1982,1.0559999999999996
+baseline | F_01_00 | Fe,1983,1.0879999999999996
+baseline | F_01_00 | Fe,1984,1.1199999999999994
+baseline | F_01_00 | Fe,1985,1.1519999999999995
+baseline | F_01_00 | Fe,1986,1.1839999999999995
+baseline | F_01_00 | Fe,1987,1.2159999999999995
+baseline | F_01_00 | Fe,1988,1.2479999999999996
+baseline | F_01_00 | Fe,1989,1.2799999999999994
+baseline | F_01_00 | Fe,1990,1.3119999999999996
+baseline | F_01_00 | Fe,1991,1.3439999999999994
+baseline | F_01_00 | Fe,1992,1.3759999999999992
+baseline | F_01_00 | Fe,1993,1.4079999999999995
+baseline | F_01_00 | Fe,1994,1.4399999999999993
+baseline | F_01_00 | Fe,1995,1.4719999999999995
+baseline | F_01_00 | Fe,1996,1.5039999999999993
+baseline | F_01_00 | Fe,1997,1.5359999999999994
+baseline | F_01_00 | Fe,1998,1.5679999999999994
+baseline | F_01_00 | Fe,1999,1.5999999999999992
+baseline | F_01_00 | Fe,2000,1.6319999999999995
+baseline | F_01_00 | Fe,2001,1.6639999999999993
+baseline | F_01_00 | Fe,2002,1.6959999999999993
+baseline | F_01_00 | Fe,2003,1.7279999999999993
+baseline | F_01_00 | Fe,2004,1.7599999999999991
+baseline | F_01_00 | Fe,2005,1.7919999999999994
+baseline | F_01_00 | Fe,2006,1.8239999999999992
+baseline | F_01_00 | Fe,2007,1.8559999999999992
+baseline | F_01_00 | Fe,2008,1.8879999999999992
+baseline | F_01_00 | Fe,2009,1.919999999999999
+baseline | F_01_00 | Fe,2010,1.9519999999999993
+baseline | F_01_00 | Cu,1980,2.0925
+baseline | F_01_00 | Cu,1981,2.16
+baseline | F_01_00 | Cu,1982,2.2275
+baseline | F_01_00 | Cu,1983,2.295
+baseline | F_01_00 | Cu,1984,2.3625000000000003
+baseline | F_01_00 | Cu,1985,2.4299999999999997
+baseline | F_01_00 | Cu,1986,2.4975
+baseline | F_01_00 | Cu,1987,2.565
+baseline | F_01_00 | Cu,1988,2.6325
+baseline | F_01_00 | Cu,1989,2.7
+baseline | F_01_00 | Cu,1990,2.7674999999999996
+baseline | F_01_00 | Cu,1991,2.835
+baseline | F_01_00 | Cu,1992,2.9025000000000003
+baseline | F_01_00 | Cu,1993,2.9699999999999998
+baseline | F_01_00 | Cu,1994,3.0375
+baseline | F_01_00 | Cu,1995,3.105
+baseline | F_01_00 | Cu,1996,3.1725
+baseline | F_01_00 | Cu,1997,3.2399999999999998
+baseline | F_01_00 | Cu,1998,3.3075
+baseline | F_01_00 | Cu,1999,3.375
+baseline | F_01_00 | Cu,2000,3.4425
+baseline | F_01_00 | Cu,2001,3.51
+baseline | F_01_00 | Cu,2002,3.5774999999999997
+baseline | F_01_00 | Cu,2003,3.645
+baseline | F_01_00 | Cu,2004,3.7125
+baseline | F_01_00 | Cu,2005,3.7800000000000002
+baseline | F_01_00 | Cu,2006,3.8474999999999997
+baseline | F_01_00 | Cu,2007,3.9149999999999996
+baseline | F_01_00 | Cu,2008,3.9825
+baseline | F_01_00 | Cu,2009,4.05
+baseline | F_01_00 | Cu,2010,4.117500000000001
+baseline | F_01_00 | Mn,1980,0.06199999999999997
+baseline | F_01_00 | Mn,1981,0.06399999999999997
+baseline | F_01_00 | Mn,1982,0.06599999999999998
+baseline | F_01_00 | Mn,1983,0.06799999999999998
+baseline | F_01_00 | Mn,1984,0.06999999999999997
+baseline | F_01_00 | Mn,1985,0.07199999999999997
+baseline | F_01_00 | Mn,1986,0.07399999999999997
+baseline | F_01_00 | Mn,1987,0.07599999999999997
+baseline | F_01_00 | Mn,1988,0.07799999999999997
+baseline | F_01_00 | Mn,1989,0.07999999999999996
+baseline | F_01_00 | Mn,1990,0.08199999999999998
+baseline | F_01_00 | Mn,1991,0.08399999999999996
+baseline | F_01_00 | Mn,1992,0.08599999999999995
+baseline | F_01_00 | Mn,1993,0.08799999999999997
+baseline | F_01_00 | Mn,1994,0.08999999999999996
+baseline | F_01_00 | Mn,1995,0.09199999999999997
+baseline | F_01_00 | Mn,1996,0.09399999999999996
+baseline | F_01_00 | Mn,1997,0.09599999999999996
+baseline | F_01_00 | Mn,1998,0.09799999999999996
+baseline | F_01_00 | Mn,1999,0.09999999999999995
+baseline | F_01_00 | Mn,2000,0.10199999999999997
+baseline | F_01_00 | Mn,2001,0.10399999999999995
+baseline | F_01_00 | Mn,2002,0.10599999999999996
+baseline | F_01_00 | Mn,2003,0.10799999999999996
+baseline | F_01_00 | Mn,2004,0.10999999999999995
+baseline | F_01_00 | Mn,2005,0.11199999999999996
+baseline | F_01_00 | Mn,2006,0.11399999999999995
+baseline | F_01_00 | Mn,2007,0.11599999999999995
+baseline | F_01_00 | Mn,2008,0.11799999999999995
+baseline | F_01_00 | Mn,2009,0.11999999999999994
+baseline | F_01_00 | Mn,2010,0.12199999999999996
+baseline | F_02_03 | Fe,1980,108.3
+baseline | F_02_03 | Fe,1981,115.52
+baseline | F_02_03 | Fe,1982,122.73999999999998
+baseline | F_02_03 | Fe,1983,129.95999999999998
+baseline | F_02_03 | Fe,1984,137.18
+baseline | F_02_03 | Fe,1985,144.4
+baseline | F_02_03 | Fe,1986,151.61999999999998
+baseline | F_02_03 | Fe,1987,158.83999999999997
+baseline | F_02_03 | Fe,1988,166.05999999999997
+baseline | F_02_03 | Fe,1989,173.27999999999997
+baseline | F_02_03 | Fe,1990,180.5
+baseline | F_02_03 | Fe,1991,187.72
+baseline | F_02_03 | Fe,1992,194.93999999999997
+baseline | F_02_03 | Fe,1993,202.15999999999997
+baseline | F_02_03 | Fe,1994,209.37999999999997
+baseline | F_02_03 | Fe,1995,216.6
+baseline | F_02_03 | Fe,1996,223.82
+baseline | F_02_03 | Fe,1997,231.04
+baseline | F_02_03 | Fe,1998,238.25999999999996
+baseline | F_02_03 | Fe,1999,245.47999999999996
+baseline | F_02_03 | Fe,2000,252.7
+baseline | F_02_03 | Fe,2001,259.91999999999996
+baseline | F_02_03 | Fe,2002,267.14
+baseline | F_02_03 | Fe,2003,274.36
+baseline | F_02_03 | Fe,2004,281.58
+baseline | F_02_03 | Fe,2005,288.8
+baseline | F_02_03 | Fe,2006,296.02
+baseline | F_02_03 | Fe,2007,303.23999999999995
+baseline | F_02_03 | Fe,2008,310.46
+baseline | F_02_03 | Fe,2009,317.67999999999995
+baseline | F_02_03 | Fe,2010,324.9
+baseline | F_02_03 | Cu,1980,0.10799999999999998
+baseline | F_02_03 | Cu,1981,0.1152
+baseline | F_02_03 | Cu,1982,0.12240000000000001
+baseline | F_02_03 | Cu,1983,0.1296
+baseline | F_02_03 | Cu,1984,0.1368
+baseline | F_02_03 | Cu,1985,0.144
+baseline | F_02_03 | Cu,1986,0.1512
+baseline | F_02_03 | Cu,1987,0.1584
+baseline | F_02_03 | Cu,1988,0.1656
+baseline | F_02_03 | Cu,1989,0.1728
+baseline | F_02_03 | Cu,1990,0.18
+baseline | F_02_03 | Cu,1991,0.1872
+baseline | F_02_03 | Cu,1992,0.1944
+baseline | F_02_03 | Cu,1993,0.2016
+baseline | F_02_03 | Cu,1994,0.20879999999999999
+baseline | F_02_03 | Cu,1995,0.21599999999999997
+baseline | F_02_03 | Cu,1996,0.2232
+baseline | F_02_03 | Cu,1997,0.2304
+baseline | F_02_03 | Cu,1998,0.23759999999999998
+baseline | F_02_03 | Cu,1999,0.24480000000000002
+baseline | F_02_03 | Cu,2000,0.252
+baseline | F_02_03 | Cu,2001,0.2592
+baseline | F_02_03 | Cu,2002,0.2664
+baseline | F_02_03 | Cu,2003,0.2736
+baseline | F_02_03 | Cu,2004,0.2808
+baseline | F_02_03 | Cu,2005,0.288
+baseline | F_02_03 | Cu,2006,0.2952
+baseline | F_02_03 | Cu,2007,0.3024
+baseline | F_02_03 | Cu,2008,0.3096
+baseline | F_02_03 | Cu,2009,0.3168
+baseline | F_02_03 | Cu,2010,0.324
+baseline | F_02_03 | Mn,1980,0.57
+baseline | F_02_03 | Mn,1981,0.608
+baseline | F_02_03 | Mn,1982,0.646
+baseline | F_02_03 | Mn,1983,0.6839999999999999
+baseline | F_02_03 | Mn,1984,0.722
+baseline | F_02_03 | Mn,1985,0.76
+baseline | F_02_03 | Mn,1986,0.7979999999999999
+baseline | F_02_03 | Mn,1987,0.836
+baseline | F_02_03 | Mn,1988,0.874
+baseline | F_02_03 | Mn,1989,0.9119999999999999
+baseline | F_02_03 | Mn,1990,0.95
+baseline | F_02_03 | Mn,1991,0.988
+baseline | F_02_03 | Mn,1992,1.026
+baseline | F_02_03 | Mn,1993,1.064
+baseline | F_02_03 | Mn,1994,1.1019999999999999
+baseline | F_02_03 | Mn,1995,1.14
+baseline | F_02_03 | Mn,1996,1.178
+baseline | F_02_03 | Mn,1997,1.216
+baseline | F_02_03 | Mn,1998,1.254
+baseline | F_02_03 | Mn,1999,1.292
+baseline | F_02_03 | Mn,2000,1.33
+baseline | F_02_03 | Mn,2001,1.3679999999999999
+baseline | F_02_03 | Mn,2002,1.406
+baseline | F_02_03 | Mn,2003,1.444
+baseline | F_02_03 | Mn,2004,1.482
+baseline | F_02_03 | Mn,2005,1.52
+baseline | F_02_03 | Mn,2006,1.558
+baseline | F_02_03 | Mn,2007,1.5959999999999999
+baseline | F_02_03 | Mn,2008,1.634
+baseline | F_02_03 | Mn,2009,1.672
+baseline | F_02_03 | Mn,2010,1.71
+baseline | F_02_04 | Fe,1980,5.700000000000005
+baseline | F_02_04 | Fe,1981,6.080000000000005
+baseline | F_02_04 | Fe,1982,6.460000000000005
+baseline | F_02_04 | Fe,1983,6.840000000000005
+baseline | F_02_04 | Fe,1984,7.220000000000007
+baseline | F_02_04 | Fe,1985,7.600000000000007
+baseline | F_02_04 | Fe,1986,7.980000000000007
+baseline | F_02_04 | Fe,1987,8.360000000000007
+baseline | F_02_04 | Fe,1988,8.740000000000007
+baseline | F_02_04 | Fe,1989,9.120000000000006
+baseline | F_02_04 | Fe,1990,9.500000000000009
+baseline | F_02_04 | Fe,1991,9.880000000000008
+baseline | F_02_04 | Fe,1992,10.260000000000009
+baseline | F_02_04 | Fe,1993,10.64000000000001
+baseline | F_02_04 | Fe,1994,11.020000000000008
+baseline | F_02_04 | Fe,1995,11.40000000000001
+baseline | F_02_04 | Fe,1996,11.78000000000001
+baseline | F_02_04 | Fe,1997,12.16000000000001
+baseline | F_02_04 | Fe,1998,12.54000000000001
+baseline | F_02_04 | Fe,1999,12.92000000000001
+baseline | F_02_04 | Fe,2000,13.300000000000011
+baseline | F_02_04 | Fe,2001,13.68000000000001
+baseline | F_02_04 | Fe,2002,14.060000000000011
+baseline | F_02_04 | Fe,2003,14.440000000000014
+baseline | F_02_04 | Fe,2004,14.820000000000013
+baseline | F_02_04 | Fe,2005,15.200000000000014
+baseline | F_02_04 | Fe,2006,15.580000000000013
+baseline | F_02_04 | Fe,2007,15.960000000000013
+baseline | F_02_04 | Fe,2008,16.340000000000014
+baseline | F_02_04 | Fe,2009,16.720000000000013
+baseline | F_02_04 | Fe,2010,17.100000000000016
+baseline | F_02_04 | Cu,1980,5.292
+baseline | F_02_04 | Cu,1981,5.6448
+baseline | F_02_04 | Cu,1982,5.9976
+baseline | F_02_04 | Cu,1983,6.3504
+baseline | F_02_04 | Cu,1984,6.7032
+baseline | F_02_04 | Cu,1985,7.055999999999999
+baseline | F_02_04 | Cu,1986,7.408799999999999
+baseline | F_02_04 | Cu,1987,7.7616
+baseline | F_02_04 | Cu,1988,8.1144
+baseline | F_02_04 | Cu,1989,8.4672
+baseline | F_02_04 | Cu,1990,8.82
+baseline | F_02_04 | Cu,1991,9.172799999999999
+baseline | F_02_04 | Cu,1992,9.525599999999999
+baseline | F_02_04 | Cu,1993,9.8784
+baseline | F_02_04 | Cu,1994,10.2312
+baseline | F_02_04 | Cu,1995,10.584
+baseline | F_02_04 | Cu,1996,10.9368
+baseline | F_02_04 | Cu,1997,11.2896
+baseline | F_02_04 | Cu,1998,11.642399999999999
+baseline | F_02_04 | Cu,1999,11.9952
+baseline | F_02_04 | Cu,2000,12.347999999999999
+baseline | F_02_04 | Cu,2001,12.7008
+baseline | F_02_04 | Cu,2002,13.0536
+baseline | F_02_04 | Cu,2003,13.4064
+baseline | F_02_04 | Cu,2004,13.759199999999998
+baseline | F_02_04 | Cu,2005,14.111999999999998
+baseline | F_02_04 | Cu,2006,14.4648
+baseline | F_02_04 | Cu,2007,14.817599999999999
+baseline | F_02_04 | Cu,2008,15.170399999999999
+baseline | F_02_04 | Cu,2009,15.5232
+baseline | F_02_04 | Cu,2010,15.876
+baseline | F_02_04 | Mn,1980,0.030000000000000027
+baseline | F_02_04 | Mn,1981,0.03200000000000003
+baseline | F_02_04 | Mn,1982,0.03400000000000003
+baseline | F_02_04 | Mn,1983,0.03600000000000003
+baseline | F_02_04 | Mn,1984,0.038000000000000034
+baseline | F_02_04 | Mn,1985,0.040000000000000036
+baseline | F_02_04 | Mn,1986,0.04200000000000004
+baseline | F_02_04 | Mn,1987,0.04400000000000004
+baseline | F_02_04 | Mn,1988,0.04600000000000004
+baseline | F_02_04 | Mn,1989,0.04800000000000004
+baseline | F_02_04 | Mn,1990,0.050000000000000044
+baseline | F_02_04 | Mn,1991,0.052000000000000046
+baseline | F_02_04 | Mn,1992,0.054000000000000055
+baseline | F_02_04 | Mn,1993,0.05600000000000006
+baseline | F_02_04 | Mn,1994,0.058000000000000045
+baseline | F_02_04 | Mn,1995,0.06000000000000005
+baseline | F_02_04 | Mn,1996,0.062000000000000055
+baseline | F_02_04 | Mn,1997,0.06400000000000006
+baseline | F_02_04 | Mn,1998,0.06600000000000006
+baseline | F_02_04 | Mn,1999,0.06800000000000006
+baseline | F_02_04 | Mn,2000,0.07000000000000006
+baseline | F_02_04 | Mn,2001,0.07200000000000006
+baseline | F_02_04 | Mn,2002,0.07400000000000007
+baseline | F_02_04 | Mn,2003,0.07600000000000007
+baseline | F_02_04 | Mn,2004,0.07800000000000007
+baseline | F_02_04 | Mn,2005,0.08000000000000007
+baseline | F_02_04 | Mn,2006,0.08200000000000007
+baseline | F_02_04 | Mn,2007,0.08400000000000007
+baseline | F_02_04 | Mn,2008,0.08600000000000008
+baseline | F_02_04 | Mn,2009,0.08800000000000008
+baseline | F_02_04 | Mn,2010,0.09000000000000008
+baseline | F_03_00 | Fe,1980,114.91968
+baseline | F_03_00 | Fe,1981,122.20415999999999
+baseline | F_03_00 | Fe,1982,129.48863999999998
+baseline | F_03_00 | Fe,1983,136.77311999999998
+baseline | F_03_00 | Fe,1984,144.0576
+baseline | F_03_00 | Fe,1985,151.34207999999998
+baseline | F_03_00 | Fe,1986,158.62655999999998
+baseline | F_03_00 | Fe,1987,165.91103999999999
+baseline | F_03_00 | Fe,1988,173.19551999999996
+baseline | F_03_00 | Fe,1989,180.47999999999996
+baseline | F_03_00 | Fe,1990,187.76448
+baseline | F_03_00 | Fe,1991,195.04896
+baseline | F_03_00 | Fe,1992,202.33343999999997
+baseline | F_03_00 | Fe,1993,209.61791999999997
+baseline | F_03_00 | Fe,1994,216.90239999999997
+baseline | F_03_00 | Fe,1995,224.18687999999997
+baseline | F_03_00 | Fe,1996,231.47135999999998
+baseline | F_03_00 | Fe,1997,238.75584
+baseline | F_03_00 | Fe,1998,246.04031999999995
+baseline | F_03_00 | Fe,1999,253.32479999999993
+baseline | F_03_00 | Fe,2000,260.60928
+baseline | F_03_00 | Fe,2001,267.89376
+baseline | F_03_00 | Fe,2002,275.17824
+baseline | F_03_00 | Fe,2003,282.46272
+baseline | F_03_00 | Fe,2004,289.74719999999996
+baseline | F_03_00 | Fe,2005,297.03168
+baseline | F_03_00 | Fe,2006,304.31615999999997
+baseline | F_03_00 | Fe,2007,311.60063999999994
+baseline | F_03_00 | Fe,2008,318.88512
+baseline | F_03_00 | Fe,2009,326.16959999999995
+baseline | F_03_00 | Fe,2010,333.4540799999999
+baseline | F_03_00 | Cu,1980,0.34049999999999997
+baseline | F_03_00 | Cu,1981,0.35519999999999996
+baseline | F_03_00 | Cu,1982,0.3699
+baseline | F_03_00 | Cu,1983,0.3846
+baseline | F_03_00 | Cu,1984,0.3993
+baseline | F_03_00 | Cu,1985,0.4139999999999999
+baseline | F_03_00 | Cu,1986,0.4287
+baseline | F_03_00 | Cu,1987,0.4434
+baseline | F_03_00 | Cu,1988,0.45809999999999995
+baseline | F_03_00 | Cu,1989,0.47280000000000005
+baseline | F_03_00 | Cu,1990,0.4875
+baseline | F_03_00 | Cu,1991,0.5022
+baseline | F_03_00 | Cu,1992,0.5169
+baseline | F_03_00 | Cu,1993,0.5316000000000001
+baseline | F_03_00 | Cu,1994,0.5463
+baseline | F_03_00 | Cu,1995,0.5609999999999999
+baseline | F_03_00 | Cu,1996,0.5757000000000001
+baseline | F_03_00 | Cu,1997,0.5904
+baseline | F_03_00 | Cu,1998,0.6051
+baseline | F_03_00 | Cu,1999,0.6198
+baseline | F_03_00 | Cu,2000,0.6345000000000001
+baseline | F_03_00 | Cu,2001,0.6492
+baseline | F_03_00 | Cu,2002,0.6638999999999999
+baseline | F_03_00 | Cu,2003,0.6786000000000001
+baseline | F_03_00 | Cu,2004,0.6933
+baseline | F_03_00 | Cu,2005,0.708
+baseline | F_03_00 | Cu,2006,0.7227
+baseline | F_03_00 | Cu,2007,0.7374
+baseline | F_03_00 | Cu,2008,0.7521
+baseline | F_03_00 | Cu,2009,0.7668
+baseline | F_03_00 | Cu,2010,0.7815000000000001
+baseline | F_03_00 | Mn,1980,0.6415
+baseline | F_03_00 | Mn,1981,0.672
+baseline | F_03_00 | Mn,1982,0.7025000000000001
+baseline | F_03_00 | Mn,1983,0.7330000000000001
+baseline | F_03_00 | Mn,1984,0.7635000000000001
+baseline | F_03_00 | Mn,1985,0.794
+baseline | F_03_00 | Mn,1986,0.8245
+baseline | F_03_00 | Mn,1987,0.855
+baseline | F_03_00 | Mn,1988,0.8855000000000001
+baseline | F_03_00 | Mn,1989,0.9159999999999999
+baseline | F_03_00 | Mn,1990,0.9465000000000001
+baseline | F_03_00 | Mn,1991,0.9770000000000001
+baseline | F_03_00 | Mn,1992,1.0075
+baseline | F_03_00 | Mn,1993,1.0380000000000003
+baseline | F_03_00 | Mn,1994,1.0685
+baseline | F_03_00 | Mn,1995,1.0990000000000002
+baseline | F_03_00 | Mn,1996,1.1295000000000002
+baseline | F_03_00 | Mn,1997,1.1600000000000001
+baseline | F_03_00 | Mn,1998,1.1905000000000001
+baseline | F_03_00 | Mn,1999,1.221
+baseline | F_03_00 | Mn,2000,1.2515
+baseline | F_03_00 | Mn,2001,1.282
+baseline | F_03_00 | Mn,2002,1.3125
+baseline | F_03_00 | Mn,2003,1.343
+baseline | F_03_00 | Mn,2004,1.3735
+baseline | F_03_00 | Mn,2005,1.4040000000000001
+baseline | F_03_00 | Mn,2006,1.4345
+baseline | F_03_00 | Mn,2007,1.465
+baseline | F_03_00 | Mn,2008,1.4955
+baseline | F_03_00 | Mn,2009,1.526
+baseline | F_03_00 | Mn,2010,1.5565000000000002
+baseline | F_03_05 | Fe,1980,4.788320000000004
+baseline | F_03_05 | Fe,1981,5.091840000000004
+baseline | F_03_05 | Fe,1982,5.395360000000005
+baseline | F_03_05 | Fe,1983,5.698880000000004
+baseline | F_03_05 | Fe,1984,6.002400000000005
+baseline | F_03_05 | Fe,1985,6.305920000000006
+baseline | F_03_05 | Fe,1986,6.6094400000000055
+baseline | F_03_05 | Fe,1987,6.912960000000005
+baseline | F_03_05 | Fe,1988,7.216480000000005
+baseline | F_03_05 | Fe,1989,7.520000000000006
+baseline | F_03_05 | Fe,1990,7.8235200000000065
+baseline | F_03_05 | Fe,1991,8.127040000000006
+baseline | F_03_05 | Fe,1992,8.430560000000007
+baseline | F_03_05 | Fe,1993,8.734080000000008
+baseline | F_03_05 | Fe,1994,9.037600000000007
+baseline | F_03_05 | Fe,1995,9.341120000000007
+baseline | F_03_05 | Fe,1996,9.644640000000008
+baseline | F_03_05 | Fe,1997,9.948160000000009
+baseline | F_03_05 | Fe,1998,10.251680000000007
+baseline | F_03_05 | Fe,1999,10.555200000000006
+baseline | F_03_05 | Fe,2000,10.85872000000001
+baseline | F_03_05 | Fe,2001,11.16224000000001
+baseline | F_03_05 | Fe,2002,11.46576000000001
+baseline | F_03_05 | Fe,2003,11.76928000000001
+baseline | F_03_05 | Fe,2004,12.07280000000001
+baseline | F_03_05 | Fe,2005,12.376320000000012
+baseline | F_03_05 | Fe,2006,12.679840000000011
+baseline | F_03_05 | Fe,2007,12.98336000000001
+baseline | F_03_05 | Fe,2008,13.28688000000001
+baseline | F_03_05 | Fe,2009,13.59040000000001
+baseline | F_03_05 | Fe,2010,13.89392000000001
+baseline | F_03_05 | Cu,1980,0.0
+baseline | F_03_05 | Cu,1981,0.0
+baseline | F_03_05 | Cu,1982,0.0
+baseline | F_03_05 | Cu,1983,0.0
+baseline | F_03_05 | Cu,1984,0.0
+baseline | F_03_05 | Cu,1985,0.0
+baseline | F_03_05 | Cu,1986,0.0
+baseline | F_03_05 | Cu,1987,0.0
+baseline | F_03_05 | Cu,1988,0.0
+baseline | F_03_05 | Cu,1989,0.0
+baseline | F_03_05 | Cu,1990,0.0
+baseline | F_03_05 | Cu,1991,0.0
+baseline | F_03_05 | Cu,1992,0.0
+baseline | F_03_05 | Cu,1993,0.0
+baseline | F_03_05 | Cu,1994,0.0
+baseline | F_03_05 | Cu,1995,0.0
+baseline | F_03_05 | Cu,1996,0.0
+baseline | F_03_05 | Cu,1997,0.0
+baseline | F_03_05 | Cu,1998,0.0
+baseline | F_03_05 | Cu,1999,0.0
+baseline | F_03_05 | Cu,2000,0.0
+baseline | F_03_05 | Cu,2001,0.0
+baseline | F_03_05 | Cu,2002,0.0
+baseline | F_03_05 | Cu,2003,0.0
+baseline | F_03_05 | Cu,2004,0.0
+baseline | F_03_05 | Cu,2005,0.0
+baseline | F_03_05 | Cu,2006,0.0
+baseline | F_03_05 | Cu,2007,0.0
+baseline | F_03_05 | Cu,2008,0.0
+baseline | F_03_05 | Cu,2009,0.0
+baseline | F_03_05 | Cu,2010,0.0
+baseline | F_03_05 | Mn,1980,0.6415
+baseline | F_03_05 | Mn,1981,0.672
+baseline | F_03_05 | Mn,1982,0.7025000000000001
+baseline | F_03_05 | Mn,1983,0.7330000000000001
+baseline | F_03_05 | Mn,1984,0.7635000000000001
+baseline | F_03_05 | Mn,1985,0.794
+baseline | F_03_05 | Mn,1986,0.8245
+baseline | F_03_05 | Mn,1987,0.855
+baseline | F_03_05 | Mn,1988,0.8855000000000001
+baseline | F_03_05 | Mn,1989,0.9159999999999999
+baseline | F_03_05 | Mn,1990,0.9465000000000001
+baseline | F_03_05 | Mn,1991,0.9770000000000001
+baseline | F_03_05 | Mn,1992,1.0075
+baseline | F_03_05 | Mn,1993,1.0380000000000003
+baseline | F_03_05 | Mn,1994,1.0685
+baseline | F_03_05 | Mn,1995,1.0990000000000002
+baseline | F_03_05 | Mn,1996,1.1295000000000002
+baseline | F_03_05 | Mn,1997,1.1600000000000001
+baseline | F_03_05 | Mn,1998,1.1905000000000001
+baseline | F_03_05 | Mn,1999,1.221
+baseline | F_03_05 | Mn,2000,1.2515
+baseline | F_03_05 | Mn,2001,1.282
+baseline | F_03_05 | Mn,2002,1.3125
+baseline | F_03_05 | Mn,2003,1.343
+baseline | F_03_05 | Mn,2004,1.3735
+baseline | F_03_05 | Mn,2005,1.4040000000000001
+baseline | F_03_05 | Mn,2006,1.4345
+baseline | F_03_05 | Mn,2007,1.465
+baseline | F_03_05 | Mn,2008,1.4955
+baseline | F_03_05 | Mn,2009,1.526
+baseline | F_03_05 | Mn,2010,1.5565000000000002
+a: Cu shredder yield -25% | F_00_01 | Fe,1980,12.4
+a: Cu shredder yield -25% | F_00_01 | Fe,1981,12.8
+a: Cu shredder yield -25% | F_00_01 | Fe,1982,13.200000000000001
+a: Cu shredder yield -25% | F_00_01 | Fe,1983,13.600000000000001
+a: Cu shredder yield -25% | F_00_01 | Fe,1984,14.0
+a: Cu shredder yield -25% | F_00_01 | Fe,1985,14.4
+a: Cu shredder yield -25% | F_00_01 | Fe,1986,14.8
+a: Cu shredder yield -25% | F_00_01 | Fe,1987,15.200000000000001
+a: Cu shredder yield -25% | F_00_01 | Fe,1988,15.600000000000001
+a: Cu shredder yield -25% | F_00_01 | Fe,1989,16.0
+a: Cu shredder yield -25% | F_00_01 | Fe,1990,16.400000000000002
+a: Cu shredder yield -25% | F_00_01 | Fe,1991,16.8
+a: Cu shredder yield -25% | F_00_01 | Fe,1992,17.2
+a: Cu shredder yield -25% | F_00_01 | Fe,1993,17.6
+a: Cu shredder yield -25% | F_00_01 | Fe,1994,18.0
+a: Cu shredder yield -25% | F_00_01 | Fe,1995,18.400000000000002
+a: Cu shredder yield -25% | F_00_01 | Fe,1996,18.8
+a: Cu shredder yield -25% | F_00_01 | Fe,1997,19.200000000000003
+a: Cu shredder yield -25% | F_00_01 | Fe,1998,19.6
+a: Cu shredder yield -25% | F_00_01 | Fe,1999,20.0
+a: Cu shredder yield -25% | F_00_01 | Fe,2000,20.400000000000002
+a: Cu shredder yield -25% | F_00_01 | Fe,2001,20.8
+a: Cu shredder yield -25% | F_00_01 | Fe,2002,21.200000000000003
+a: Cu shredder yield -25% | F_00_01 | Fe,2003,21.6
+a: Cu shredder yield -25% | F_00_01 | Fe,2004,22.0
+a: Cu shredder yield -25% | F_00_01 | Fe,2005,22.400000000000002
+a: Cu shredder yield -25% | F_00_01 | Fe,2006,22.8
+a: Cu shredder yield -25% | F_00_01 | Fe,2007,23.200000000000003
+a: Cu shredder yield -25% | F_00_01 | Fe,2008,23.6
+a: Cu shredder yield -25% | F_00_01 | Fe,2009,24.0
+a: Cu shredder yield -25% | F_00_01 | Fe,2010,24.400000000000002
+a: Cu shredder yield -25% | F_00_01 | Cu,1980,2.3249999999999997
+a: Cu shredder yield -25% | F_00_01 | Cu,1981,2.4
+a: Cu shredder yield -25% | F_00_01 | Cu,1982,2.475
+a: Cu shredder yield -25% | F_00_01 | Cu,1983,2.55
+a: Cu shredder yield -25% | F_00_01 | Cu,1984,2.625
+a: Cu shredder yield -25% | F_00_01 | Cu,1985,2.6999999999999997
+a: Cu shredder yield -25% | F_00_01 | Cu,1986,2.775
+a: Cu shredder yield -25% | F_00_01 | Cu,1987,2.85
+a: Cu shredder yield -25% | F_00_01 | Cu,1988,2.925
+a: Cu shredder yield -25% | F_00_01 | Cu,1989,3.0
+a: Cu shredder yield -25% | F_00_01 | Cu,1990,3.0749999999999997
+a: Cu shredder yield -25% | F_00_01 | Cu,1991,3.15
+a: Cu shredder yield -25% | F_00_01 | Cu,1992,3.225
+a: Cu shredder yield -25% | F_00_01 | Cu,1993,3.3
+a: Cu shredder yield -25% | F_00_01 | Cu,1994,3.375
+a: Cu shredder yield -25% | F_00_01 | Cu,1995,3.4499999999999997
+a: Cu shredder yield -25% | F_00_01 | Cu,1996,3.525
+a: Cu shredder yield -25% | F_00_01 | Cu,1997,3.5999999999999996
+a: Cu shredder yield -25% | F_00_01 | Cu,1998,3.675
+a: Cu shredder yield -25% | F_00_01 | Cu,1999,3.75
+a: Cu shredder yield -25% | F_00_01 | Cu,2000,3.8249999999999997
+a: Cu shredder yield -25% | F_00_01 | Cu,2001,3.9
+a: Cu shredder yield -25% | F_00_01 | Cu,2002,3.9749999999999996
+a: Cu shredder yield -25% | F_00_01 | Cu,2003,4.05
+a: Cu shredder yield -25% | F_00_01 | Cu,2004,4.125
+a: Cu shredder yield -25% | F_00_01 | Cu,2005,4.2
+a: Cu shredder yield -25% | F_00_01 | Cu,2006,4.2749999999999995
+a: Cu shredder yield -25% | F_00_01 | Cu,2007,4.35
+a: Cu shredder yield -25% | F_00_01 | Cu,2008,4.425
+a: Cu shredder yield -25% | F_00_01 | Cu,2009,4.5
+a: Cu shredder yield -25% | F_00_01 | Cu,2010,4.575
+a: Cu shredder yield -25% | F_00_01 | Mn,1980,0.775
+a: Cu shredder yield -25% | F_00_01 | Mn,1981,0.8
+a: Cu shredder yield -25% | F_00_01 | Mn,1982,0.8250000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1983,0.8500000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1984,0.875
+a: Cu shredder yield -25% | F_00_01 | Mn,1985,0.9
+a: Cu shredder yield -25% | F_00_01 | Mn,1986,0.925
+a: Cu shredder yield -25% | F_00_01 | Mn,1987,0.9500000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1988,0.9750000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1989,1.0
+a: Cu shredder yield -25% | F_00_01 | Mn,1990,1.0250000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1991,1.05
+a: Cu shredder yield -25% | F_00_01 | Mn,1992,1.075
+a: Cu shredder yield -25% | F_00_01 | Mn,1993,1.1
+a: Cu shredder yield -25% | F_00_01 | Mn,1994,1.125
+a: Cu shredder yield -25% | F_00_01 | Mn,1995,1.1500000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,1996,1.175
+a: Cu shredder yield -25% | F_00_01 | Mn,1997,1.2000000000000002
+a: Cu shredder yield -25% | F_00_01 | Mn,1998,1.225
+a: Cu shredder yield -25% | F_00_01 | Mn,1999,1.25
+a: Cu shredder yield -25% | F_00_01 | Mn,2000,1.2750000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,2001,1.3
+a: Cu shredder yield -25% | F_00_01 | Mn,2002,1.3250000000000002
+a: Cu shredder yield -25% | F_00_01 | Mn,2003,1.35
+a: Cu shredder yield -25% | F_00_01 | Mn,2004,1.375
+a: Cu shredder yield -25% | F_00_01 | Mn,2005,1.4000000000000001
+a: Cu shredder yield -25% | F_00_01 | Mn,2006,1.425
+a: Cu shredder yield -25% | F_00_01 | Mn,2007,1.4500000000000002
+a: Cu shredder yield -25% | F_00_01 | Mn,2008,1.475
+a: Cu shredder yield -25% | F_00_01 | Mn,2009,1.5
+a: Cu shredder yield -25% | F_00_01 | Mn,2010,1.5250000000000001
+a: Cu shredder yield -25% | F_00_02 | Fe,1980,114.0
+a: Cu shredder yield -25% | F_00_02 | Fe,1981,121.6
+a: Cu shredder yield -25% | F_00_02 | Fe,1982,129.2
+a: Cu shredder yield -25% | F_00_02 | Fe,1983,136.79999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1984,144.4
+a: Cu shredder yield -25% | F_00_02 | Fe,1985,152.0
+a: Cu shredder yield -25% | F_00_02 | Fe,1986,159.6
+a: Cu shredder yield -25% | F_00_02 | Fe,1987,167.2
+a: Cu shredder yield -25% | F_00_02 | Fe,1988,174.79999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1989,182.39999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1990,190.0
+a: Cu shredder yield -25% | F_00_02 | Fe,1991,197.6
+a: Cu shredder yield -25% | F_00_02 | Fe,1992,205.2
+a: Cu shredder yield -25% | F_00_02 | Fe,1993,212.79999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1994,220.39999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1995,228.0
+a: Cu shredder yield -25% | F_00_02 | Fe,1996,235.6
+a: Cu shredder yield -25% | F_00_02 | Fe,1997,243.2
+a: Cu shredder yield -25% | F_00_02 | Fe,1998,250.79999999999998
+a: Cu shredder yield -25% | F_00_02 | Fe,1999,258.4
+a: Cu shredder yield -25% | F_00_02 | Fe,2000,266.0
+a: Cu shredder yield -25% | F_00_02 | Fe,2001,273.59999999999997
+a: Cu shredder yield -25% | F_00_02 | Fe,2002,281.2
+a: Cu shredder yield -25% | F_00_02 | Fe,2003,288.8
+a: Cu shredder yield -25% | F_00_02 | Fe,2004,296.4
+a: Cu shredder yield -25% | F_00_02 | Fe,2005,304.0
+a: Cu shredder yield -25% | F_00_02 | Fe,2006,311.59999999999997
+a: Cu shredder yield -25% | F_00_02 | Fe,2007,319.2
+a: Cu shredder yield -25% | F_00_02 | Fe,2008,326.8
+a: Cu shredder yield -25% | F_00_02 | Fe,2009,334.4
+a: Cu shredder yield -25% | F_00_02 | Fe,2010,342.0
+a: Cu shredder yield -25% | F_00_02 | Cu,1980,5.3999999999999995
+a: Cu shredder yield -25% | F_00_02 | Cu,1981,5.76
+a: Cu shredder yield -25% | F_00_02 | Cu,1982,6.12
+a: Cu shredder yield -25% | F_00_02 | Cu,1983,6.4799999999999995
+a: Cu shredder yield -25% | F_00_02 | Cu,1984,6.84
+a: Cu shredder yield -25% | F_00_02 | Cu,1985,7.199999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,1986,7.56
+a: Cu shredder yield -25% | F_00_02 | Cu,1987,7.92
+a: Cu shredder yield -25% | F_00_02 | Cu,1988,8.28
+a: Cu shredder yield -25% | F_00_02 | Cu,1989,8.64
+a: Cu shredder yield -25% | F_00_02 | Cu,1990,9.0
+a: Cu shredder yield -25% | F_00_02 | Cu,1991,9.36
+a: Cu shredder yield -25% | F_00_02 | Cu,1992,9.719999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,1993,10.08
+a: Cu shredder yield -25% | F_00_02 | Cu,1994,10.44
+a: Cu shredder yield -25% | F_00_02 | Cu,1995,10.799999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,1996,11.16
+a: Cu shredder yield -25% | F_00_02 | Cu,1997,11.52
+a: Cu shredder yield -25% | F_00_02 | Cu,1998,11.879999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,1999,12.24
+a: Cu shredder yield -25% | F_00_02 | Cu,2000,12.6
+a: Cu shredder yield -25% | F_00_02 | Cu,2001,12.959999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,2002,13.32
+a: Cu shredder yield -25% | F_00_02 | Cu,2003,13.68
+a: Cu shredder yield -25% | F_00_02 | Cu,2004,14.04
+a: Cu shredder yield -25% | F_00_02 | Cu,2005,14.399999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,2006,14.76
+a: Cu shredder yield -25% | F_00_02 | Cu,2007,15.12
+a: Cu shredder yield -25% | F_00_02 | Cu,2008,15.479999999999999
+a: Cu shredder yield -25% | F_00_02 | Cu,2009,15.84
+a: Cu shredder yield -25% | F_00_02 | Cu,2010,16.2
+a: Cu shredder yield -25% | F_00_02 | Mn,1980,0.6
+a: Cu shredder yield -25% | F_00_02 | Mn,1981,0.64
+a: Cu shredder yield -25% | F_00_02 | Mn,1982,0.68
+a: Cu shredder yield -25% | F_00_02 | Mn,1983,0.72
+a: Cu shredder yield -25% | F_00_02 | Mn,1984,0.76
+a: Cu shredder yield -25% | F_00_02 | Mn,1985,0.8
+a: Cu shredder yield -25% | F_00_02 | Mn,1986,0.84
+a: Cu shredder yield -25% | F_00_02 | Mn,1987,0.88
+a: Cu shredder yield -25% | F_00_02 | Mn,1988,0.92
+a: Cu shredder yield -25% | F_00_02 | Mn,1989,0.96
+a: Cu shredder yield -25% | F_00_02 | Mn,1990,1.0
+a: Cu shredder yield -25% | F_00_02 | Mn,1991,1.04
+a: Cu shredder yield -25% | F_00_02 | Mn,1992,1.08
+a: Cu shredder yield -25% | F_00_02 | Mn,1993,1.12
+a: Cu shredder yield -25% | F_00_02 | Mn,1994,1.16
+a: Cu shredder yield -25% | F_00_02 | Mn,1995,1.2
+a: Cu shredder yield -25% | F_00_02 | Mn,1996,1.24
+a: Cu shredder yield -25% | F_00_02 | Mn,1997,1.28
+a: Cu shredder yield -25% | F_00_02 | Mn,1998,1.32
+a: Cu shredder yield -25% | F_00_02 | Mn,1999,1.36
+a: Cu shredder yield -25% | F_00_02 | Mn,2000,1.4000000000000001
+a: Cu shredder yield -25% | F_00_02 | Mn,2001,1.44
+a: Cu shredder yield -25% | F_00_02 | Mn,2002,1.48
+a: Cu shredder yield -25% | F_00_02 | Mn,2003,1.52
+a: Cu shredder yield -25% | F_00_02 | Mn,2004,1.56
+a: Cu shredder yield -25% | F_00_02 | Mn,2005,1.6
+a: Cu shredder yield -25% | F_00_02 | Mn,2006,1.6400000000000001
+a: Cu shredder yield -25% | F_00_02 | Mn,2007,1.68
+a: Cu shredder yield -25% | F_00_02 | Mn,2008,1.72
+a: Cu shredder yield -25% | F_00_02 | Mn,2009,1.76
+a: Cu shredder yield -25% | F_00_02 | Mn,2010,1.8
+a: Cu shredder yield -25% | F_01_03 | Fe,1980,11.408000000000001
+a: Cu shredder yield -25% | F_01_03 | Fe,1981,11.776000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1982,12.144000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1983,12.512000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1984,12.88
+a: Cu shredder yield -25% | F_01_03 | Fe,1985,13.248000000000001
+a: Cu shredder yield -25% | F_01_03 | Fe,1986,13.616000000000001
+a: Cu shredder yield -25% | F_01_03 | Fe,1987,13.984000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1988,14.352000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1989,14.72
+a: Cu shredder yield -25% | F_01_03 | Fe,1990,15.088000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,1991,15.456000000000001
+a: Cu shredder yield -25% | F_01_03 | Fe,1992,15.824
+a: Cu shredder yield -25% | F_01_03 | Fe,1993,16.192000000000004
+a: Cu shredder yield -25% | F_01_03 | Fe,1994,16.560000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,1995,16.928000000000004
+a: Cu shredder yield -25% | F_01_03 | Fe,1996,17.296000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,1997,17.664000000000005
+a: Cu shredder yield -25% | F_01_03 | Fe,1998,18.032000000000004
+a: Cu shredder yield -25% | F_01_03 | Fe,1999,18.400000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,2000,18.768000000000004
+a: Cu shredder yield -25% | F_01_03 | Fe,2001,19.136000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,2002,19.504000000000005
+a: Cu shredder yield -25% | F_01_03 | Fe,2003,19.872000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,2004,20.240000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,2005,20.608000000000004
+a: Cu shredder yield -25% | F_01_03 | Fe,2006,20.976000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,2007,21.344000000000005
+a: Cu shredder yield -25% | F_01_03 | Fe,2008,21.712000000000003
+a: Cu shredder yield -25% | F_01_03 | Fe,2009,22.080000000000002
+a: Cu shredder yield -25% | F_01_03 | Fe,2010,22.448000000000004
+a: Cu shredder yield -25% | F_01_03 | Cu,1980,0.17437499999999997
+a: Cu shredder yield -25% | F_01_03 | Cu,1981,0.18
+a: Cu shredder yield -25% | F_01_03 | Cu,1982,0.185625
+a: Cu shredder yield -25% | F_01_03 | Cu,1983,0.19124999999999998
+a: Cu shredder yield -25% | F_01_03 | Cu,1984,0.196875
+a: Cu shredder yield -25% | F_01_03 | Cu,1985,0.20249999999999999
+a: Cu shredder yield -25% | F_01_03 | Cu,1986,0.20812499999999998
+a: Cu shredder yield -25% | F_01_03 | Cu,1987,0.21375
+a: Cu shredder yield -25% | F_01_03 | Cu,1988,0.219375
+a: Cu shredder yield -25% | F_01_03 | Cu,1989,0.22499999999999998
+a: Cu shredder yield -25% | F_01_03 | Cu,1990,0.23062499999999997
+a: Cu shredder yield -25% | F_01_03 | Cu,1991,0.23625
+a: Cu shredder yield -25% | F_01_03 | Cu,1992,0.241875
+a: Cu shredder yield -25% | F_01_03 | Cu,1993,0.24749999999999997
+a: Cu shredder yield -25% | F_01_03 | Cu,1994,0.253125
+a: Cu shredder yield -25% | F_01_03 | Cu,1995,0.25875
+a: Cu shredder yield -25% | F_01_03 | Cu,1996,0.26437499999999997
+a: Cu shredder yield -25% | F_01_03 | Cu,1997,0.26999999999999996
+a: Cu shredder yield -25% | F_01_03 | Cu,1998,0.27562499999999995
+a: Cu shredder yield -25% | F_01_03 | Cu,1999,0.28125
+a: Cu shredder yield -25% | F_01_03 | Cu,2000,0.286875
+a: Cu shredder yield -25% | F_01_03 | Cu,2001,0.2925
+a: Cu shredder yield -25% | F_01_03 | Cu,2002,0.298125
+a: Cu shredder yield -25% | F_01_03 | Cu,2003,0.30374999999999996
+a: Cu shredder yield -25% | F_01_03 | Cu,2004,0.309375
+a: Cu shredder yield -25% | F_01_03 | Cu,2005,0.315
+a: Cu shredder yield -25% | F_01_03 | Cu,2006,0.32062499999999994
+a: Cu shredder yield -25% | F_01_03 | Cu,2007,0.32625
+a: Cu shredder yield -25% | F_01_03 | Cu,2008,0.331875
+a: Cu shredder yield -25% | F_01_03 | Cu,2009,0.33749999999999997
+a: Cu shredder yield -25% | F_01_03 | Cu,2010,0.343125
+a: Cu shredder yield -25% | F_01_03 | Mn,1980,0.7130000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1981,0.7360000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1982,0.7590000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1983,0.7820000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1984,0.805
+a: Cu shredder yield -25% | F_01_03 | Mn,1985,0.8280000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1986,0.8510000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1987,0.8740000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1988,0.8970000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1989,0.92
+a: Cu shredder yield -25% | F_01_03 | Mn,1990,0.9430000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,1991,0.9660000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1992,0.989
+a: Cu shredder yield -25% | F_01_03 | Mn,1993,1.0120000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,1994,1.0350000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,1995,1.0580000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,1996,1.0810000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,1997,1.1040000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,1998,1.1270000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,1999,1.1500000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,2000,1.1730000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,2001,1.1960000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,2002,1.2190000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,2003,1.2420000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,2004,1.2650000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,2005,1.2880000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,2006,1.3110000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,2007,1.3340000000000003
+a: Cu shredder yield -25% | F_01_03 | Mn,2008,1.3570000000000002
+a: Cu shredder yield -25% | F_01_03 | Mn,2009,1.3800000000000001
+a: Cu shredder yield -25% | F_01_03 | Mn,2010,1.4030000000000002
+a: Cu shredder yield -25% | F_01_00 | Fe,1980,0.9919999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1981,1.0239999999999996
+a: Cu shredder yield -25% | F_01_00 | Fe,1982,1.0559999999999996
+a: Cu shredder yield -25% | F_01_00 | Fe,1983,1.0879999999999996
+a: Cu shredder yield -25% | F_01_00 | Fe,1984,1.1199999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,1985,1.1519999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1986,1.1839999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1987,1.2159999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1988,1.2479999999999996
+a: Cu shredder yield -25% | F_01_00 | Fe,1989,1.2799999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,1990,1.3119999999999996
+a: Cu shredder yield -25% | F_01_00 | Fe,1991,1.3439999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,1992,1.3759999999999992
+a: Cu shredder yield -25% | F_01_00 | Fe,1993,1.4079999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1994,1.4399999999999993
+a: Cu shredder yield -25% | F_01_00 | Fe,1995,1.4719999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,1996,1.5039999999999993
+a: Cu shredder yield -25% | F_01_00 | Fe,1997,1.5359999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,1998,1.5679999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,1999,1.5999999999999992
+a: Cu shredder yield -25% | F_01_00 | Fe,2000,1.6319999999999995
+a: Cu shredder yield -25% | F_01_00 | Fe,2001,1.6639999999999993
+a: Cu shredder yield -25% | F_01_00 | Fe,2002,1.6959999999999993
+a: Cu shredder yield -25% | F_01_00 | Fe,2003,1.7279999999999993
+a: Cu shredder yield -25% | F_01_00 | Fe,2004,1.7599999999999991
+a: Cu shredder yield -25% | F_01_00 | Fe,2005,1.7919999999999994
+a: Cu shredder yield -25% | F_01_00 | Fe,2006,1.8239999999999992
+a: Cu shredder yield -25% | F_01_00 | Fe,2007,1.8559999999999992
+a: Cu shredder yield -25% | F_01_00 | Fe,2008,1.8879999999999992
+a: Cu shredder yield -25% | F_01_00 | Fe,2009,1.919999999999999
+a: Cu shredder yield -25% | F_01_00 | Fe,2010,1.9519999999999993
+a: Cu shredder yield -25% | F_01_00 | Cu,1980,2.150625
+a: Cu shredder yield -25% | F_01_00 | Cu,1981,2.22
+a: Cu shredder yield -25% | F_01_00 | Cu,1982,2.289375
+a: Cu shredder yield -25% | F_01_00 | Cu,1983,2.35875
+a: Cu shredder yield -25% | F_01_00 | Cu,1984,2.428125
+a: Cu shredder yield -25% | F_01_00 | Cu,1985,2.4975
+a: Cu shredder yield -25% | F_01_00 | Cu,1986,2.566875
+a: Cu shredder yield -25% | F_01_00 | Cu,1987,2.6362500000000004
+a: Cu shredder yield -25% | F_01_00 | Cu,1988,2.705625
+a: Cu shredder yield -25% | F_01_00 | Cu,1989,2.7750000000000004
+a: Cu shredder yield -25% | F_01_00 | Cu,1990,2.844375
+a: Cu shredder yield -25% | F_01_00 | Cu,1991,2.91375
+a: Cu shredder yield -25% | F_01_00 | Cu,1992,2.9831250000000002
+a: Cu shredder yield -25% | F_01_00 | Cu,1993,3.0524999999999998
+a: Cu shredder yield -25% | F_01_00 | Cu,1994,3.121875
+a: Cu shredder yield -25% | F_01_00 | Cu,1995,3.1912499999999997
+a: Cu shredder yield -25% | F_01_00 | Cu,1996,3.260625
+a: Cu shredder yield -25% | F_01_00 | Cu,1997,3.3299999999999996
+a: Cu shredder yield -25% | F_01_00 | Cu,1998,3.399375
+a: Cu shredder yield -25% | F_01_00 | Cu,1999,3.46875
+a: Cu shredder yield -25% | F_01_00 | Cu,2000,3.538125
+a: Cu shredder yield -25% | F_01_00 | Cu,2001,3.6075
+a: Cu shredder yield -25% | F_01_00 | Cu,2002,3.676875
+a: Cu shredder yield -25% | F_01_00 | Cu,2003,3.74625
+a: Cu shredder yield -25% | F_01_00 | Cu,2004,3.8156250000000003
+a: Cu shredder yield -25% | F_01_00 | Cu,2005,3.8850000000000002
+a: Cu shredder yield -25% | F_01_00 | Cu,2006,3.9543749999999998
+a: Cu shredder yield -25% | F_01_00 | Cu,2007,4.02375
+a: Cu shredder yield -25% | F_01_00 | Cu,2008,4.093125
+a: Cu shredder yield -25% | F_01_00 | Cu,2009,4.1625000000000005
+a: Cu shredder yield -25% | F_01_00 | Cu,2010,4.2318750000000005
+a: Cu shredder yield -25% | F_01_00 | Mn,1980,0.06199999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1981,0.06399999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1982,0.06599999999999998
+a: Cu shredder yield -25% | F_01_00 | Mn,1983,0.06799999999999998
+a: Cu shredder yield -25% | F_01_00 | Mn,1984,0.06999999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1985,0.07199999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1986,0.07399999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1987,0.07599999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1988,0.07799999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1989,0.07999999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1990,0.08199999999999998
+a: Cu shredder yield -25% | F_01_00 | Mn,1991,0.08399999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1992,0.08599999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,1993,0.08799999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1994,0.08999999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1995,0.09199999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,1996,0.09399999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1997,0.09599999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1998,0.09799999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,1999,0.09999999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2000,0.10199999999999997
+a: Cu shredder yield -25% | F_01_00 | Mn,2001,0.10399999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2002,0.10599999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,2003,0.10799999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,2004,0.10999999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2005,0.11199999999999996
+a: Cu shredder yield -25% | F_01_00 | Mn,2006,0.11399999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2007,0.11599999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2008,0.11799999999999995
+a: Cu shredder yield -25% | F_01_00 | Mn,2009,0.11999999999999994
+a: Cu shredder yield -25% | F_01_00 | Mn,2010,0.12199999999999996
+a: Cu shredder yield -25% | F_02_03 | Fe,1980,108.3
+a: Cu shredder yield -25% | F_02_03 | Fe,1981,115.52
+a: Cu shredder yield -25% | F_02_03 | Fe,1982,122.73999999999998
+a: Cu shredder yield -25% | F_02_03 | Fe,1983,129.95999999999998
+a: Cu shredder yield -25% | F_02_03 | Fe,1984,137.18
+a: Cu shredder yield -25% | F_02_03 | Fe,1985,144.4
+a: Cu shredder yield -25% | F_02_03 | Fe,1986,151.61999999999998
+a: Cu shredder yield -25% | F_02_03 | Fe,1987,158.83999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1988,166.05999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1989,173.27999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1990,180.5
+a: Cu shredder yield -25% | F_02_03 | Fe,1991,187.72
+a: Cu shredder yield -25% | F_02_03 | Fe,1992,194.93999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1993,202.15999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1994,209.37999999999997
+a: Cu shredder yield -25% | F_02_03 | Fe,1995,216.6
+a: Cu shredder yield -25% | F_02_03 | Fe,1996,223.82
+a: Cu shredder yield -25% | F_02_03 | Fe,1997,231.04
+a: Cu shredder yield -25% | F_02_03 | Fe,1998,238.25999999999996
+a: Cu shredder yield -25% | F_02_03 | Fe,1999,245.47999999999996
+a: Cu shredder yield -25% | F_02_03 | Fe,2000,252.7
+a: Cu shredder yield -25% | F_02_03 | Fe,2001,259.91999999999996
+a: Cu shredder yield -25% | F_02_03 | Fe,2002,267.14
+a: Cu shredder yield -25% | F_02_03 | Fe,2003,274.36
+a: Cu shredder yield -25% | F_02_03 | Fe,2004,281.58
+a: Cu shredder yield -25% | F_02_03 | Fe,2005,288.8
+a: Cu shredder yield -25% | F_02_03 | Fe,2006,296.02
+a: Cu shredder yield -25% | F_02_03 | Fe,2007,303.23999999999995
+a: Cu shredder yield -25% | F_02_03 | Fe,2008,310.46
+a: Cu shredder yield -25% | F_02_03 | Fe,2009,317.67999999999995
+a: Cu shredder yield -25% | F_02_03 | Fe,2010,324.9
+a: Cu shredder yield -25% | F_02_03 | Cu,1980,0.10799999999999998
+a: Cu shredder yield -25% | F_02_03 | Cu,1981,0.1152
+a: Cu shredder yield -25% | F_02_03 | Cu,1982,0.12240000000000001
+a: Cu shredder yield -25% | F_02_03 | Cu,1983,0.1296
+a: Cu shredder yield -25% | F_02_03 | Cu,1984,0.1368
+a: Cu shredder yield -25% | F_02_03 | Cu,1985,0.144
+a: Cu shredder yield -25% | F_02_03 | Cu,1986,0.1512
+a: Cu shredder yield -25% | F_02_03 | Cu,1987,0.1584
+a: Cu shredder yield -25% | F_02_03 | Cu,1988,0.1656
+a: Cu shredder yield -25% | F_02_03 | Cu,1989,0.1728
+a: Cu shredder yield -25% | F_02_03 | Cu,1990,0.18
+a: Cu shredder yield -25% | F_02_03 | Cu,1991,0.1872
+a: Cu shredder yield -25% | F_02_03 | Cu,1992,0.1944
+a: Cu shredder yield -25% | F_02_03 | Cu,1993,0.2016
+a: Cu shredder yield -25% | F_02_03 | Cu,1994,0.20879999999999999
+a: Cu shredder yield -25% | F_02_03 | Cu,1995,0.21599999999999997
+a: Cu shredder yield -25% | F_02_03 | Cu,1996,0.2232
+a: Cu shredder yield -25% | F_02_03 | Cu,1997,0.2304
+a: Cu shredder yield -25% | F_02_03 | Cu,1998,0.23759999999999998
+a: Cu shredder yield -25% | F_02_03 | Cu,1999,0.24480000000000002
+a: Cu shredder yield -25% | F_02_03 | Cu,2000,0.252
+a: Cu shredder yield -25% | F_02_03 | Cu,2001,0.2592
+a: Cu shredder yield -25% | F_02_03 | Cu,2002,0.2664
+a: Cu shredder yield -25% | F_02_03 | Cu,2003,0.2736
+a: Cu shredder yield -25% | F_02_03 | Cu,2004,0.2808
+a: Cu shredder yield -25% | F_02_03 | Cu,2005,0.288
+a: Cu shredder yield -25% | F_02_03 | Cu,2006,0.2952
+a: Cu shredder yield -25% | F_02_03 | Cu,2007,0.3024
+a: Cu shredder yield -25% | F_02_03 | Cu,2008,0.3096
+a: Cu shredder yield -25% | F_02_03 | Cu,2009,0.3168
+a: Cu shredder yield -25% | F_02_03 | Cu,2010,0.324
+a: Cu shredder yield -25% | F_02_03 | Mn,1980,0.57
+a: Cu shredder yield -25% | F_02_03 | Mn,1981,0.608
+a: Cu shredder yield -25% | F_02_03 | Mn,1982,0.646
+a: Cu shredder yield -25% | F_02_03 | Mn,1983,0.6839999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,1984,0.722
+a: Cu shredder yield -25% | F_02_03 | Mn,1985,0.76
+a: Cu shredder yield -25% | F_02_03 | Mn,1986,0.7979999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,1987,0.836
+a: Cu shredder yield -25% | F_02_03 | Mn,1988,0.874
+a: Cu shredder yield -25% | F_02_03 | Mn,1989,0.9119999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,1990,0.95
+a: Cu shredder yield -25% | F_02_03 | Mn,1991,0.988
+a: Cu shredder yield -25% | F_02_03 | Mn,1992,1.026
+a: Cu shredder yield -25% | F_02_03 | Mn,1993,1.064
+a: Cu shredder yield -25% | F_02_03 | Mn,1994,1.1019999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,1995,1.14
+a: Cu shredder yield -25% | F_02_03 | Mn,1996,1.178
+a: Cu shredder yield -25% | F_02_03 | Mn,1997,1.216
+a: Cu shredder yield -25% | F_02_03 | Mn,1998,1.254
+a: Cu shredder yield -25% | F_02_03 | Mn,1999,1.292
+a: Cu shredder yield -25% | F_02_03 | Mn,2000,1.33
+a: Cu shredder yield -25% | F_02_03 | Mn,2001,1.3679999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,2002,1.406
+a: Cu shredder yield -25% | F_02_03 | Mn,2003,1.444
+a: Cu shredder yield -25% | F_02_03 | Mn,2004,1.482
+a: Cu shredder yield -25% | F_02_03 | Mn,2005,1.52
+a: Cu shredder yield -25% | F_02_03 | Mn,2006,1.558
+a: Cu shredder yield -25% | F_02_03 | Mn,2007,1.5959999999999999
+a: Cu shredder yield -25% | F_02_03 | Mn,2008,1.634
+a: Cu shredder yield -25% | F_02_03 | Mn,2009,1.672
+a: Cu shredder yield -25% | F_02_03 | Mn,2010,1.71
+a: Cu shredder yield -25% | F_02_04 | Fe,1980,5.700000000000005
+a: Cu shredder yield -25% | F_02_04 | Fe,1981,6.080000000000005
+a: Cu shredder yield -25% | F_02_04 | Fe,1982,6.460000000000005
+a: Cu shredder yield -25% | F_02_04 | Fe,1983,6.840000000000005
+a: Cu shredder yield -25% | F_02_04 | Fe,1984,7.220000000000007
+a: Cu shredder yield -25% | F_02_04 | Fe,1985,7.600000000000007
+a: Cu shredder yield -25% | F_02_04 | Fe,1986,7.980000000000007
+a: Cu shredder yield -25% | F_02_04 | Fe,1987,8.360000000000007
+a: Cu shredder yield -25% | F_02_04 | Fe,1988,8.740000000000007
+a: Cu shredder yield -25% | F_02_04 | Fe,1989,9.120000000000006
+a: Cu shredder yield -25% | F_02_04 | Fe,1990,9.500000000000009
+a: Cu shredder yield -25% | F_02_04 | Fe,1991,9.880000000000008
+a: Cu shredder yield -25% | F_02_04 | Fe,1992,10.260000000000009
+a: Cu shredder yield -25% | F_02_04 | Fe,1993,10.64000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,1994,11.020000000000008
+a: Cu shredder yield -25% | F_02_04 | Fe,1995,11.40000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,1996,11.78000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,1997,12.16000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,1998,12.54000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,1999,12.92000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,2000,13.300000000000011
+a: Cu shredder yield -25% | F_02_04 | Fe,2001,13.68000000000001
+a: Cu shredder yield -25% | F_02_04 | Fe,2002,14.060000000000011
+a: Cu shredder yield -25% | F_02_04 | Fe,2003,14.440000000000014
+a: Cu shredder yield -25% | F_02_04 | Fe,2004,14.820000000000013
+a: Cu shredder yield -25% | F_02_04 | Fe,2005,15.200000000000014
+a: Cu shredder yield -25% | F_02_04 | Fe,2006,15.580000000000013
+a: Cu shredder yield -25% | F_02_04 | Fe,2007,15.960000000000013
+a: Cu shredder yield -25% | F_02_04 | Fe,2008,16.340000000000014
+a: Cu shredder yield -25% | F_02_04 | Fe,2009,16.720000000000013
+a: Cu shredder yield -25% | F_02_04 | Fe,2010,17.100000000000016
+a: Cu shredder yield -25% | F_02_04 | Cu,1980,5.292
+a: Cu shredder yield -25% | F_02_04 | Cu,1981,5.6448
+a: Cu shredder yield -25% | F_02_04 | Cu,1982,5.9976
+a: Cu shredder yield -25% | F_02_04 | Cu,1983,6.3504
+a: Cu shredder yield -25% | F_02_04 | Cu,1984,6.7032
+a: Cu shredder yield -25% | F_02_04 | Cu,1985,7.055999999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,1986,7.408799999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,1987,7.7616
+a: Cu shredder yield -25% | F_02_04 | Cu,1988,8.1144
+a: Cu shredder yield -25% | F_02_04 | Cu,1989,8.4672
+a: Cu shredder yield -25% | F_02_04 | Cu,1990,8.82
+a: Cu shredder yield -25% | F_02_04 | Cu,1991,9.172799999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,1992,9.525599999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,1993,9.8784
+a: Cu shredder yield -25% | F_02_04 | Cu,1994,10.2312
+a: Cu shredder yield -25% | F_02_04 | Cu,1995,10.584
+a: Cu shredder yield -25% | F_02_04 | Cu,1996,10.9368
+a: Cu shredder yield -25% | F_02_04 | Cu,1997,11.2896
+a: Cu shredder yield -25% | F_02_04 | Cu,1998,11.642399999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,1999,11.9952
+a: Cu shredder yield -25% | F_02_04 | Cu,2000,12.347999999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,2001,12.7008
+a: Cu shredder yield -25% | F_02_04 | Cu,2002,13.0536
+a: Cu shredder yield -25% | F_02_04 | Cu,2003,13.4064
+a: Cu shredder yield -25% | F_02_04 | Cu,2004,13.759199999999998
+a: Cu shredder yield -25% | F_02_04 | Cu,2005,14.111999999999998
+a: Cu shredder yield -25% | F_02_04 | Cu,2006,14.4648
+a: Cu shredder yield -25% | F_02_04 | Cu,2007,14.817599999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,2008,15.170399999999999
+a: Cu shredder yield -25% | F_02_04 | Cu,2009,15.5232
+a: Cu shredder yield -25% | F_02_04 | Cu,2010,15.876
+a: Cu shredder yield -25% | F_02_04 | Mn,1980,0.030000000000000027
+a: Cu shredder yield -25% | F_02_04 | Mn,1981,0.03200000000000003
+a: Cu shredder yield -25% | F_02_04 | Mn,1982,0.03400000000000003
+a: Cu shredder yield -25% | F_02_04 | Mn,1983,0.03600000000000003
+a: Cu shredder yield -25% | F_02_04 | Mn,1984,0.038000000000000034
+a: Cu shredder yield -25% | F_02_04 | Mn,1985,0.040000000000000036
+a: Cu shredder yield -25% | F_02_04 | Mn,1986,0.04200000000000004
+a: Cu shredder yield -25% | F_02_04 | Mn,1987,0.04400000000000004
+a: Cu shredder yield -25% | F_02_04 | Mn,1988,0.04600000000000004
+a: Cu shredder yield -25% | F_02_04 | Mn,1989,0.04800000000000004
+a: Cu shredder yield -25% | F_02_04 | Mn,1990,0.050000000000000044
+a: Cu shredder yield -25% | F_02_04 | Mn,1991,0.052000000000000046
+a: Cu shredder yield -25% | F_02_04 | Mn,1992,0.054000000000000055
+a: Cu shredder yield -25% | F_02_04 | Mn,1993,0.05600000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,1994,0.058000000000000045
+a: Cu shredder yield -25% | F_02_04 | Mn,1995,0.06000000000000005
+a: Cu shredder yield -25% | F_02_04 | Mn,1996,0.062000000000000055
+a: Cu shredder yield -25% | F_02_04 | Mn,1997,0.06400000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,1998,0.06600000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,1999,0.06800000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,2000,0.07000000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,2001,0.07200000000000006
+a: Cu shredder yield -25% | F_02_04 | Mn,2002,0.07400000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2003,0.07600000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2004,0.07800000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2005,0.08000000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2006,0.08200000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2007,0.08400000000000007
+a: Cu shredder yield -25% | F_02_04 | Mn,2008,0.08600000000000008
+a: Cu shredder yield -25% | F_02_04 | Mn,2009,0.08800000000000008
+a: Cu shredder yield -25% | F_02_04 | Mn,2010,0.09000000000000008
+a: Cu shredder yield -25% | F_03_00 | Fe,1980,114.91968
+a: Cu shredder yield -25% | F_03_00 | Fe,1981,122.20415999999999
+a: Cu shredder yield -25% | F_03_00 | Fe,1982,129.48863999999998
+a: Cu shredder yield -25% | F_03_00 | Fe,1983,136.77311999999998
+a: Cu shredder yield -25% | F_03_00 | Fe,1984,144.0576
+a: Cu shredder yield -25% | F_03_00 | Fe,1985,151.34207999999998
+a: Cu shredder yield -25% | F_03_00 | Fe,1986,158.62655999999998
+a: Cu shredder yield -25% | F_03_00 | Fe,1987,165.91103999999999
+a: Cu shredder yield -25% | F_03_00 | Fe,1988,173.19551999999996
+a: Cu shredder yield -25% | F_03_00 | Fe,1989,180.47999999999996
+a: Cu shredder yield -25% | F_03_00 | Fe,1990,187.76448
+a: Cu shredder yield -25% | F_03_00 | Fe,1991,195.04896
+a: Cu shredder yield -25% | F_03_00 | Fe,1992,202.33343999999997
+a: Cu shredder yield -25% | F_03_00 | Fe,1993,209.61791999999997
+a: Cu shredder yield -25% | F_03_00 | Fe,1994,216.90239999999997
+a: Cu shredder yield -25% | F_03_00 | Fe,1995,224.18687999999997
+a: Cu shredder yield -25% | F_03_00 | Fe,1996,231.47135999999998
+a: Cu shredder yield -25% | F_03_00 | Fe,1997,238.75584
+a: Cu shredder yield -25% | F_03_00 | Fe,1998,246.04031999999995
+a: Cu shredder yield -25% | F_03_00 | Fe,1999,253.32479999999993
+a: Cu shredder yield -25% | F_03_00 | Fe,2000,260.60928
+a: Cu shredder yield -25% | F_03_00 | Fe,2001,267.89376
+a: Cu shredder yield -25% | F_03_00 | Fe,2002,275.17824
+a: Cu shredder yield -25% | F_03_00 | Fe,2003,282.46272
+a: Cu shredder yield -25% | F_03_00 | Fe,2004,289.74719999999996
+a: Cu shredder yield -25% | F_03_00 | Fe,2005,297.03168
+a: Cu shredder yield -25% | F_03_00 | Fe,2006,304.31615999999997
+a: Cu shredder yield -25% | F_03_00 | Fe,2007,311.60063999999994
+a: Cu shredder yield -25% | F_03_00 | Fe,2008,318.88512
+a: Cu shredder yield -25% | F_03_00 | Fe,2009,326.16959999999995
+a: Cu shredder yield -25% | F_03_00 | Fe,2010,333.4540799999999
+a: Cu shredder yield -25% | F_03_00 | Cu,1980,0.28237499999999993
+a: Cu shredder yield -25% | F_03_00 | Cu,1981,0.2952
+a: Cu shredder yield -25% | F_03_00 | Cu,1982,0.308025
+a: Cu shredder yield -25% | F_03_00 | Cu,1983,0.32084999999999997
+a: Cu shredder yield -25% | F_03_00 | Cu,1984,0.333675
+a: Cu shredder yield -25% | F_03_00 | Cu,1985,0.3465
+a: Cu shredder yield -25% | F_03_00 | Cu,1986,0.359325
+a: Cu shredder yield -25% | F_03_00 | Cu,1987,0.37215
+a: Cu shredder yield -25% | F_03_00 | Cu,1988,0.38497499999999996
+a: Cu shredder yield -25% | F_03_00 | Cu,1989,0.3978
+a: Cu shredder yield -25% | F_03_00 | Cu,1990,0.41062499999999996
+a: Cu shredder yield -25% | F_03_00 | Cu,1991,0.42345
+a: Cu shredder yield -25% | F_03_00 | Cu,1992,0.43627499999999997
+a: Cu shredder yield -25% | F_03_00 | Cu,1993,0.44909999999999994
+a: Cu shredder yield -25% | F_03_00 | Cu,1994,0.461925
+a: Cu shredder yield -25% | F_03_00 | Cu,1995,0.47474999999999995
+a: Cu shredder yield -25% | F_03_00 | Cu,1996,0.487575
+a: Cu shredder yield -25% | F_03_00 | Cu,1997,0.5004
+a: Cu shredder yield -25% | F_03_00 | Cu,1998,0.5132249999999999
+a: Cu shredder yield -25% | F_03_00 | Cu,1999,0.52605
+a: Cu shredder yield -25% | F_03_00 | Cu,2000,0.538875
+a: Cu shredder yield -25% | F_03_00 | Cu,2001,0.5517
+a: Cu shredder yield -25% | F_03_00 | Cu,2002,0.5645249999999999
+a: Cu shredder yield -25% | F_03_00 | Cu,2003,0.57735
+a: Cu shredder yield -25% | F_03_00 | Cu,2004,0.590175
+a: Cu shredder yield -25% | F_03_00 | Cu,2005,0.603
+a: Cu shredder yield -25% | F_03_00 | Cu,2006,0.615825
+a: Cu shredder yield -25% | F_03_00 | Cu,2007,0.6286499999999999
+a: Cu shredder yield -25% | F_03_00 | Cu,2008,0.641475
+a: Cu shredder yield -25% | F_03_00 | Cu,2009,0.6543
+a: Cu shredder yield -25% | F_03_00 | Cu,2010,0.667125
+a: Cu shredder yield -25% | F_03_00 | Mn,1980,0.6415
+a: Cu shredder yield -25% | F_03_00 | Mn,1981,0.672
+a: Cu shredder yield -25% | F_03_00 | Mn,1982,0.7025000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1983,0.7330000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1984,0.7635000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1985,0.794
+a: Cu shredder yield -25% | F_03_00 | Mn,1986,0.8245
+a: Cu shredder yield -25% | F_03_00 | Mn,1987,0.855
+a: Cu shredder yield -25% | F_03_00 | Mn,1988,0.8855000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1989,0.9159999999999999
+a: Cu shredder yield -25% | F_03_00 | Mn,1990,0.9465000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1991,0.9770000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1992,1.0075
+a: Cu shredder yield -25% | F_03_00 | Mn,1993,1.0380000000000003
+a: Cu shredder yield -25% | F_03_00 | Mn,1994,1.0685
+a: Cu shredder yield -25% | F_03_00 | Mn,1995,1.0990000000000002
+a: Cu shredder yield -25% | F_03_00 | Mn,1996,1.1295000000000002
+a: Cu shredder yield -25% | F_03_00 | Mn,1997,1.1600000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1998,1.1905000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,1999,1.221
+a: Cu shredder yield -25% | F_03_00 | Mn,2000,1.2515
+a: Cu shredder yield -25% | F_03_00 | Mn,2001,1.282
+a: Cu shredder yield -25% | F_03_00 | Mn,2002,1.3125
+a: Cu shredder yield -25% | F_03_00 | Mn,2003,1.343
+a: Cu shredder yield -25% | F_03_00 | Mn,2004,1.3735
+a: Cu shredder yield -25% | F_03_00 | Mn,2005,1.4040000000000001
+a: Cu shredder yield -25% | F_03_00 | Mn,2006,1.4345
+a: Cu shredder yield -25% | F_03_00 | Mn,2007,1.465
+a: Cu shredder yield -25% | F_03_00 | Mn,2008,1.4955
+a: Cu shredder yield -25% | F_03_00 | Mn,2009,1.526
+a: Cu shredder yield -25% | F_03_00 | Mn,2010,1.5565000000000002
+a: Cu shredder yield -25% | F_03_05 | Fe,1980,4.788320000000004
+a: Cu shredder yield -25% | F_03_05 | Fe,1981,5.091840000000004
+a: Cu shredder yield -25% | F_03_05 | Fe,1982,5.395360000000005
+a: Cu shredder yield -25% | F_03_05 | Fe,1983,5.698880000000004
+a: Cu shredder yield -25% | F_03_05 | Fe,1984,6.002400000000005
+a: Cu shredder yield -25% | F_03_05 | Fe,1985,6.305920000000006
+a: Cu shredder yield -25% | F_03_05 | Fe,1986,6.6094400000000055
+a: Cu shredder yield -25% | F_03_05 | Fe,1987,6.912960000000005
+a: Cu shredder yield -25% | F_03_05 | Fe,1988,7.216480000000005
+a: Cu shredder yield -25% | F_03_05 | Fe,1989,7.520000000000006
+a: Cu shredder yield -25% | F_03_05 | Fe,1990,7.8235200000000065
+a: Cu shredder yield -25% | F_03_05 | Fe,1991,8.127040000000006
+a: Cu shredder yield -25% | F_03_05 | Fe,1992,8.430560000000007
+a: Cu shredder yield -25% | F_03_05 | Fe,1993,8.734080000000008
+a: Cu shredder yield -25% | F_03_05 | Fe,1994,9.037600000000007
+a: Cu shredder yield -25% | F_03_05 | Fe,1995,9.341120000000007
+a: Cu shredder yield -25% | F_03_05 | Fe,1996,9.644640000000008
+a: Cu shredder yield -25% | F_03_05 | Fe,1997,9.948160000000009
+a: Cu shredder yield -25% | F_03_05 | Fe,1998,10.251680000000007
+a: Cu shredder yield -25% | F_03_05 | Fe,1999,10.555200000000006
+a: Cu shredder yield -25% | F_03_05 | Fe,2000,10.85872000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2001,11.16224000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2002,11.46576000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2003,11.76928000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2004,12.07280000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2005,12.376320000000012
+a: Cu shredder yield -25% | F_03_05 | Fe,2006,12.679840000000011
+a: Cu shredder yield -25% | F_03_05 | Fe,2007,12.98336000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2008,13.28688000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2009,13.59040000000001
+a: Cu shredder yield -25% | F_03_05 | Fe,2010,13.89392000000001
+a: Cu shredder yield -25% | F_03_05 | Cu,1980,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1981,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1982,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1983,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1984,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1985,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1986,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1987,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1988,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1989,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1990,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1991,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1992,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1993,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1994,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1995,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1996,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1997,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1998,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,1999,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2000,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2001,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2002,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2003,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2004,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2005,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2006,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2007,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2008,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2009,0.0
+a: Cu shredder yield -25% | F_03_05 | Cu,2010,0.0
+a: Cu shredder yield -25% | F_03_05 | Mn,1980,0.6415
+a: Cu shredder yield -25% | F_03_05 | Mn,1981,0.672
+a: Cu shredder yield -25% | F_03_05 | Mn,1982,0.7025000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1983,0.7330000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1984,0.7635000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1985,0.794
+a: Cu shredder yield -25% | F_03_05 | Mn,1986,0.8245
+a: Cu shredder yield -25% | F_03_05 | Mn,1987,0.855
+a: Cu shredder yield -25% | F_03_05 | Mn,1988,0.8855000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1989,0.9159999999999999
+a: Cu shredder yield -25% | F_03_05 | Mn,1990,0.9465000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1991,0.9770000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1992,1.0075
+a: Cu shredder yield -25% | F_03_05 | Mn,1993,1.0380000000000003
+a: Cu shredder yield -25% | F_03_05 | Mn,1994,1.0685
+a: Cu shredder yield -25% | F_03_05 | Mn,1995,1.0990000000000002
+a: Cu shredder yield -25% | F_03_05 | Mn,1996,1.1295000000000002
+a: Cu shredder yield -25% | F_03_05 | Mn,1997,1.1600000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1998,1.1905000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,1999,1.221
+a: Cu shredder yield -25% | F_03_05 | Mn,2000,1.2515
+a: Cu shredder yield -25% | F_03_05 | Mn,2001,1.282
+a: Cu shredder yield -25% | F_03_05 | Mn,2002,1.3125
+a: Cu shredder yield -25% | F_03_05 | Mn,2003,1.343
+a: Cu shredder yield -25% | F_03_05 | Mn,2004,1.3735
+a: Cu shredder yield -25% | F_03_05 | Mn,2005,1.4040000000000001
+a: Cu shredder yield -25% | F_03_05 | Mn,2006,1.4345
+a: Cu shredder yield -25% | F_03_05 | Mn,2007,1.465
+a: Cu shredder yield -25% | F_03_05 | Mn,2008,1.4955
+a: Cu shredder yield -25% | F_03_05 | Mn,2009,1.526
+a: Cu shredder yield -25% | F_03_05 | Mn,2010,1.5565000000000002
+b: EoL buildings +25% | F_00_01 | Fe,1980,12.4
+b: EoL buildings +25% | F_00_01 | Fe,1981,12.8
+b: EoL buildings +25% | F_00_01 | Fe,1982,13.200000000000001
+b: EoL buildings +25% | F_00_01 | Fe,1983,13.600000000000001
+b: EoL buildings +25% | F_00_01 | Fe,1984,14.0
+b: EoL buildings +25% | F_00_01 | Fe,1985,14.4
+b: EoL buildings +25% | F_00_01 | Fe,1986,14.8
+b: EoL buildings +25% | F_00_01 | Fe,1987,15.200000000000001
+b: EoL buildings +25% | F_00_01 | Fe,1988,15.600000000000001
+b: EoL buildings +25% | F_00_01 | Fe,1989,16.0
+b: EoL buildings +25% | F_00_01 | Fe,1990,16.400000000000002
+b: EoL buildings +25% | F_00_01 | Fe,1991,16.8
+b: EoL buildings +25% | F_00_01 | Fe,1992,17.2
+b: EoL buildings +25% | F_00_01 | Fe,1993,17.6
+b: EoL buildings +25% | F_00_01 | Fe,1994,18.0
+b: EoL buildings +25% | F_00_01 | Fe,1995,18.400000000000002
+b: EoL buildings +25% | F_00_01 | Fe,1996,18.8
+b: EoL buildings +25% | F_00_01 | Fe,1997,19.200000000000003
+b: EoL buildings +25% | F_00_01 | Fe,1998,19.6
+b: EoL buildings +25% | F_00_01 | Fe,1999,20.0
+b: EoL buildings +25% | F_00_01 | Fe,2000,20.400000000000002
+b: EoL buildings +25% | F_00_01 | Fe,2001,20.8
+b: EoL buildings +25% | F_00_01 | Fe,2002,21.200000000000003
+b: EoL buildings +25% | F_00_01 | Fe,2003,21.6
+b: EoL buildings +25% | F_00_01 | Fe,2004,22.0
+b: EoL buildings +25% | F_00_01 | Fe,2005,22.400000000000002
+b: EoL buildings +25% | F_00_01 | Fe,2006,22.8
+b: EoL buildings +25% | F_00_01 | Fe,2007,23.200000000000003
+b: EoL buildings +25% | F_00_01 | Fe,2008,23.6
+b: EoL buildings +25% | F_00_01 | Fe,2009,24.0
+b: EoL buildings +25% | F_00_01 | Fe,2010,24.400000000000002
+b: EoL buildings +25% | F_00_01 | Cu,1980,2.3249999999999997
+b: EoL buildings +25% | F_00_01 | Cu,1981,2.4
+b: EoL buildings +25% | F_00_01 | Cu,1982,2.475
+b: EoL buildings +25% | F_00_01 | Cu,1983,2.55
+b: EoL buildings +25% | F_00_01 | Cu,1984,2.625
+b: EoL buildings +25% | F_00_01 | Cu,1985,2.6999999999999997
+b: EoL buildings +25% | F_00_01 | Cu,1986,2.775
+b: EoL buildings +25% | F_00_01 | Cu,1987,2.85
+b: EoL buildings +25% | F_00_01 | Cu,1988,2.925
+b: EoL buildings +25% | F_00_01 | Cu,1989,3.0
+b: EoL buildings +25% | F_00_01 | Cu,1990,3.0749999999999997
+b: EoL buildings +25% | F_00_01 | Cu,1991,3.15
+b: EoL buildings +25% | F_00_01 | Cu,1992,3.225
+b: EoL buildings +25% | F_00_01 | Cu,1993,3.3
+b: EoL buildings +25% | F_00_01 | Cu,1994,3.375
+b: EoL buildings +25% | F_00_01 | Cu,1995,3.4499999999999997
+b: EoL buildings +25% | F_00_01 | Cu,1996,3.525
+b: EoL buildings +25% | F_00_01 | Cu,1997,3.5999999999999996
+b: EoL buildings +25% | F_00_01 | Cu,1998,3.675
+b: EoL buildings +25% | F_00_01 | Cu,1999,3.75
+b: EoL buildings +25% | F_00_01 | Cu,2000,3.8249999999999997
+b: EoL buildings +25% | F_00_01 | Cu,2001,3.9
+b: EoL buildings +25% | F_00_01 | Cu,2002,3.9749999999999996
+b: EoL buildings +25% | F_00_01 | Cu,2003,4.05
+b: EoL buildings +25% | F_00_01 | Cu,2004,4.125
+b: EoL buildings +25% | F_00_01 | Cu,2005,4.2
+b: EoL buildings +25% | F_00_01 | Cu,2006,4.2749999999999995
+b: EoL buildings +25% | F_00_01 | Cu,2007,4.35
+b: EoL buildings +25% | F_00_01 | Cu,2008,4.425
+b: EoL buildings +25% | F_00_01 | Cu,2009,4.5
+b: EoL buildings +25% | F_00_01 | Cu,2010,4.575
+b: EoL buildings +25% | F_00_01 | Mn,1980,0.775
+b: EoL buildings +25% | F_00_01 | Mn,1981,0.8
+b: EoL buildings +25% | F_00_01 | Mn,1982,0.8250000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1983,0.8500000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1984,0.875
+b: EoL buildings +25% | F_00_01 | Mn,1985,0.9
+b: EoL buildings +25% | F_00_01 | Mn,1986,0.925
+b: EoL buildings +25% | F_00_01 | Mn,1987,0.9500000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1988,0.9750000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1989,1.0
+b: EoL buildings +25% | F_00_01 | Mn,1990,1.0250000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1991,1.05
+b: EoL buildings +25% | F_00_01 | Mn,1992,1.075
+b: EoL buildings +25% | F_00_01 | Mn,1993,1.1
+b: EoL buildings +25% | F_00_01 | Mn,1994,1.125
+b: EoL buildings +25% | F_00_01 | Mn,1995,1.1500000000000001
+b: EoL buildings +25% | F_00_01 | Mn,1996,1.175
+b: EoL buildings +25% | F_00_01 | Mn,1997,1.2000000000000002
+b: EoL buildings +25% | F_00_01 | Mn,1998,1.225
+b: EoL buildings +25% | F_00_01 | Mn,1999,1.25
+b: EoL buildings +25% | F_00_01 | Mn,2000,1.2750000000000001
+b: EoL buildings +25% | F_00_01 | Mn,2001,1.3
+b: EoL buildings +25% | F_00_01 | Mn,2002,1.3250000000000002
+b: EoL buildings +25% | F_00_01 | Mn,2003,1.35
+b: EoL buildings +25% | F_00_01 | Mn,2004,1.375
+b: EoL buildings +25% | F_00_01 | Mn,2005,1.4000000000000001
+b: EoL buildings +25% | F_00_01 | Mn,2006,1.425
+b: EoL buildings +25% | F_00_01 | Mn,2007,1.4500000000000002
+b: EoL buildings +25% | F_00_01 | Mn,2008,1.475
+b: EoL buildings +25% | F_00_01 | Mn,2009,1.5
+b: EoL buildings +25% | F_00_01 | Mn,2010,1.5250000000000001
+b: EoL buildings +25% | F_00_02 | Fe,1980,142.5
+b: EoL buildings +25% | F_00_02 | Fe,1981,152.0
+b: EoL buildings +25% | F_00_02 | Fe,1982,161.5
+b: EoL buildings +25% | F_00_02 | Fe,1983,171.0
+b: EoL buildings +25% | F_00_02 | Fe,1984,180.5
+b: EoL buildings +25% | F_00_02 | Fe,1985,190.0
+b: EoL buildings +25% | F_00_02 | Fe,1986,199.5
+b: EoL buildings +25% | F_00_02 | Fe,1987,209.0
+b: EoL buildings +25% | F_00_02 | Fe,1988,218.5
+b: EoL buildings +25% | F_00_02 | Fe,1989,228.0
+b: EoL buildings +25% | F_00_02 | Fe,1990,237.5
+b: EoL buildings +25% | F_00_02 | Fe,1991,247.0
+b: EoL buildings +25% | F_00_02 | Fe,1992,256.5
+b: EoL buildings +25% | F_00_02 | Fe,1993,266.0
+b: EoL buildings +25% | F_00_02 | Fe,1994,275.5
+b: EoL buildings +25% | F_00_02 | Fe,1995,285.0
+b: EoL buildings +25% | F_00_02 | Fe,1996,294.5
+b: EoL buildings +25% | F_00_02 | Fe,1997,304.0
+b: EoL buildings +25% | F_00_02 | Fe,1998,313.5
+b: EoL buildings +25% | F_00_02 | Fe,1999,323.0
+b: EoL buildings +25% | F_00_02 | Fe,2000,332.5
+b: EoL buildings +25% | F_00_02 | Fe,2001,342.0
+b: EoL buildings +25% | F_00_02 | Fe,2002,351.5
+b: EoL buildings +25% | F_00_02 | Fe,2003,361.0
+b: EoL buildings +25% | F_00_02 | Fe,2004,370.5
+b: EoL buildings +25% | F_00_02 | Fe,2005,380.0
+b: EoL buildings +25% | F_00_02 | Fe,2006,389.5
+b: EoL buildings +25% | F_00_02 | Fe,2007,399.0
+b: EoL buildings +25% | F_00_02 | Fe,2008,408.5
+b: EoL buildings +25% | F_00_02 | Fe,2009,418.0
+b: EoL buildings +25% | F_00_02 | Fe,2010,427.5
+b: EoL buildings +25% | F_00_02 | Cu,1980,6.75
+b: EoL buildings +25% | F_00_02 | Cu,1981,7.199999999999999
+b: EoL buildings +25% | F_00_02 | Cu,1982,7.6499999999999995
+b: EoL buildings +25% | F_00_02 | Cu,1983,8.1
+b: EoL buildings +25% | F_00_02 | Cu,1984,8.549999999999999
+b: EoL buildings +25% | F_00_02 | Cu,1985,9.0
+b: EoL buildings +25% | F_00_02 | Cu,1986,9.45
+b: EoL buildings +25% | F_00_02 | Cu,1987,9.9
+b: EoL buildings +25% | F_00_02 | Cu,1988,10.35
+b: EoL buildings +25% | F_00_02 | Cu,1989,10.799999999999999
+b: EoL buildings +25% | F_00_02 | Cu,1990,11.25
+b: EoL buildings +25% | F_00_02 | Cu,1991,11.7
+b: EoL buildings +25% | F_00_02 | Cu,1992,12.15
+b: EoL buildings +25% | F_00_02 | Cu,1993,12.6
+b: EoL buildings +25% | F_00_02 | Cu,1994,13.049999999999999
+b: EoL buildings +25% | F_00_02 | Cu,1995,13.5
+b: EoL buildings +25% | F_00_02 | Cu,1996,13.95
+b: EoL buildings +25% | F_00_02 | Cu,1997,14.399999999999999
+b: EoL buildings +25% | F_00_02 | Cu,1998,14.85
+b: EoL buildings +25% | F_00_02 | Cu,1999,15.299999999999999
+b: EoL buildings +25% | F_00_02 | Cu,2000,15.75
+b: EoL buildings +25% | F_00_02 | Cu,2001,16.2
+b: EoL buildings +25% | F_00_02 | Cu,2002,16.65
+b: EoL buildings +25% | F_00_02 | Cu,2003,17.099999999999998
+b: EoL buildings +25% | F_00_02 | Cu,2004,17.55
+b: EoL buildings +25% | F_00_02 | Cu,2005,18.0
+b: EoL buildings +25% | F_00_02 | Cu,2006,18.45
+b: EoL buildings +25% | F_00_02 | Cu,2007,18.9
+b: EoL buildings +25% | F_00_02 | Cu,2008,19.349999999999998
+b: EoL buildings +25% | F_00_02 | Cu,2009,19.8
+b: EoL buildings +25% | F_00_02 | Cu,2010,20.25
+b: EoL buildings +25% | F_00_02 | Mn,1980,0.75
+b: EoL buildings +25% | F_00_02 | Mn,1981,0.8
+b: EoL buildings +25% | F_00_02 | Mn,1982,0.85
+b: EoL buildings +25% | F_00_02 | Mn,1983,0.9
+b: EoL buildings +25% | F_00_02 | Mn,1984,0.9500000000000001
+b: EoL buildings +25% | F_00_02 | Mn,1985,1.0
+b: EoL buildings +25% | F_00_02 | Mn,1986,1.05
+b: EoL buildings +25% | F_00_02 | Mn,1987,1.1
+b: EoL buildings +25% | F_00_02 | Mn,1988,1.1500000000000001
+b: EoL buildings +25% | F_00_02 | Mn,1989,1.2
+b: EoL buildings +25% | F_00_02 | Mn,1990,1.25
+b: EoL buildings +25% | F_00_02 | Mn,1991,1.3
+b: EoL buildings +25% | F_00_02 | Mn,1992,1.35
+b: EoL buildings +25% | F_00_02 | Mn,1993,1.4000000000000001
+b: EoL buildings +25% | F_00_02 | Mn,1994,1.45
+b: EoL buildings +25% | F_00_02 | Mn,1995,1.5
+b: EoL buildings +25% | F_00_02 | Mn,1996,1.55
+b: EoL buildings +25% | F_00_02 | Mn,1997,1.6
+b: EoL buildings +25% | F_00_02 | Mn,1998,1.6500000000000001
+b: EoL buildings +25% | F_00_02 | Mn,1999,1.7
+b: EoL buildings +25% | F_00_02 | Mn,2000,1.75
+b: EoL buildings +25% | F_00_02 | Mn,2001,1.8
+b: EoL buildings +25% | F_00_02 | Mn,2002,1.85
+b: EoL buildings +25% | F_00_02 | Mn,2003,1.9000000000000001
+b: EoL buildings +25% | F_00_02 | Mn,2004,1.95
+b: EoL buildings +25% | F_00_02 | Mn,2005,2.0
+b: EoL buildings +25% | F_00_02 | Mn,2006,2.05
+b: EoL buildings +25% | F_00_02 | Mn,2007,2.1
+b: EoL buildings +25% | F_00_02 | Mn,2008,2.15
+b: EoL buildings +25% | F_00_02 | Mn,2009,2.2
+b: EoL buildings +25% | F_00_02 | Mn,2010,2.25
+b: EoL buildings +25% | F_01_03 | Fe,1980,11.408000000000001
+b: EoL buildings +25% | F_01_03 | Fe,1981,11.776000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1982,12.144000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1983,12.512000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1984,12.88
+b: EoL buildings +25% | F_01_03 | Fe,1985,13.248000000000001
+b: EoL buildings +25% | F_01_03 | Fe,1986,13.616000000000001
+b: EoL buildings +25% | F_01_03 | Fe,1987,13.984000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1988,14.352000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1989,14.72
+b: EoL buildings +25% | F_01_03 | Fe,1990,15.088000000000003
+b: EoL buildings +25% | F_01_03 | Fe,1991,15.456000000000001
+b: EoL buildings +25% | F_01_03 | Fe,1992,15.824
+b: EoL buildings +25% | F_01_03 | Fe,1993,16.192000000000004
+b: EoL buildings +25% | F_01_03 | Fe,1994,16.560000000000002
+b: EoL buildings +25% | F_01_03 | Fe,1995,16.928000000000004
+b: EoL buildings +25% | F_01_03 | Fe,1996,17.296000000000003
+b: EoL buildings +25% | F_01_03 | Fe,1997,17.664000000000005
+b: EoL buildings +25% | F_01_03 | Fe,1998,18.032000000000004
+b: EoL buildings +25% | F_01_03 | Fe,1999,18.400000000000002
+b: EoL buildings +25% | F_01_03 | Fe,2000,18.768000000000004
+b: EoL buildings +25% | F_01_03 | Fe,2001,19.136000000000003
+b: EoL buildings +25% | F_01_03 | Fe,2002,19.504000000000005
+b: EoL buildings +25% | F_01_03 | Fe,2003,19.872000000000003
+b: EoL buildings +25% | F_01_03 | Fe,2004,20.240000000000002
+b: EoL buildings +25% | F_01_03 | Fe,2005,20.608000000000004
+b: EoL buildings +25% | F_01_03 | Fe,2006,20.976000000000003
+b: EoL buildings +25% | F_01_03 | Fe,2007,21.344000000000005
+b: EoL buildings +25% | F_01_03 | Fe,2008,21.712000000000003
+b: EoL buildings +25% | F_01_03 | Fe,2009,22.080000000000002
+b: EoL buildings +25% | F_01_03 | Fe,2010,22.448000000000004
+b: EoL buildings +25% | F_01_03 | Cu,1980,0.23249999999999998
+b: EoL buildings +25% | F_01_03 | Cu,1981,0.24
+b: EoL buildings +25% | F_01_03 | Cu,1982,0.24750000000000003
+b: EoL buildings +25% | F_01_03 | Cu,1983,0.255
+b: EoL buildings +25% | F_01_03 | Cu,1984,0.2625
+b: EoL buildings +25% | F_01_03 | Cu,1985,0.26999999999999996
+b: EoL buildings +25% | F_01_03 | Cu,1986,0.2775
+b: EoL buildings +25% | F_01_03 | Cu,1987,0.28500000000000003
+b: EoL buildings +25% | F_01_03 | Cu,1988,0.2925
+b: EoL buildings +25% | F_01_03 | Cu,1989,0.30000000000000004
+b: EoL buildings +25% | F_01_03 | Cu,1990,0.3075
+b: EoL buildings +25% | F_01_03 | Cu,1991,0.315
+b: EoL buildings +25% | F_01_03 | Cu,1992,0.3225
+b: EoL buildings +25% | F_01_03 | Cu,1993,0.33
+b: EoL buildings +25% | F_01_03 | Cu,1994,0.3375
+b: EoL buildings +25% | F_01_03 | Cu,1995,0.345
+b: EoL buildings +25% | F_01_03 | Cu,1996,0.35250000000000004
+b: EoL buildings +25% | F_01_03 | Cu,1997,0.36
+b: EoL buildings +25% | F_01_03 | Cu,1998,0.3675
+b: EoL buildings +25% | F_01_03 | Cu,1999,0.375
+b: EoL buildings +25% | F_01_03 | Cu,2000,0.3825
+b: EoL buildings +25% | F_01_03 | Cu,2001,0.39
+b: EoL buildings +25% | F_01_03 | Cu,2002,0.39749999999999996
+b: EoL buildings +25% | F_01_03 | Cu,2003,0.405
+b: EoL buildings +25% | F_01_03 | Cu,2004,0.41250000000000003
+b: EoL buildings +25% | F_01_03 | Cu,2005,0.42000000000000004
+b: EoL buildings +25% | F_01_03 | Cu,2006,0.4275
+b: EoL buildings +25% | F_01_03 | Cu,2007,0.435
+b: EoL buildings +25% | F_01_03 | Cu,2008,0.4425
+b: EoL buildings +25% | F_01_03 | Cu,2009,0.45
+b: EoL buildings +25% | F_01_03 | Cu,2010,0.4575
+b: EoL buildings +25% | F_01_03 | Mn,1980,0.7130000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1981,0.7360000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1982,0.7590000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1983,0.7820000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1984,0.805
+b: EoL buildings +25% | F_01_03 | Mn,1985,0.8280000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1986,0.8510000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1987,0.8740000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1988,0.8970000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1989,0.92
+b: EoL buildings +25% | F_01_03 | Mn,1990,0.9430000000000002
+b: EoL buildings +25% | F_01_03 | Mn,1991,0.9660000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1992,0.989
+b: EoL buildings +25% | F_01_03 | Mn,1993,1.0120000000000002
+b: EoL buildings +25% | F_01_03 | Mn,1994,1.0350000000000001
+b: EoL buildings +25% | F_01_03 | Mn,1995,1.0580000000000003
+b: EoL buildings +25% | F_01_03 | Mn,1996,1.0810000000000002
+b: EoL buildings +25% | F_01_03 | Mn,1997,1.1040000000000003
+b: EoL buildings +25% | F_01_03 | Mn,1998,1.1270000000000002
+b: EoL buildings +25% | F_01_03 | Mn,1999,1.1500000000000001
+b: EoL buildings +25% | F_01_03 | Mn,2000,1.1730000000000003
+b: EoL buildings +25% | F_01_03 | Mn,2001,1.1960000000000002
+b: EoL buildings +25% | F_01_03 | Mn,2002,1.2190000000000003
+b: EoL buildings +25% | F_01_03 | Mn,2003,1.2420000000000002
+b: EoL buildings +25% | F_01_03 | Mn,2004,1.2650000000000001
+b: EoL buildings +25% | F_01_03 | Mn,2005,1.2880000000000003
+b: EoL buildings +25% | F_01_03 | Mn,2006,1.3110000000000002
+b: EoL buildings +25% | F_01_03 | Mn,2007,1.3340000000000003
+b: EoL buildings +25% | F_01_03 | Mn,2008,1.3570000000000002
+b: EoL buildings +25% | F_01_03 | Mn,2009,1.3800000000000001
+b: EoL buildings +25% | F_01_03 | Mn,2010,1.4030000000000002
+b: EoL buildings +25% | F_01_00 | Fe,1980,0.9919999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1981,1.0239999999999996
+b: EoL buildings +25% | F_01_00 | Fe,1982,1.0559999999999996
+b: EoL buildings +25% | F_01_00 | Fe,1983,1.0879999999999996
+b: EoL buildings +25% | F_01_00 | Fe,1984,1.1199999999999994
+b: EoL buildings +25% | F_01_00 | Fe,1985,1.1519999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1986,1.1839999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1987,1.2159999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1988,1.2479999999999996
+b: EoL buildings +25% | F_01_00 | Fe,1989,1.2799999999999994
+b: EoL buildings +25% | F_01_00 | Fe,1990,1.3119999999999996
+b: EoL buildings +25% | F_01_00 | Fe,1991,1.3439999999999994
+b: EoL buildings +25% | F_01_00 | Fe,1992,1.3759999999999992
+b: EoL buildings +25% | F_01_00 | Fe,1993,1.4079999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1994,1.4399999999999993
+b: EoL buildings +25% | F_01_00 | Fe,1995,1.4719999999999995
+b: EoL buildings +25% | F_01_00 | Fe,1996,1.5039999999999993
+b: EoL buildings +25% | F_01_00 | Fe,1997,1.5359999999999994
+b: EoL buildings +25% | F_01_00 | Fe,1998,1.5679999999999994
+b: EoL buildings +25% | F_01_00 | Fe,1999,1.5999999999999992
+b: EoL buildings +25% | F_01_00 | Fe,2000,1.6319999999999995
+b: EoL buildings +25% | F_01_00 | Fe,2001,1.6639999999999993
+b: EoL buildings +25% | F_01_00 | Fe,2002,1.6959999999999993
+b: EoL buildings +25% | F_01_00 | Fe,2003,1.7279999999999993
+b: EoL buildings +25% | F_01_00 | Fe,2004,1.7599999999999991
+b: EoL buildings +25% | F_01_00 | Fe,2005,1.7919999999999994
+b: EoL buildings +25% | F_01_00 | Fe,2006,1.8239999999999992
+b: EoL buildings +25% | F_01_00 | Fe,2007,1.8559999999999992
+b: EoL buildings +25% | F_01_00 | Fe,2008,1.8879999999999992
+b: EoL buildings +25% | F_01_00 | Fe,2009,1.919999999999999
+b: EoL buildings +25% | F_01_00 | Fe,2010,1.9519999999999993
+b: EoL buildings +25% | F_01_00 | Cu,1980,2.0925
+b: EoL buildings +25% | F_01_00 | Cu,1981,2.16
+b: EoL buildings +25% | F_01_00 | Cu,1982,2.2275
+b: EoL buildings +25% | F_01_00 | Cu,1983,2.295
+b: EoL buildings +25% | F_01_00 | Cu,1984,2.3625000000000003
+b: EoL buildings +25% | F_01_00 | Cu,1985,2.4299999999999997
+b: EoL buildings +25% | F_01_00 | Cu,1986,2.4975
+b: EoL buildings +25% | F_01_00 | Cu,1987,2.565
+b: EoL buildings +25% | F_01_00 | Cu,1988,2.6325
+b: EoL buildings +25% | F_01_00 | Cu,1989,2.7
+b: EoL buildings +25% | F_01_00 | Cu,1990,2.7674999999999996
+b: EoL buildings +25% | F_01_00 | Cu,1991,2.835
+b: EoL buildings +25% | F_01_00 | Cu,1992,2.9025000000000003
+b: EoL buildings +25% | F_01_00 | Cu,1993,2.9699999999999998
+b: EoL buildings +25% | F_01_00 | Cu,1994,3.0375
+b: EoL buildings +25% | F_01_00 | Cu,1995,3.105
+b: EoL buildings +25% | F_01_00 | Cu,1996,3.1725
+b: EoL buildings +25% | F_01_00 | Cu,1997,3.2399999999999998
+b: EoL buildings +25% | F_01_00 | Cu,1998,3.3075
+b: EoL buildings +25% | F_01_00 | Cu,1999,3.375
+b: EoL buildings +25% | F_01_00 | Cu,2000,3.4425
+b: EoL buildings +25% | F_01_00 | Cu,2001,3.51
+b: EoL buildings +25% | F_01_00 | Cu,2002,3.5774999999999997
+b: EoL buildings +25% | F_01_00 | Cu,2003,3.645
+b: EoL buildings +25% | F_01_00 | Cu,2004,3.7125
+b: EoL buildings +25% | F_01_00 | Cu,2005,3.7800000000000002
+b: EoL buildings +25% | F_01_00 | Cu,2006,3.8474999999999997
+b: EoL buildings +25% | F_01_00 | Cu,2007,3.9149999999999996
+b: EoL buildings +25% | F_01_00 | Cu,2008,3.9825
+b: EoL buildings +25% | F_01_00 | Cu,2009,4.05
+b: EoL buildings +25% | F_01_00 | Cu,2010,4.117500000000001
+b: EoL buildings +25% | F_01_00 | Mn,1980,0.06199999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1981,0.06399999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1982,0.06599999999999998
+b: EoL buildings +25% | F_01_00 | Mn,1983,0.06799999999999998
+b: EoL buildings +25% | F_01_00 | Mn,1984,0.06999999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1985,0.07199999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1986,0.07399999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1987,0.07599999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1988,0.07799999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1989,0.07999999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1990,0.08199999999999998
+b: EoL buildings +25% | F_01_00 | Mn,1991,0.08399999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1992,0.08599999999999995
+b: EoL buildings +25% | F_01_00 | Mn,1993,0.08799999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1994,0.08999999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1995,0.09199999999999997
+b: EoL buildings +25% | F_01_00 | Mn,1996,0.09399999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1997,0.09599999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1998,0.09799999999999996
+b: EoL buildings +25% | F_01_00 | Mn,1999,0.09999999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2000,0.10199999999999997
+b: EoL buildings +25% | F_01_00 | Mn,2001,0.10399999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2002,0.10599999999999996
+b: EoL buildings +25% | F_01_00 | Mn,2003,0.10799999999999996
+b: EoL buildings +25% | F_01_00 | Mn,2004,0.10999999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2005,0.11199999999999996
+b: EoL buildings +25% | F_01_00 | Mn,2006,0.11399999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2007,0.11599999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2008,0.11799999999999995
+b: EoL buildings +25% | F_01_00 | Mn,2009,0.11999999999999994
+b: EoL buildings +25% | F_01_00 | Mn,2010,0.12199999999999996
+b: EoL buildings +25% | F_02_03 | Fe,1980,135.375
+b: EoL buildings +25% | F_02_03 | Fe,1981,144.4
+b: EoL buildings +25% | F_02_03 | Fe,1982,153.42499999999998
+b: EoL buildings +25% | F_02_03 | Fe,1983,162.45
+b: EoL buildings +25% | F_02_03 | Fe,1984,171.475
+b: EoL buildings +25% | F_02_03 | Fe,1985,180.5
+b: EoL buildings +25% | F_02_03 | Fe,1986,189.52499999999998
+b: EoL buildings +25% | F_02_03 | Fe,1987,198.54999999999998
+b: EoL buildings +25% | F_02_03 | Fe,1988,207.575
+b: EoL buildings +25% | F_02_03 | Fe,1989,216.6
+b: EoL buildings +25% | F_02_03 | Fe,1990,225.625
+b: EoL buildings +25% | F_02_03 | Fe,1991,234.64999999999998
+b: EoL buildings +25% | F_02_03 | Fe,1992,243.67499999999998
+b: EoL buildings +25% | F_02_03 | Fe,1993,252.7
+b: EoL buildings +25% | F_02_03 | Fe,1994,261.72499999999997
+b: EoL buildings +25% | F_02_03 | Fe,1995,270.75
+b: EoL buildings +25% | F_02_03 | Fe,1996,279.775
+b: EoL buildings +25% | F_02_03 | Fe,1997,288.8
+b: EoL buildings +25% | F_02_03 | Fe,1998,297.825
+b: EoL buildings +25% | F_02_03 | Fe,1999,306.84999999999997
+b: EoL buildings +25% | F_02_03 | Fe,2000,315.875
+b: EoL buildings +25% | F_02_03 | Fe,2001,324.9
+b: EoL buildings +25% | F_02_03 | Fe,2002,333.925
+b: EoL buildings +25% | F_02_03 | Fe,2003,342.95
+b: EoL buildings +25% | F_02_03 | Fe,2004,351.97499999999997
+b: EoL buildings +25% | F_02_03 | Fe,2005,361.0
+b: EoL buildings +25% | F_02_03 | Fe,2006,370.025
+b: EoL buildings +25% | F_02_03 | Fe,2007,379.04999999999995
+b: EoL buildings +25% | F_02_03 | Fe,2008,388.075
+b: EoL buildings +25% | F_02_03 | Fe,2009,397.09999999999997
+b: EoL buildings +25% | F_02_03 | Fe,2010,406.125
+b: EoL buildings +25% | F_02_03 | Cu,1980,0.135
+b: EoL buildings +25% | F_02_03 | Cu,1981,0.144
+b: EoL buildings +25% | F_02_03 | Cu,1982,0.153
+b: EoL buildings +25% | F_02_03 | Cu,1983,0.162
+b: EoL buildings +25% | F_02_03 | Cu,1984,0.17099999999999999
+b: EoL buildings +25% | F_02_03 | Cu,1985,0.18
+b: EoL buildings +25% | F_02_03 | Cu,1986,0.189
+b: EoL buildings +25% | F_02_03 | Cu,1987,0.198
+b: EoL buildings +25% | F_02_03 | Cu,1988,0.207
+b: EoL buildings +25% | F_02_03 | Cu,1989,0.21599999999999997
+b: EoL buildings +25% | F_02_03 | Cu,1990,0.225
+b: EoL buildings +25% | F_02_03 | Cu,1991,0.23399999999999999
+b: EoL buildings +25% | F_02_03 | Cu,1992,0.24300000000000002
+b: EoL buildings +25% | F_02_03 | Cu,1993,0.252
+b: EoL buildings +25% | F_02_03 | Cu,1994,0.261
+b: EoL buildings +25% | F_02_03 | Cu,1995,0.27
+b: EoL buildings +25% | F_02_03 | Cu,1996,0.27899999999999997
+b: EoL buildings +25% | F_02_03 | Cu,1997,0.288
+b: EoL buildings +25% | F_02_03 | Cu,1998,0.297
+b: EoL buildings +25% | F_02_03 | Cu,1999,0.306
+b: EoL buildings +25% | F_02_03 | Cu,2000,0.315
+b: EoL buildings +25% | F_02_03 | Cu,2001,0.324
+b: EoL buildings +25% | F_02_03 | Cu,2002,0.33299999999999996
+b: EoL buildings +25% | F_02_03 | Cu,2003,0.34199999999999997
+b: EoL buildings +25% | F_02_03 | Cu,2004,0.35100000000000003
+b: EoL buildings +25% | F_02_03 | Cu,2005,0.36
+b: EoL buildings +25% | F_02_03 | Cu,2006,0.369
+b: EoL buildings +25% | F_02_03 | Cu,2007,0.378
+b: EoL buildings +25% | F_02_03 | Cu,2008,0.38699999999999996
+b: EoL buildings +25% | F_02_03 | Cu,2009,0.396
+b: EoL buildings +25% | F_02_03 | Cu,2010,0.405
+b: EoL buildings +25% | F_02_03 | Mn,1980,0.7124999999999999
+b: EoL buildings +25% | F_02_03 | Mn,1981,0.76
+b: EoL buildings +25% | F_02_03 | Mn,1982,0.8075
+b: EoL buildings +25% | F_02_03 | Mn,1983,0.855
+b: EoL buildings +25% | F_02_03 | Mn,1984,0.9025
+b: EoL buildings +25% | F_02_03 | Mn,1985,0.95
+b: EoL buildings +25% | F_02_03 | Mn,1986,0.9974999999999999
+b: EoL buildings +25% | F_02_03 | Mn,1987,1.045
+b: EoL buildings +25% | F_02_03 | Mn,1988,1.0925
+b: EoL buildings +25% | F_02_03 | Mn,1989,1.14
+b: EoL buildings +25% | F_02_03 | Mn,1990,1.1875
+b: EoL buildings +25% | F_02_03 | Mn,1991,1.2349999999999999
+b: EoL buildings +25% | F_02_03 | Mn,1992,1.2825
+b: EoL buildings +25% | F_02_03 | Mn,1993,1.33
+b: EoL buildings +25% | F_02_03 | Mn,1994,1.3775
+b: EoL buildings +25% | F_02_03 | Mn,1995,1.4249999999999998
+b: EoL buildings +25% | F_02_03 | Mn,1996,1.4725
+b: EoL buildings +25% | F_02_03 | Mn,1997,1.52
+b: EoL buildings +25% | F_02_03 | Mn,1998,1.5675000000000001
+b: EoL buildings +25% | F_02_03 | Mn,1999,1.615
+b: EoL buildings +25% | F_02_03 | Mn,2000,1.6624999999999999
+b: EoL buildings +25% | F_02_03 | Mn,2001,1.71
+b: EoL buildings +25% | F_02_03 | Mn,2002,1.7575
+b: EoL buildings +25% | F_02_03 | Mn,2003,1.805
+b: EoL buildings +25% | F_02_03 | Mn,2004,1.8524999999999998
+b: EoL buildings +25% | F_02_03 | Mn,2005,1.9
+b: EoL buildings +25% | F_02_03 | Mn,2006,1.9474999999999998
+b: EoL buildings +25% | F_02_03 | Mn,2007,1.9949999999999999
+b: EoL buildings +25% | F_02_03 | Mn,2008,2.0425
+b: EoL buildings +25% | F_02_03 | Mn,2009,2.09
+b: EoL buildings +25% | F_02_03 | Mn,2010,2.1374999999999997
+b: EoL buildings +25% | F_02_04 | Fe,1980,7.125000000000006
+b: EoL buildings +25% | F_02_04 | Fe,1981,7.600000000000007
+b: EoL buildings +25% | F_02_04 | Fe,1982,8.075000000000006
+b: EoL buildings +25% | F_02_04 | Fe,1983,8.550000000000008
+b: EoL buildings +25% | F_02_04 | Fe,1984,9.025000000000007
+b: EoL buildings +25% | F_02_04 | Fe,1985,9.500000000000009
+b: EoL buildings +25% | F_02_04 | Fe,1986,9.975000000000009
+b: EoL buildings +25% | F_02_04 | Fe,1987,10.45000000000001
+b: EoL buildings +25% | F_02_04 | Fe,1988,10.92500000000001
+b: EoL buildings +25% | F_02_04 | Fe,1989,11.40000000000001
+b: EoL buildings +25% | F_02_04 | Fe,1990,11.87500000000001
+b: EoL buildings +25% | F_02_04 | Fe,1991,12.35000000000001
+b: EoL buildings +25% | F_02_04 | Fe,1992,12.825000000000012
+b: EoL buildings +25% | F_02_04 | Fe,1993,13.300000000000011
+b: EoL buildings +25% | F_02_04 | Fe,1994,13.775000000000013
+b: EoL buildings +25% | F_02_04 | Fe,1995,14.250000000000012
+b: EoL buildings +25% | F_02_04 | Fe,1996,14.725000000000014
+b: EoL buildings +25% | F_02_04 | Fe,1997,15.200000000000014
+b: EoL buildings +25% | F_02_04 | Fe,1998,15.675000000000013
+b: EoL buildings +25% | F_02_04 | Fe,1999,16.150000000000013
+b: EoL buildings +25% | F_02_04 | Fe,2000,16.625000000000014
+b: EoL buildings +25% | F_02_04 | Fe,2001,17.100000000000016
+b: EoL buildings +25% | F_02_04 | Fe,2002,17.575000000000017
+b: EoL buildings +25% | F_02_04 | Fe,2003,18.050000000000015
+b: EoL buildings +25% | F_02_04 | Fe,2004,18.525000000000016
+b: EoL buildings +25% | F_02_04 | Fe,2005,19.000000000000018
+b: EoL buildings +25% | F_02_04 | Fe,2006,19.475000000000016
+b: EoL buildings +25% | F_02_04 | Fe,2007,19.950000000000017
+b: EoL buildings +25% | F_02_04 | Fe,2008,20.42500000000002
+b: EoL buildings +25% | F_02_04 | Fe,2009,20.90000000000002
+b: EoL buildings +25% | F_02_04 | Fe,2010,21.375000000000018
+b: EoL buildings +25% | F_02_04 | Cu,1980,6.615
+b: EoL buildings +25% | F_02_04 | Cu,1981,7.055999999999999
+b: EoL buildings +25% | F_02_04 | Cu,1982,7.496999999999999
+b: EoL buildings +25% | F_02_04 | Cu,1983,7.938
+b: EoL buildings +25% | F_02_04 | Cu,1984,8.379
+b: EoL buildings +25% | F_02_04 | Cu,1985,8.82
+b: EoL buildings +25% | F_02_04 | Cu,1986,9.261
+b: EoL buildings +25% | F_02_04 | Cu,1987,9.702
+b: EoL buildings +25% | F_02_04 | Cu,1988,10.142999999999999
+b: EoL buildings +25% | F_02_04 | Cu,1989,10.584
+b: EoL buildings +25% | F_02_04 | Cu,1990,11.025
+b: EoL buildings +25% | F_02_04 | Cu,1991,11.466
+b: EoL buildings +25% | F_02_04 | Cu,1992,11.907
+b: EoL buildings +25% | F_02_04 | Cu,1993,12.347999999999999
+b: EoL buildings +25% | F_02_04 | Cu,1994,12.788999999999998
+b: EoL buildings +25% | F_02_04 | Cu,1995,13.23
+b: EoL buildings +25% | F_02_04 | Cu,1996,13.671
+b: EoL buildings +25% | F_02_04 | Cu,1997,14.111999999999998
+b: EoL buildings +25% | F_02_04 | Cu,1998,14.552999999999999
+b: EoL buildings +25% | F_02_04 | Cu,1999,14.993999999999998
+b: EoL buildings +25% | F_02_04 | Cu,2000,15.435
+b: EoL buildings +25% | F_02_04 | Cu,2001,15.876
+b: EoL buildings +25% | F_02_04 | Cu,2002,16.316999999999997
+b: EoL buildings +25% | F_02_04 | Cu,2003,16.758
+b: EoL buildings +25% | F_02_04 | Cu,2004,17.199
+b: EoL buildings +25% | F_02_04 | Cu,2005,17.64
+b: EoL buildings +25% | F_02_04 | Cu,2006,18.081
+b: EoL buildings +25% | F_02_04 | Cu,2007,18.522
+b: EoL buildings +25% | F_02_04 | Cu,2008,18.962999999999997
+b: EoL buildings +25% | F_02_04 | Cu,2009,19.404
+b: EoL buildings +25% | F_02_04 | Cu,2010,19.845
+b: EoL buildings +25% | F_02_04 | Mn,1980,0.03750000000000003
+b: EoL buildings +25% | F_02_04 | Mn,1981,0.040000000000000036
+b: EoL buildings +25% | F_02_04 | Mn,1982,0.04250000000000004
+b: EoL buildings +25% | F_02_04 | Mn,1983,0.04500000000000004
+b: EoL buildings +25% | F_02_04 | Mn,1984,0.04750000000000004
+b: EoL buildings +25% | F_02_04 | Mn,1985,0.050000000000000044
+b: EoL buildings +25% | F_02_04 | Mn,1986,0.05250000000000005
+b: EoL buildings +25% | F_02_04 | Mn,1987,0.055000000000000056
+b: EoL buildings +25% | F_02_04 | Mn,1988,0.05750000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1989,0.06000000000000005
+b: EoL buildings +25% | F_02_04 | Mn,1990,0.06250000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1991,0.06500000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1992,0.06750000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1993,0.07000000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1994,0.07250000000000006
+b: EoL buildings +25% | F_02_04 | Mn,1995,0.07500000000000007
+b: EoL buildings +25% | F_02_04 | Mn,1996,0.07750000000000007
+b: EoL buildings +25% | F_02_04 | Mn,1997,0.08000000000000007
+b: EoL buildings +25% | F_02_04 | Mn,1998,0.08250000000000007
+b: EoL buildings +25% | F_02_04 | Mn,1999,0.08500000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2000,0.08750000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2001,0.09000000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2002,0.09250000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2003,0.09500000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2004,0.09750000000000009
+b: EoL buildings +25% | F_02_04 | Mn,2005,0.10000000000000009
+b: EoL buildings +25% | F_02_04 | Mn,2006,0.10250000000000008
+b: EoL buildings +25% | F_02_04 | Mn,2007,0.1050000000000001
+b: EoL buildings +25% | F_02_04 | Mn,2008,0.1075000000000001
+b: EoL buildings +25% | F_02_04 | Mn,2009,0.11000000000000011
+b: EoL buildings +25% | F_02_04 | Mn,2010,0.1125000000000001
+b: EoL buildings +25% | F_03_00 | Fe,1980,140.91168000000002
+b: EoL buildings +25% | F_03_00 | Fe,1981,149.92896000000002
+b: EoL buildings +25% | F_03_00 | Fe,1982,158.94624
+b: EoL buildings +25% | F_03_00 | Fe,1983,167.96352
+b: EoL buildings +25% | F_03_00 | Fe,1984,176.9808
+b: EoL buildings +25% | F_03_00 | Fe,1985,185.99808
+b: EoL buildings +25% | F_03_00 | Fe,1986,195.01536
+b: EoL buildings +25% | F_03_00 | Fe,1987,204.03264
+b: EoL buildings +25% | F_03_00 | Fe,1988,213.04992
+b: EoL buildings +25% | F_03_00 | Fe,1989,222.06719999999999
+b: EoL buildings +25% | F_03_00 | Fe,1990,231.08447999999999
+b: EoL buildings +25% | F_03_00 | Fe,1991,240.10175999999996
+b: EoL buildings +25% | F_03_00 | Fe,1992,249.11903999999996
+b: EoL buildings +25% | F_03_00 | Fe,1993,258.13632
+b: EoL buildings +25% | F_03_00 | Fe,1994,267.1536
+b: EoL buildings +25% | F_03_00 | Fe,1995,276.17088
+b: EoL buildings +25% | F_03_00 | Fe,1996,285.18816
+b: EoL buildings +25% | F_03_00 | Fe,1997,294.20544
+b: EoL buildings +25% | F_03_00 | Fe,1998,303.22272
+b: EoL buildings +25% | F_03_00 | Fe,1999,312.23999999999995
+b: EoL buildings +25% | F_03_00 | Fe,2000,321.25728000000004
+b: EoL buildings +25% | F_03_00 | Fe,2001,330.27456
+b: EoL buildings +25% | F_03_00 | Fe,2002,339.29184000000004
+b: EoL buildings +25% | F_03_00 | Fe,2003,348.30912
+b: EoL buildings +25% | F_03_00 | Fe,2004,357.3264
+b: EoL buildings +25% | F_03_00 | Fe,2005,366.34368
+b: EoL buildings +25% | F_03_00 | Fe,2006,375.36096
+b: EoL buildings +25% | F_03_00 | Fe,2007,384.37823999999995
+b: EoL buildings +25% | F_03_00 | Fe,2008,393.39552
+b: EoL buildings +25% | F_03_00 | Fe,2009,402.41279999999995
+b: EoL buildings +25% | F_03_00 | Fe,2010,411.43008
+b: EoL buildings +25% | F_03_00 | Cu,1980,0.3675
+b: EoL buildings +25% | F_03_00 | Cu,1981,0.384
+b: EoL buildings +25% | F_03_00 | Cu,1982,0.4005
+b: EoL buildings +25% | F_03_00 | Cu,1983,0.41700000000000004
+b: EoL buildings +25% | F_03_00 | Cu,1984,0.4335
+b: EoL buildings +25% | F_03_00 | Cu,1985,0.44999999999999996
+b: EoL buildings +25% | F_03_00 | Cu,1986,0.4665
+b: EoL buildings +25% | F_03_00 | Cu,1987,0.48300000000000004
+b: EoL buildings +25% | F_03_00 | Cu,1988,0.49949999999999994
+b: EoL buildings +25% | F_03_00 | Cu,1989,0.516
+b: EoL buildings +25% | F_03_00 | Cu,1990,0.5325
+b: EoL buildings +25% | F_03_00 | Cu,1991,0.5489999999999999
+b: EoL buildings +25% | F_03_00 | Cu,1992,0.5655
+b: EoL buildings +25% | F_03_00 | Cu,1993,0.5820000000000001
+b: EoL buildings +25% | F_03_00 | Cu,1994,0.5985
+b: EoL buildings +25% | F_03_00 | Cu,1995,0.615
+b: EoL buildings +25% | F_03_00 | Cu,1996,0.6315
+b: EoL buildings +25% | F_03_00 | Cu,1997,0.6479999999999999
+b: EoL buildings +25% | F_03_00 | Cu,1998,0.6645
+b: EoL buildings +25% | F_03_00 | Cu,1999,0.681
+b: EoL buildings +25% | F_03_00 | Cu,2000,0.6975
+b: EoL buildings +25% | F_03_00 | Cu,2001,0.714
+b: EoL buildings +25% | F_03_00 | Cu,2002,0.7304999999999999
+b: EoL buildings +25% | F_03_00 | Cu,2003,0.747
+b: EoL buildings +25% | F_03_00 | Cu,2004,0.7635000000000001
+b: EoL buildings +25% | F_03_00 | Cu,2005,0.78
+b: EoL buildings +25% | F_03_00 | Cu,2006,0.7965
+b: EoL buildings +25% | F_03_00 | Cu,2007,0.813
+b: EoL buildings +25% | F_03_00 | Cu,2008,0.8294999999999999
+b: EoL buildings +25% | F_03_00 | Cu,2009,0.8460000000000001
+b: EoL buildings +25% | F_03_00 | Cu,2010,0.8625
+b: EoL buildings +25% | F_03_00 | Mn,1980,0.71275
+b: EoL buildings +25% | F_03_00 | Mn,1981,0.748
+b: EoL buildings +25% | F_03_00 | Mn,1982,0.78325
+b: EoL buildings +25% | F_03_00 | Mn,1983,0.8185
+b: EoL buildings +25% | F_03_00 | Mn,1984,0.85375
+b: EoL buildings +25% | F_03_00 | Mn,1985,0.889
+b: EoL buildings +25% | F_03_00 | Mn,1986,0.92425
+b: EoL buildings +25% | F_03_00 | Mn,1987,0.9595
+b: EoL buildings +25% | F_03_00 | Mn,1988,0.99475
+b: EoL buildings +25% | F_03_00 | Mn,1989,1.03
+b: EoL buildings +25% | F_03_00 | Mn,1990,1.06525
+b: EoL buildings +25% | F_03_00 | Mn,1991,1.1005
+b: EoL buildings +25% | F_03_00 | Mn,1992,1.13575
+b: EoL buildings +25% | F_03_00 | Mn,1993,1.1710000000000003
+b: EoL buildings +25% | F_03_00 | Mn,1994,1.20625
+b: EoL buildings +25% | F_03_00 | Mn,1995,1.2415
+b: EoL buildings +25% | F_03_00 | Mn,1996,1.27675
+b: EoL buildings +25% | F_03_00 | Mn,1997,1.3120000000000003
+b: EoL buildings +25% | F_03_00 | Mn,1998,1.3472500000000003
+b: EoL buildings +25% | F_03_00 | Mn,1999,1.3825
+b: EoL buildings +25% | F_03_00 | Mn,2000,1.41775
+b: EoL buildings +25% | F_03_00 | Mn,2001,1.453
+b: EoL buildings +25% | F_03_00 | Mn,2002,1.4882500000000003
+b: EoL buildings +25% | F_03_00 | Mn,2003,1.5235
+b: EoL buildings +25% | F_03_00 | Mn,2004,1.5587499999999999
+b: EoL buildings +25% | F_03_00 | Mn,2005,1.594
+b: EoL buildings +25% | F_03_00 | Mn,2006,1.6292499999999999
+b: EoL buildings +25% | F_03_00 | Mn,2007,1.6645
+b: EoL buildings +25% | F_03_00 | Mn,2008,1.69975
+b: EoL buildings +25% | F_03_00 | Mn,2009,1.7349999999999999
+b: EoL buildings +25% | F_03_00 | Mn,2010,1.7702499999999999
+b: EoL buildings +25% | F_03_05 | Fe,1980,5.871320000000006
+b: EoL buildings +25% | F_03_05 | Fe,1981,6.247040000000006
+b: EoL buildings +25% | F_03_05 | Fe,1982,6.622760000000006
+b: EoL buildings +25% | F_03_05 | Fe,1983,6.998480000000006
+b: EoL buildings +25% | F_03_05 | Fe,1984,7.374200000000006
+b: EoL buildings +25% | F_03_05 | Fe,1985,7.749920000000007
+b: EoL buildings +25% | F_03_05 | Fe,1986,8.125640000000008
+b: EoL buildings +25% | F_03_05 | Fe,1987,8.501360000000007
+b: EoL buildings +25% | F_03_05 | Fe,1988,8.877080000000008
+b: EoL buildings +25% | F_03_05 | Fe,1989,9.252800000000008
+b: EoL buildings +25% | F_03_05 | Fe,1990,9.628520000000009
+b: EoL buildings +25% | F_03_05 | Fe,1991,10.004240000000008
+b: EoL buildings +25% | F_03_05 | Fe,1992,10.379960000000008
+b: EoL buildings +25% | F_03_05 | Fe,1993,10.755680000000009
+b: EoL buildings +25% | F_03_05 | Fe,1994,11.131400000000008
+b: EoL buildings +25% | F_03_05 | Fe,1995,11.50712000000001
+b: EoL buildings +25% | F_03_05 | Fe,1996,11.882840000000009
+b: EoL buildings +25% | F_03_05 | Fe,1997,12.258560000000012
+b: EoL buildings +25% | F_03_05 | Fe,1998,12.63428000000001
+b: EoL buildings +25% | F_03_05 | Fe,1999,13.010000000000009
+b: EoL buildings +25% | F_03_05 | Fe,2000,13.385720000000013
+b: EoL buildings +25% | F_03_05 | Fe,2001,13.761440000000013
+b: EoL buildings +25% | F_03_05 | Fe,2002,14.137160000000014
+b: EoL buildings +25% | F_03_05 | Fe,2003,14.512880000000013
+b: EoL buildings +25% | F_03_05 | Fe,2004,14.888600000000013
+b: EoL buildings +25% | F_03_05 | Fe,2005,15.264320000000014
+b: EoL buildings +25% | F_03_05 | Fe,2006,15.640040000000013
+b: EoL buildings +25% | F_03_05 | Fe,2007,16.01576000000001
+b: EoL buildings +25% | F_03_05 | Fe,2008,16.391480000000012
+b: EoL buildings +25% | F_03_05 | Fe,2009,16.767200000000013
+b: EoL buildings +25% | F_03_05 | Fe,2010,17.142920000000014
+b: EoL buildings +25% | F_03_05 | Cu,1980,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1981,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1982,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1983,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1984,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1985,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1986,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1987,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1988,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1989,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1990,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1991,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1992,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1993,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1994,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1995,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1996,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1997,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1998,0.0
+b: EoL buildings +25% | F_03_05 | Cu,1999,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2000,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2001,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2002,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2003,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2004,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2005,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2006,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2007,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2008,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2009,0.0
+b: EoL buildings +25% | F_03_05 | Cu,2010,0.0
+b: EoL buildings +25% | F_03_05 | Mn,1980,0.71275
+b: EoL buildings +25% | F_03_05 | Mn,1981,0.748
+b: EoL buildings +25% | F_03_05 | Mn,1982,0.78325
+b: EoL buildings +25% | F_03_05 | Mn,1983,0.8185
+b: EoL buildings +25% | F_03_05 | Mn,1984,0.85375
+b: EoL buildings +25% | F_03_05 | Mn,1985,0.889
+b: EoL buildings +25% | F_03_05 | Mn,1986,0.92425
+b: EoL buildings +25% | F_03_05 | Mn,1987,0.9595
+b: EoL buildings +25% | F_03_05 | Mn,1988,0.99475
+b: EoL buildings +25% | F_03_05 | Mn,1989,1.03
+b: EoL buildings +25% | F_03_05 | Mn,1990,1.06525
+b: EoL buildings +25% | F_03_05 | Mn,1991,1.1005
+b: EoL buildings +25% | F_03_05 | Mn,1992,1.13575
+b: EoL buildings +25% | F_03_05 | Mn,1993,1.1710000000000003
+b: EoL buildings +25% | F_03_05 | Mn,1994,1.20625
+b: EoL buildings +25% | F_03_05 | Mn,1995,1.2415
+b: EoL buildings +25% | F_03_05 | Mn,1996,1.27675
+b: EoL buildings +25% | F_03_05 | Mn,1997,1.3120000000000003
+b: EoL buildings +25% | F_03_05 | Mn,1998,1.3472500000000003
+b: EoL buildings +25% | F_03_05 | Mn,1999,1.3825
+b: EoL buildings +25% | F_03_05 | Mn,2000,1.41775
+b: EoL buildings +25% | F_03_05 | Mn,2001,1.453
+b: EoL buildings +25% | F_03_05 | Mn,2002,1.4882500000000003
+b: EoL buildings +25% | F_03_05 | Mn,2003,1.5235
+b: EoL buildings +25% | F_03_05 | Mn,2004,1.5587499999999999
+b: EoL buildings +25% | F_03_05 | Mn,2005,1.594
+b: EoL buildings +25% | F_03_05 | Mn,2006,1.6292499999999999
+b: EoL buildings +25% | F_03_05 | Mn,2007,1.6645
+b: EoL buildings +25% | F_03_05 | Mn,2008,1.69975
+b: EoL buildings +25% | F_03_05 | Mn,2009,1.7349999999999999
+b: EoL buildings +25% | F_03_05 | Mn,2010,1.7702499999999999

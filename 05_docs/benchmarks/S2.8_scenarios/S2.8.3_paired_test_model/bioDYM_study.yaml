@@ -1,0 +1,84 @@
+name: analytic
+model:
+  start_year: 2020
+  end_year: 2035
+  elements:
+  - material
+  run_scenario_analysis: true
+  run_monte_carlo: false
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  mc_iterations: 600
+  mc_seed: '42'
+  selected_scenarios:
+  - MoreKeep
+  - ''
+  - ''
+  - ''
+  - ''
+processes:
+- id: 0
+  name: Source
+  logic: Input
+- id: 1
+  name: Split
+  logic: Splitter
+  tc_config: Static
+- id: 2
+  name: Keep
+  logic: Pass-through
+  stock: Stock
+- id: 3
+  name: Lose
+  logic: Pass-through
+  stock: Stock
+flows:
+- id: F_00_01
+  name: in
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: keep
+  from_process: 1
+  to_process: 2
+- id: F_01_03
+  name: lose
+  from_process: 1
+  to_process: 3
+transfer_coefficients:
+- process_id: 1
+  flow_id: F_01_02
+  values:
+    material: 0.6
+- process_id: 1
+  flow_id: F_01_03
+  values:
+    material: 0.4
+flow_data:
+- flow_id: F_00_01
+  values:
+    2020: 100.0
+    2035: 100.0
+flow_compositions:
+- flow_id: F_00_01
+  values:
+    material: 1.0
+scenarios:
+- name: MoreKeep
+  run_mc: true
+  modifications:
+  - parameter_name: TC_E1_01_02
+    parameter_type: TC
+    operation: replace
+    new_value: 0.8
+  - parameter_name: TC_E1_01_03
+    parameter_type: TC
+    operation: replace
+    new_value: 0.19999999999999996
+mc_parameters:
+- parameter_id: F_00_01
+  enabled: true
+  distribution: normal
+  mean: 1.0
+  std: 0.15
+  operation: multiply

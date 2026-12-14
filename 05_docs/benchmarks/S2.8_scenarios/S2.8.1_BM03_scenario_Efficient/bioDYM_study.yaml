@@ -1,0 +1,1681 @@
+schema_version: '1.0'
+name: BM03_ODYM_T6_MaTrace_Steel
+description: 'Benchmark BM03 - complete rebuild of ODYM tutorial 6 (MaTrace steel;
+  Pauliuk, ODYM; Nakamura et al. 2014, DOI 10.1021/es500820h): how is the automotive
+  steel consumed in 2020 dispersed over other applications, and what is its half-life
+  in the technosphere? 2020-2301, unit Mt, element Fe; two scenarios.
+
+
+  All nine ODYM processes under their original names. ODYM''s dimensions become one
+  process per item: Use phase, Waste mgt. industries and Manufacturing per good (vehicles,
+  machinery, construction, products and other), Waste_Scrap markets per scrap type
+  (heavy melt, shred), Secondary metal market per steel grade (construction grade,
+  automotive). Product markets, EoL products trade and Recycling_Remelting route by
+  origin with input-specific transfer coefficients. ODYM solves the fabrication-scrap
+  loop with a hand-derived matrix equation; bioDYM''s solver closes it in every year.
+
+
+  Baseline = scenario BAU (270.6371 Mt automotive steel into vehicles in 2020). Scenario
+  ''Efficient'' (23 modifications, taken from ODYM''s Efficient parameters): higher
+  EoL recovery, fabrication scrap halved, heavy-melt remelting yield 0.97, shred remelted
+  to automotive steel that goes back into vehicles (closed loop), 224.5398 Mt in 2020.
+
+
+  What you should see
+
+  Total steel in use: BAU 270.64 Mt in 2020, 182.89 Mt in 2100, stock below half in
+  2195; Efficient 224.54 Mt in 2020, 155.72 Mt in 2100, below half in 2205. All flows
+  and stocks agree with ODYM (summed over ODYM''s dimensions). ''Products and other''
+  carries no steel in either scenario.'
+group: Benchmarks
+readonly: true
+model:
+  start_year: 2020
+  end_year: 2301
+  elements:
+  - material
+  unit_of_measurement: Mt
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: true
+  run_fomp_calculation: false
+  run_monte_carlo: false
+  mc_iterations: 1000
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 500
+  solver_rtol: 1.0e-12
+  solver_atol: 1.0e-12
+  run_scenario_analysis: true
+  selected_scenarios:
+  - Efficient
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 1
+  name: Product markets
+  logic: Splitter_InputSpecific
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 2
+  name: Use phase – vehicles
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    components: []
+    categories:
+    - name: vehicles
+      inflow_split: 1.0
+      lifetime_type: LogNormal
+      lifetime_mean: 20.0
+      lifetime_std: 20.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 3
+  name: Use phase – machinery
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    components: []
+    categories:
+    - name: machinery
+      inflow_split: 1.0
+      lifetime_type: LogNormal
+      lifetime_mean: 30.0
+      lifetime_std: 30.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 4
+  name: Use phase – construction
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    components: []
+    categories:
+    - name: construction
+      inflow_split: 1.0
+      lifetime_type: LogNormal
+      lifetime_mean: 75.0
+      lifetime_std: 75.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 5
+  name: Use phase – products and other
+  logic: DSM
+  stock: Stock
+  tc_config: Static
+  fomp: null
+  dsm:
+    ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    components: []
+    categories:
+    - name: products and other
+      inflow_split: 1.0
+      lifetime_type: LogNormal
+      lifetime_mean: 15.0
+      lifetime_std: 15.0
+      lifetime_shape: null
+      lifetime_scale: null
+      component_lifetimes: {}
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 6
+  name: EoL products trade
+  logic: Splitter_InputSpecific
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 7
+  name: Waste mgt. industries – vehicles
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 8
+  name: Waste mgt. industries – machinery
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 9
+  name: Waste mgt. industries – construction
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 10
+  name: Waste mgt. industries – products and other
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 11
+  name: Waste_Scrap markets – heavy melt
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 12
+  name: Waste_Scrap markets – shred
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 13
+  name: Recycling_Remelting
+  logic: Splitter_InputSpecific
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 14
+  name: Secondary metal market – construction grade steel
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 15
+  name: Secondary metal market – automotive steel
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 16
+  name: Manufacturing – vehicles
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 17
+  name: Manufacturing – machinery
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 18
+  name: Manufacturing – construction
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 19
+  name: Manufacturing – products and other
+  logic: Splitter
+  stock: No_Stock
+  tc_config: Static
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: Final consumption of steel (to Product markets)
+  from_process: 0
+  to_process: 1
+- id: F_01_02
+  name: Final consumption vehicles (to Use phase – vehicles)
+  from_process: 1
+  to_process: 2
+- id: F_01_03
+  name: Final consumption machinery (to Use phase – machinery)
+  from_process: 1
+  to_process: 3
+- id: F_01_04
+  name: Final consumption construction (to Use phase – construction)
+  from_process: 1
+  to_process: 4
+- id: F_01_05
+  name: Final consumption products and other (to Use phase – products and other)
+  from_process: 1
+  to_process: 5
+- id: F_02_06
+  name: EoL vehicles (to EoL products trade)
+  from_process: 2
+  to_process: 6
+- id: F_03_06
+  name: EoL machinery (to EoL products trade)
+  from_process: 3
+  to_process: 6
+- id: F_04_06
+  name: EoL construction (to EoL products trade)
+  from_process: 4
+  to_process: 6
+- id: F_05_06
+  name: EoL products and other (to EoL products trade)
+  from_process: 5
+  to_process: 6
+- id: F_06_07
+  name: EoL vehicles (to Waste mgt. industries – vehicles)
+  from_process: 6
+  to_process: 7
+- id: F_06_08
+  name: EoL machinery (to Waste mgt. industries – machinery)
+  from_process: 6
+  to_process: 8
+- id: F_06_09
+  name: EoL construction (to Waste mgt. industries – construction)
+  from_process: 6
+  to_process: 9
+- id: F_06_10
+  name: EoL products and other (to Waste mgt. industries – products and other)
+  from_process: 6
+  to_process: 10
+- id: F_07_11
+  name: Postconsumer heavy melt scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 7
+  to_process: 11
+- id: F_07_12
+  name: Postconsumer shred scrap (to Waste_Scrap markets – shred)
+  from_process: 7
+  to_process: 12
+- id: F_07_00
+  name: Recovery loss (to Environment)
+  from_process: 7
+  to_process: 0
+- id: F_08_11
+  name: Postconsumer heavy melt scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 8
+  to_process: 11
+- id: F_08_12
+  name: Postconsumer shred scrap (to Waste_Scrap markets – shred)
+  from_process: 8
+  to_process: 12
+- id: F_08_00
+  name: Recovery loss (to Environment)
+  from_process: 8
+  to_process: 0
+- id: F_09_11
+  name: Postconsumer heavy melt scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 9
+  to_process: 11
+- id: F_09_12
+  name: Postconsumer shred scrap (to Waste_Scrap markets – shred)
+  from_process: 9
+  to_process: 12
+- id: F_09_00
+  name: Recovery loss (to Environment)
+  from_process: 9
+  to_process: 0
+- id: F_10_11
+  name: Postconsumer heavy melt scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 10
+  to_process: 11
+- id: F_10_12
+  name: Postconsumer shred scrap (to Waste_Scrap markets – shred)
+  from_process: 10
+  to_process: 12
+- id: F_10_00
+  name: Recovery loss (to Environment)
+  from_process: 10
+  to_process: 0
+- id: F_11_13
+  name: Heavy melt scrap for remelting (to Recycling_Remelting)
+  from_process: 11
+  to_process: 13
+- id: F_12_13
+  name: Shred scrap for remelting (to Recycling_Remelting)
+  from_process: 12
+  to_process: 13
+- id: F_13_14
+  name: Secondary construction grade steel (to Secondary metal market – construction
+    grade steel)
+  from_process: 13
+  to_process: 14
+- id: F_13_15
+  name: Secondary automotive steel (to Secondary metal market – automotive steel)
+  from_process: 13
+  to_process: 15
+- id: F_13_00
+  name: Remelting loss (to Environment)
+  from_process: 13
+  to_process: 0
+- id: F_14_16
+  name: Secondary construction grade steel (to Manufacturing – vehicles)
+  from_process: 14
+  to_process: 16
+- id: F_14_17
+  name: Secondary construction grade steel (to Manufacturing – machinery)
+  from_process: 14
+  to_process: 17
+- id: F_14_18
+  name: Secondary construction grade steel (to Manufacturing – construction)
+  from_process: 14
+  to_process: 18
+- id: F_14_19
+  name: Secondary construction grade steel (to Manufacturing – products and other)
+  from_process: 14
+  to_process: 19
+- id: F_15_16
+  name: Secondary automotive steel (to Manufacturing – vehicles)
+  from_process: 15
+  to_process: 16
+- id: F_15_17
+  name: Secondary automotive steel (to Manufacturing – machinery)
+  from_process: 15
+  to_process: 17
+- id: F_15_18
+  name: Secondary automotive steel (to Manufacturing – construction)
+  from_process: 15
+  to_process: 18
+- id: F_15_19
+  name: Secondary automotive steel (to Manufacturing – products and other)
+  from_process: 15
+  to_process: 19
+- id: F_16_01
+  name: Manufactured vehicles (to Product markets)
+  from_process: 16
+  to_process: 1
+- id: F_16_11
+  name: Fabrication scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 16
+  to_process: 11
+- id: F_17_01
+  name: Manufactured machinery (to Product markets)
+  from_process: 17
+  to_process: 1
+- id: F_17_11
+  name: Fabrication scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 17
+  to_process: 11
+- id: F_18_01
+  name: Manufactured construction (to Product markets)
+  from_process: 18
+  to_process: 1
+- id: F_18_11
+  name: Fabrication scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 18
+  to_process: 11
+- id: F_19_01
+  name: Manufactured products and other (to Product markets)
+  from_process: 19
+  to_process: 1
+- id: F_19_11
+  name: Fabrication scrap (to Waste_Scrap markets – heavy melt)
+  from_process: 19
+  to_process: 11
+transfer_coefficients:
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_00_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_00_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_00_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_00_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_16_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_16_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_16_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_16_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_17_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_17_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_17_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_17_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_18_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_18_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_18_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_18_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_02
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_19_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_03
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_19_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_04
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_19_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 1
+  flow_id: F_01_05
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_19_01
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 2
+  flow_id: F_02_06
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 3
+  flow_id: F_03_06
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 4
+  flow_id: F_04_06
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 5
+  flow_id: F_05_06
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_07
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_02_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_08
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_02_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_09
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_02_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_10
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_02_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_07
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_03_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_08
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_03_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_09
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_03_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_10
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_03_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_07
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_04_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_08
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_04_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_09
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_04_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_10
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_04_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_07
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_05_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_08
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_05_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_09
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_05_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 6
+  flow_id: F_06_10
+  tc_type: static
+  values:
+    material: 1.0
+  inflow_id: F_05_06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 7
+  flow_id: F_07_11
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 7
+  flow_id: F_07_12
+  tc_type: static
+  values:
+    material: 0.85
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 7
+  flow_id: F_07_00
+  tc_type: static
+  values:
+    material: 0.15000000000000002
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 8
+  flow_id: F_08_11
+  tc_type: static
+  values:
+    material: 0.9
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 8
+  flow_id: F_08_12
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 8
+  flow_id: F_08_00
+  tc_type: static
+  values:
+    material: 0.09999999999999998
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 9
+  flow_id: F_09_11
+  tc_type: static
+  values:
+    material: 0.85
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 9
+  flow_id: F_09_12
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 9
+  flow_id: F_09_00
+  tc_type: static
+  values:
+    material: 0.15000000000000002
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 10
+  flow_id: F_10_11
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 10
+  flow_id: F_10_12
+  tc_type: static
+  values:
+    material: 0.6
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 10
+  flow_id: F_10_00
+  tc_type: static
+  values:
+    material: 0.4
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 11
+  flow_id: F_11_13
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 12
+  flow_id: F_12_13
+  tc_type: static
+  values:
+    material: 1.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_14
+  tc_type: static
+  values:
+    material: 0.94
+  inflow_id: F_11_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_15
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_11_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_00
+  tc_type: static
+  values:
+    material: 0.06000000000000005
+  inflow_id: F_11_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_14
+  tc_type: static
+  values:
+    material: 0.94
+  inflow_id: F_12_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_15
+  tc_type: static
+  values:
+    material: 0.0
+  inflow_id: F_12_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 13
+  flow_id: F_13_00
+  tc_type: static
+  values:
+    material: 0.06000000000000005
+  inflow_id: F_12_13
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 14
+  flow_id: F_14_16
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 14
+  flow_id: F_14_17
+  tc_type: static
+  values:
+    material: 0.22797927461139897
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 14
+  flow_id: F_14_18
+  tc_type: static
+  values:
+    material: 0.772020725388601
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 14
+  flow_id: F_14_19
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 15
+  flow_id: F_15_16
+  tc_type: static
+  values:
+    material: 0.439873417721519
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 15
+  flow_id: F_15_17
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 15
+  flow_id: F_15_18
+  tc_type: static
+  values:
+    material: 0.0
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 15
+  flow_id: F_15_19
+  tc_type: static
+  values:
+    material: 0.560126582278481
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 16
+  flow_id: F_16_01
+  tc_type: static
+  values:
+    material: 0.69
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 16
+  flow_id: F_16_11
+  tc_type: static
+  values:
+    material: 0.31
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 17
+  flow_id: F_17_01
+  tc_type: static
+  values:
+    material: 0.8
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 17
+  flow_id: F_17_11
+  tc_type: static
+  values:
+    material: 0.2
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 18
+  flow_id: F_18_01
+  tc_type: static
+  values:
+    material: 0.94
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 18
+  flow_id: F_18_11
+  tc_type: static
+  values:
+    material: 0.06
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 19
+  flow_id: F_19_01
+  tc_type: static
+  values:
+    material: 0.77
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  process_id: 19
+  flow_id: F_19_11
+  tc_type: static
+  values:
+    material: 0.23
+element_hierarchy: []
+flow_compositions:
+- ref: ''
+  refs: []
+  flow_id: F_00_01
+  values:
+    material: 1.0
+flow_data:
+- ref: ODYMTutorial6
+  refs:
+  - ODYMTutorial6
+  flow_id: F_00_01
+  element: material
+  values:
+    '2020': 270.6371031543805
+    '2021': 0.0
+    '2022': 0.0
+    '2023': 0.0
+    '2024': 0.0
+    '2025': 0.0
+    '2026': 0.0
+    '2027': 0.0
+    '2028': 0.0
+    '2029': 0.0
+    '2030': 0.0
+    '2031': 0.0
+    '2032': 0.0
+    '2033': 0.0
+    '2034': 0.0
+    '2035': 0.0
+    '2036': 0.0
+    '2037': 0.0
+    '2038': 0.0
+    '2039': 0.0
+    '2040': 0.0
+    '2041': 0.0
+    '2042': 0.0
+    '2043': 0.0
+    '2044': 0.0
+    '2045': 0.0
+    '2046': 0.0
+    '2047': 0.0
+    '2048': 0.0
+    '2049': 0.0
+    '2050': 0.0
+    '2051': 0.0
+    '2052': 0.0
+    '2053': 0.0
+    '2054': 0.0
+    '2055': 0.0
+    '2056': 0.0
+    '2057': 0.0
+    '2058': 0.0
+    '2059': 0.0
+    '2060': 0.0
+    '2061': 0.0
+    '2062': 0.0
+    '2063': 0.0
+    '2064': 0.0
+    '2065': 0.0
+    '2066': 0.0
+    '2067': 0.0
+    '2068': 0.0
+    '2069': 0.0
+    '2070': 0.0
+    '2071': 0.0
+    '2072': 0.0
+    '2073': 0.0
+    '2074': 0.0
+    '2075': 0.0
+    '2076': 0.0
+    '2077': 0.0
+    '2078': 0.0
+    '2079': 0.0
+    '2080': 0.0
+    '2081': 0.0
+    '2082': 0.0
+    '2083': 0.0
+    '2084': 0.0
+    '2085': 0.0
+    '2086': 0.0
+    '2087': 0.0
+    '2088': 0.0
+    '2089': 0.0
+    '2090': 0.0
+    '2091': 0.0
+    '2092': 0.0
+    '2093': 0.0
+    '2094': 0.0
+    '2095': 0.0
+    '2096': 0.0
+    '2097': 0.0
+    '2098': 0.0
+    '2099': 0.0
+    '2100': 0.0
+    '2101': 0.0
+    '2102': 0.0
+    '2103': 0.0
+    '2104': 0.0
+    '2105': 0.0
+    '2106': 0.0
+    '2107': 0.0
+    '2108': 0.0
+    '2109': 0.0
+    '2110': 0.0
+    '2111': 0.0
+    '2112': 0.0
+    '2113': 0.0
+    '2114': 0.0
+    '2115': 0.0
+    '2116': 0.0
+    '2117': 0.0
+    '2118': 0.0
+    '2119': 0.0
+    '2120': 0.0
+    '2121': 0.0
+    '2122': 0.0
+    '2123': 0.0
+    '2124': 0.0
+    '2125': 0.0
+    '2126': 0.0
+    '2127': 0.0
+    '2128': 0.0
+    '2129': 0.0
+    '2130': 0.0
+    '2131': 0.0
+    '2132': 0.0
+    '2133': 0.0
+    '2134': 0.0
+    '2135': 0.0
+    '2136': 0.0
+    '2137': 0.0
+    '2138': 0.0
+    '2139': 0.0
+    '2140': 0.0
+    '2141': 0.0
+    '2142': 0.0
+    '2143': 0.0
+    '2144': 0.0
+    '2145': 0.0
+    '2146': 0.0
+    '2147': 0.0
+    '2148': 0.0
+    '2149': 0.0
+    '2150': 0.0
+    '2151': 0.0
+    '2152': 0.0
+    '2153': 0.0
+    '2154': 0.0
+    '2155': 0.0
+    '2156': 0.0
+    '2157': 0.0
+    '2158': 0.0
+    '2159': 0.0
+    '2160': 0.0
+    '2161': 0.0
+    '2162': 0.0
+    '2163': 0.0
+    '2164': 0.0
+    '2165': 0.0
+    '2166': 0.0
+    '2167': 0.0
+    '2168': 0.0
+    '2169': 0.0
+    '2170': 0.0
+    '2171': 0.0
+    '2172': 0.0
+    '2173': 0.0
+    '2174': 0.0
+    '2175': 0.0
+    '2176': 0.0
+    '2177': 0.0
+    '2178': 0.0
+    '2179': 0.0
+    '2180': 0.0
+    '2181': 0.0
+    '2182': 0.0
+    '2183': 0.0
+    '2184': 0.0
+    '2185': 0.0
+    '2186': 0.0
+    '2187': 0.0
+    '2188': 0.0
+    '2189': 0.0
+    '2190': 0.0
+    '2191': 0.0
+    '2192': 0.0
+    '2193': 0.0
+    '2194': 0.0
+    '2195': 0.0
+    '2196': 0.0
+    '2197': 0.0
+    '2198': 0.0
+    '2199': 0.0
+    '2200': 0.0
+    '2201': 0.0
+    '2202': 0.0
+    '2203': 0.0
+    '2204': 0.0
+    '2205': 0.0
+    '2206': 0.0
+    '2207': 0.0
+    '2208': 0.0
+    '2209': 0.0
+    '2210': 0.0
+    '2211': 0.0
+    '2212': 0.0
+    '2213': 0.0
+    '2214': 0.0
+    '2215': 0.0
+    '2216': 0.0
+    '2217': 0.0
+    '2218': 0.0
+    '2219': 0.0
+    '2220': 0.0
+    '2221': 0.0
+    '2222': 0.0
+    '2223': 0.0
+    '2224': 0.0
+    '2225': 0.0
+    '2226': 0.0
+    '2227': 0.0
+    '2228': 0.0
+    '2229': 0.0
+    '2230': 0.0
+    '2231': 0.0
+    '2232': 0.0
+    '2233': 0.0
+    '2234': 0.0
+    '2235': 0.0
+    '2236': 0.0
+    '2237': 0.0
+    '2238': 0.0
+    '2239': 0.0
+    '2240': 0.0
+    '2241': 0.0
+    '2242': 0.0
+    '2243': 0.0
+    '2244': 0.0
+    '2245': 0.0
+    '2246': 0.0
+    '2247': 0.0
+    '2248': 0.0
+    '2249': 0.0
+    '2250': 0.0
+    '2251': 0.0
+    '2252': 0.0
+    '2253': 0.0
+    '2254': 0.0
+    '2255': 0.0
+    '2256': 0.0
+    '2257': 0.0
+    '2258': 0.0
+    '2259': 0.0
+    '2260': 0.0
+    '2261': 0.0
+    '2262': 0.0
+    '2263': 0.0
+    '2264': 0.0
+    '2265': 0.0
+    '2266': 0.0
+    '2267': 0.0
+    '2268': 0.0
+    '2269': 0.0
+    '2270': 0.0
+    '2271': 0.0
+    '2272': 0.0
+    '2273': 0.0
+    '2274': 0.0
+    '2275': 0.0
+    '2276': 0.0
+    '2277': 0.0
+    '2278': 0.0
+    '2279': 0.0
+    '2280': 0.0
+    '2281': 0.0
+    '2282': 0.0
+    '2283': 0.0
+    '2284': 0.0
+    '2285': 0.0
+    '2286': 0.0
+    '2287': 0.0
+    '2288': 0.0
+    '2289': 0.0
+    '2290': 0.0
+    '2291': 0.0
+    '2292': 0.0
+    '2293': 0.0
+    '2294': 0.0
+    '2295': 0.0
+    '2296': 0.0
+    '2297': 0.0
+    '2298': 0.0
+    '2299': 0.0
+    '2300': 0.0
+    '2301': 0.0
+bom_assembly: []
+scenarios:
+- name: Efficient
+  modifications:
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_07_12
+    parameter_type: TC
+    operation: replace
+    new_value: 0.95
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_07_00
+    parameter_type: TC
+    operation: replace
+    new_value: 0.050000000000000044
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_08_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.95
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_08_00
+    parameter_type: TC
+    operation: replace
+    new_value: 0.050000000000000044
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_09_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.9
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_09_00
+    parameter_type: TC
+    operation: replace
+    new_value: 0.09999999999999998
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_10_12
+    parameter_type: TC
+    operation: replace
+    new_value: 0.75
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_10_00
+    parameter_type: TC
+    operation: replace
+    new_value: 0.25
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_13_14_via11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.97
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_13_00_via11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.030000000000000027
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_13_14_via12
+    parameter_type: TC
+    operation: replace
+    new_value: 0.0
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_13_15_via12
+    parameter_type: TC
+    operation: replace
+    new_value: 0.94
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_15_16
+    parameter_type: TC
+    operation: replace
+    new_value: 1.0
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_15_19
+    parameter_type: TC
+    operation: replace
+    new_value: 0.0
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_16_01
+    parameter_type: TC
+    operation: replace
+    new_value: 0.845
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_16_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.155
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_17_01
+    parameter_type: TC
+    operation: replace
+    new_value: 0.9
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_17_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.1
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_18_01
+    parameter_type: TC
+    operation: replace
+    new_value: 0.97
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_18_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.03
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_19_01
+    parameter_type: TC
+    operation: replace
+    new_value: 0.885
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: TC_E1_19_11
+    parameter_type: TC
+    operation: replace
+    new_value: 0.115
+    start_year: null
+    end_year: null
+  - ref: ODYMTutorial6
+    refs:
+    - ODYMTutorial6
+    parameter_name: F_00_01
+    parameter_type: Flow
+    operation: replace
+    new_value: 224.53978790814787
+    start_year: 2020
+    end_year: 2020
+mc_parameters: []
+initial_stocks: []
+references:
+- cite_key: ODYMTutorial6
+  title: ODYM Tutorial 6 (docs/tutorials/tutorial_6.ipynb), MaTrace steel
+  authors: Pauliuk (ODYM developers)
+  year: '2025'
+  item_type: software
+  doi: ''
+  note: https://github.com/IndEcol/ODYM, commit 9792c23. Input data (docs/_files/ODYM_Tutorial6_*.xlsx)
+    and reference results of this benchmark, scenarios BAU and Efficient.
+- cite_key: Pauliuk2020ODYM
+  title: 'ODYM - An open software framework for studying dynamic material systems:
+    Principles, implementation, and data structures'
+  authors: Pauliuk & Heeren (2020)
+  year: '2020'
+  item_type: article-journal
+  doi: 10.1111/jiec.12952
+  note: ''
+- cite_key: Nakamura2014MaTrace
+  title: 'MaTrace: tracing the fate of materials over time and across products in
+    open-loop recycling'
+  authors: Nakamura et al. (2014)
+  year: '2014'
+  item_type: article-journal
+  doi: 10.1021/es500820h
+  note: MaTrace method.

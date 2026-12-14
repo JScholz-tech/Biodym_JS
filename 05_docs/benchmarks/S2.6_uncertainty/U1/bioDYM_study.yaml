@@ -1,0 +1,190 @@
+bom_assembly: []
+description: 'Benchmark BM06 - uncertainty propagation, bioDYM Monte Carlo vs STAN
+  2.7 (first-order Gaussian error propagation). System of ODYM tutorial 1 (recycling
+  loop), one year: inflow a = D ~ N(100, 10) Mt/yr; waste management splits into recovered
+  material d (SHARE alpha) and output c (REMAINDER 1 - alpha, as in STAN, where c
+  follows from the balance). Loop throughput b = D/(1 - alpha).
+
+
+  This study is variant U2b: alpha ~ N(0.8, 0.03). Variants U1 (alpha fixed 0.8) and
+  U2a (alpha ~ N(0.5, 0.05)) are run by the benchmark script with the same structure.
+  Values are illustrative (the tutorial has no uncertainties).
+
+
+  What you should see
+
+  Every Monte Carlo run gives b = D/(1 - alpha) exactly; the distribution of b is
+  right-skewed, so STAN''s symmetric 95 % range (mean +- 1.96 SD) lies below the Monte
+  Carlo range.'
+element_hierarchy: []
+flow_compositions:
+- flow_id: F_00_01
+  ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  values:
+    material: 1.0
+flow_data:
+- element: material
+  flow_id: F_00_01
+  ref: ''
+  refs: []
+  values:
+    '2025': 100.0
+    '2026': 100.0
+flows:
+- from_process: 0
+  id: F_00_01
+  name: 'a: Input (to Process 1)'
+  to_process: 1
+- from_process: 1
+  id: F_01_02
+  name: 'b: Consumption (to Process 2)'
+  to_process: 2
+- from_process: 2
+  id: F_02_00
+  name: 'c: Output (to Environment)'
+  to_process: 0
+- from_process: 2
+  id: F_02_01
+  name: 'd: Recovered material (to Process 1)'
+  to_process: 1
+group: Benchmarks
+initial_stocks: []
+mc_parameters:
+- distribution: normal
+  enabled: true
+  end_year: null
+  flow_group: null
+  max: null
+  mean: 1.0
+  min: null
+  mode: null
+  operation: multiply
+  parameter_id: F_00_01
+  ref: ''
+  refs: []
+  start_year: null
+  std: 0.1
+model:
+  elements:
+  - material
+  end_year: 2026
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  mc_iterations: 5000
+  mc_record_flows: true
+  mc_seed: '42'
+  output_file: ''
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  run_monte_carlo: true
+  run_scenario_analysis: false
+  sankey_title: ''
+  selected_scenarios:
+  - ''
+  solver_atol: 1.0e-12
+  solver_max_iterations: 2000
+  solver_rtol: 1.0e-12
+  solver_strict: true
+  start_year: 2025
+  unit_of_measurement: Mt
+name: BM06_Uncertainty_STAN
+processes:
+- dsm: null
+  expected_inflow_composition: null
+  flowcap: null
+  fomp: null
+  id: 0
+  lfg: null
+  logic: Input
+  name: Environment
+  stock: Stock
+  tc_config: No TC
+- dsm: null
+  expected_inflow_composition: null
+  flowcap: null
+  fomp: null
+  id: 1
+  lfg: null
+  logic: Splitter
+  name: Production and use
+  stock: No_Stock
+  tc_config: Static
+- dsm: null
+  expected_inflow_composition: null
+  flowcap: null
+  fomp: null
+  id: 2
+  lfg: null
+  logic: Splitter_Remainder
+  name: Waste management
+  stock: No_Stock
+  tc_config: Static
+readonly: true
+references:
+- authors: Pauliuk (ODYM developers)
+  cite_key: ODYMTutorial1
+  doi: ''
+  item_type: software
+  note: https://github.com/IndEcol/ODYM, commit 9792c23 (2025-09-26). Source of all
+    input data and of the reference results of this benchmark.
+  title: ODYM Tutorial 1 (docs/tutorials/tutorial_1.ipynb)
+  year: '2025'
+- authors: Pauliuk & Heeren (2020)
+  cite_key: Pauliuk2020ODYM
+  doi: 10.1111/jiec.12952
+  item_type: article-journal
+  note: Journal of Industrial Ecology 24(3), 446-458. Framework the tutorial is written
+    for.
+  title: 'ODYM - An open software framework for studying dynamic material systems:
+    Principles, implementation, and data structures'
+  year: '2020'
+- authors: Dürrwächter et al. (2026)
+  cite_key: Durrwachter2026flodym
+  doi: 10.21105/joss.10105
+  item_type: article-journal
+  note: Journal of Open Source Software 11(119), 10105. flodym 1.0.0 ports ODYM tutorials
+    1-3 as examples 1-3.
+  title: 'flodym: A Python package for dynamic material flow analysis'
+  year: '2026'
+- authors: Cencic & Rechberger (2008)
+  cite_key: cencicMaterialFlowAnalysis2008
+  doi: ''
+  item_type: article-journal
+  note: 'STAN: Gaussian error propagation; benchmark side of BM06.'
+  title: Material flow analysis with software STAN
+  year: '2008'
+scenarios:
+- modifications: []
+  name: Scenario 1
+schema_version: '1.0'
+transfer_coefficients:
+- flow_id: F_01_02
+  process_id: 1
+  ref: ODYMTutorial1
+  refs:
+  - ODYMTutorial1
+  tc_type: static
+  values:
+    material: 1.0
+- flow_id: F_02_01
+  process_id: 2
+  ref: ''
+  refs: []
+  tc_type: static
+  time_series: []
+  values:
+    material: 0.8
+- amount: remainder
+  flow_id: F_02_00
+  process_id: 2
+  ref: ''
+  refs: []
+  tc_type: static
+  time_series: []
+  values: {}

@@ -1,0 +1,11 @@
+process_logic,function,external_benchmark,card,test_files,tests_passed,tests_failed,since
+Input,"System boundary, source",all benchmarks,all,,,,1.0.0
+Output,"System boundary, sink",all benchmarks,all,,,,1.0.0
+Pass-through,Passes flows unchanged,none,none,04_tests/test_system_setup.py,11,0,1.0.0
+Splitter,Distributes the inflow with transfer coefficients,"ODYM T1, flodym Ex1, STAN","S2.1, S2.2",04_tests/benchmarks/test_b_solver.py; 04_tests/test_solver.py,25,0,1.0.0
+Splitter_Remainder,"One share drawn, remainder follows",STAN (balance outflow),"S2.2, S2.6",04_tests/test_splitter_remainder.py,27,0,1.6.0
+Splitter_InputSpecific,Transfer coefficients per inflow,ODYM T6,S2.2,04_tests/test_input_specific_tcs.py; 04_tests/test_input_specific_cascades.py,52,0,1.5.0
+Transformer,Constituent-specific transfer coefficients,"ODYM T2, flodym Ex2",S2.1,04_tests/test_dynamic_tc_normalization.py,7,0,1.0.0
+Transformer_Remainder,Flow roles: share / pure / remainder,none,none,04_tests/test_flow_roles.py; 04_tests/test_tutorial_t33_flow_roles.py,42,0,1.6.0
+DSM,Dynamic stock with age cohorts,"ODYM T3, flodym Ex3",S2.5,04_tests/benchmarks/test_b_dsm.py,10,0,1.0.0
+FOMP,"First-order decay, one or two pools",IPCC HWP spreadsheet,S2.4,04_tests/benchmarks/test_b_fomp.py; 04_tests/test_fomp_inflow_timing.py; 04_tests/test_fomp_model.py,31,0,1.0.0

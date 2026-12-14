@@ -1,0 +1,586 @@
+schema_version: '1.0'
+name: BM05_UMP_WEEE_Composition
+description: 'Benchmark BM05 - product composition from the Urban Mine Platform (FutuRaM
+  WEEE data, consolidated composition v14.2, CC BY 4.0): WEEE_Cat6, BAU, 2025, the
+  complete tree product -> component -> material -> element (144 nodes) as parent-relative
+  shares. One flow of 1000000 units (= the UMP ppm basis) enters a collection process.
+
+
+  Element names are unique per branch (component, component__material, component__material__element):
+  bioDYM''s hierarchy is a tree, so the same element in two components (e.g. Cu in
+  PCB and in cables) is two elements; totals per element across components are aggregated
+  in post-processing.
+
+
+  What you should see
+
+  Every node of the flow carries exactly the UMP ppm value of the product (composition
+  view / sunburst).'
+group: Benchmarks
+readonly: true
+model:
+  start_year: 2025
+  end_year: 2026
+  elements:
+  - material
+  - PCB
+  - PCB__WEEEMaterialRest
+  - PCB__WEEEMaterialRest__Ag
+  - PCB__WEEEMaterialRest__Al
+  - PCB__WEEEMaterialRest__Au
+  - PCB__WEEEMaterialRest__Co
+  - PCB__WEEEMaterialRest__Cu
+  - PCB__WEEEMaterialRest__Fe
+  - PCB__WEEEMaterialRest__Ga
+  - PCB__WEEEMaterialRest__In
+  - PCB__WEEEMaterialRest__Mg
+  - PCB__WEEEMaterialRest__Nd
+  - PCB__WEEEMaterialRest__Ni
+  - PCB__WEEEMaterialRest__Pd
+  - PCB__WEEEMaterialRest__Sb
+  - PCB__WEEEMaterialRest__Sc
+  - PCB__WEEEMaterialRest__Si
+  - PCB__WEEEMaterialRest__Sn
+  - PCB__WEEEMaterialRest__Ta
+  - PCB__WEEEMaterialRest__W
+  - PCB__WEEEMaterialRest__WEEEElementRest
+  - WEEEComponentRest
+  - WEEEComponentRest__AlAndAlAlloys
+  - WEEEComponentRest__AlAndAlAlloys__Al
+  - WEEEComponentRest__AlAndAlAlloys__Fe
+  - WEEEComponentRest__AlAndAlAlloys__Mg
+  - WEEEComponentRest__AlAndAlAlloys__Si
+  - WEEEComponentRest__AlAndAlAlloys__WEEEElementRest
+  - WEEEComponentRest__CuAndCuAlloys
+  - WEEEComponentRest__CuAndCuAlloys__Cu
+  - WEEEComponentRest__CuAndCuAlloys__Sn
+  - WEEEComponentRest__CuAndCuAlloys__WEEEElementRest
+  - WEEEComponentRest__WEEEMaterialRest
+  - WEEEComponentRest__WEEEMaterialRest__Ag
+  - WEEEComponentRest__WEEEMaterialRest__Al
+  - WEEEComponentRest__WEEEMaterialRest__Au
+  - WEEEComponentRest__WEEEMaterialRest__Co
+  - WEEEComponentRest__WEEEMaterialRest__Cu
+  - WEEEComponentRest__WEEEMaterialRest__Eu
+  - WEEEComponentRest__WEEEMaterialRest__Fe
+  - WEEEComponentRest__WEEEMaterialRest__Ga
+  - WEEEComponentRest__WEEEMaterialRest__In
+  - WEEEComponentRest__WEEEMaterialRest__Mg
+  - WEEEComponentRest__WEEEMaterialRest__Ni
+  - WEEEComponentRest__WEEEMaterialRest__Pd
+  - WEEEComponentRest__WEEEMaterialRest__Sb
+  - WEEEComponentRest__WEEEMaterialRest__Si
+  - WEEEComponentRest__WEEEMaterialRest__Sn
+  - WEEEComponentRest__WEEEMaterialRest__W
+  - WEEEComponentRest__WEEEMaterialRest__WEEEElementRest
+  - WEEEComponentRest__ferrousMetals
+  - WEEEComponentRest__ferrousMetals__Fe
+  - WEEEComponentRest__ferrousMetals__Ni
+  - WEEEComponentRest__ferrousMetals__Si
+  - WEEEComponentRest__ferrousMetals__WEEEElementRest
+  - WEEEComponentRest__glassAndCeramics
+  - WEEEComponentRest__glassAndCeramics__Al
+  - WEEEComponentRest__glassAndCeramics__Si
+  - WEEEComponentRest__glassAndCeramics__WEEEElementRest
+  - WEEEComponentRest__nonCuAndAlAlloys
+  - WEEEComponentRest__nonCuAndAlAlloys__Ag
+  - WEEEComponentRest__nonCuAndAlAlloys__Al
+  - WEEEComponentRest__nonCuAndAlAlloys__Cu
+  - WEEEComponentRest__nonCuAndAlAlloys__Fe
+  - WEEEComponentRest__nonCuAndAlAlloys__Ni
+  - WEEEComponentRest__nonCuAndAlAlloys__Si
+  - WEEEComponentRest__nonCuAndAlAlloys__W
+  - WEEEComponentRest__nonCuAndAlAlloys__WEEEElementRest
+  - cables
+  - cables__WEEEMaterialRest
+  - cables__WEEEMaterialRest__Al
+  - cables__WEEEMaterialRest__Cu
+  - cables__WEEEMaterialRest__Fe
+  - cables__WEEEMaterialRest__Si
+  - cables__WEEEMaterialRest__Sn
+  - cables__WEEEMaterialRest__WEEEElementRest
+  - displayLCD
+  - displayLCD__WEEEMaterialRest
+  - displayLCD__WEEEMaterialRest__Ag
+  - displayLCD__WEEEMaterialRest__Al
+  - displayLCD__WEEEMaterialRest__Au
+  - displayLCD__WEEEMaterialRest__Cu
+  - displayLCD__WEEEMaterialRest__Fe
+  - displayLCD__WEEEMaterialRest__Ga
+  - displayLCD__WEEEMaterialRest__In
+  - displayLCD__WEEEMaterialRest__Mg
+  - displayLCD__WEEEMaterialRest__Ni
+  - displayLCD__WEEEMaterialRest__Pd
+  - displayLCD__WEEEMaterialRest__Sn
+  - displayLCD__WEEEMaterialRest__WEEEElementRest
+  - displayOther
+  - displayOther__WEEEMaterialRest
+  - displayOther__WEEEMaterialRest__WEEEElementRest
+  - driveHDD
+  - driveHDD__WEEEMaterialRest
+  - driveHDD__WEEEMaterialRest__Ag
+  - driveHDD__WEEEMaterialRest__Al
+  - driveHDD__WEEEMaterialRest__Cu
+  - driveHDD__WEEEMaterialRest__Fe
+  - driveHDD__WEEEMaterialRest__Ni
+  - driveHDD__WEEEMaterialRest__Pd
+  - driveHDD__WEEEMaterialRest__Sb
+  - driveHDD__WEEEMaterialRest__Sn
+  - driveHDD__WEEEMaterialRest__WEEEElementRest
+  - driveOther
+  - driveOther__CuAndCuAlloys
+  - driveOther__CuAndCuAlloys__Cu
+  - driveOther__CuAndCuAlloys__Sn
+  - driveOther__CuAndCuAlloys__WEEEElementRest
+  - driveOther__WEEEMaterialRest
+  - driveOther__WEEEMaterialRest__Ag
+  - driveOther__WEEEMaterialRest__Al
+  - driveOther__WEEEMaterialRest__Cu
+  - driveOther__WEEEMaterialRest__Fe
+  - driveOther__WEEEMaterialRest__Ni
+  - driveOther__WEEEMaterialRest__Pd
+  - driveOther__WEEEMaterialRest__Sb
+  - driveOther__WEEEMaterialRest__Sn
+  - driveOther__WEEEMaterialRest__WEEEElementRest
+  - driveOther__ferrousMetals
+  - driveOther__ferrousMetals__Fe
+  - driveOther__ferrousMetals__Si
+  - driveOther__ferrousMetals__WEEEElementRest
+  - gasDischargeLamp
+  - gasDischargeLamp__WEEEMaterialRest
+  - gasDischargeLamp__WEEEMaterialRest__WEEEElementRest
+  - magnetPermanent
+  - magnetPermanent__WEEEMaterialRest
+  - magnetPermanent__WEEEMaterialRest__Ag
+  - magnetPermanent__WEEEMaterialRest__Al
+  - magnetPermanent__WEEEMaterialRest__Co
+  - magnetPermanent__WEEEMaterialRest__Cu
+  - magnetPermanent__WEEEMaterialRest__Dy
+  - magnetPermanent__WEEEMaterialRest__Fe
+  - magnetPermanent__WEEEMaterialRest__Ga
+  - magnetPermanent__WEEEMaterialRest__Nd
+  - magnetPermanent__WEEEMaterialRest__Ni
+  - magnetPermanent__WEEEMaterialRest__Pr
+  - magnetPermanent__WEEEMaterialRest__Sb
+  - magnetPermanent__WEEEMaterialRest__Sm
+  - magnetPermanent__WEEEMaterialRest__Sn
+  - magnetPermanent__WEEEMaterialRest__Ta
+  - magnetPermanent__WEEEMaterialRest__W
+  - magnetPermanent__WEEEMaterialRest__WEEEElementRest
+  unit_of_measurement: ppm
+  sankey_title: ''
+  hierarchy_level_names:
+  - Product
+  - Component
+  - Material
+  - Element
+  input_file: ''
+  output_file: ''
+  run_dsm_calculation: false
+  run_fomp_calculation: false
+  run_monte_carlo: false
+  mc_iterations: 1000
+  mc_seed: '42'
+  solver_strict: true
+  solver_max_iterations: 500
+  run_scenario_analysis: false
+  selected_scenarios:
+  - ''
+processes:
+- id: 0
+  name: Environment
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+- id: 1
+  name: Collected WEEE (WEEE_Cat6)
+  logic: Output
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
+flows:
+- id: F_00_01
+  name: Collected WEEE WEEE_Cat6 (to Collected WEEE)
+  from_process: 0
+  to_process: 1
+transfer_coefficients: []
+element_hierarchy:
+- parent: material
+  children:
+  - PCB
+  - WEEEComponentRest
+  - cables
+  - displayLCD
+  - displayOther
+  - driveHDD
+  - driveOther
+  - gasDischargeLamp
+  - magnetPermanent
+- parent: PCB
+  children:
+  - PCB__WEEEMaterialRest
+- parent: PCB__WEEEMaterialRest
+  children:
+  - PCB__WEEEMaterialRest__Ag
+  - PCB__WEEEMaterialRest__Al
+  - PCB__WEEEMaterialRest__Au
+  - PCB__WEEEMaterialRest__Co
+  - PCB__WEEEMaterialRest__Cu
+  - PCB__WEEEMaterialRest__Fe
+  - PCB__WEEEMaterialRest__Ga
+  - PCB__WEEEMaterialRest__In
+  - PCB__WEEEMaterialRest__Mg
+  - PCB__WEEEMaterialRest__Nd
+  - PCB__WEEEMaterialRest__Ni
+  - PCB__WEEEMaterialRest__Pd
+  - PCB__WEEEMaterialRest__Sb
+  - PCB__WEEEMaterialRest__Sc
+  - PCB__WEEEMaterialRest__Si
+  - PCB__WEEEMaterialRest__Sn
+  - PCB__WEEEMaterialRest__Ta
+  - PCB__WEEEMaterialRest__W
+  - PCB__WEEEMaterialRest__WEEEElementRest
+- parent: WEEEComponentRest
+  children:
+  - WEEEComponentRest__AlAndAlAlloys
+  - WEEEComponentRest__CuAndCuAlloys
+  - WEEEComponentRest__WEEEMaterialRest
+  - WEEEComponentRest__ferrousMetals
+  - WEEEComponentRest__glassAndCeramics
+  - WEEEComponentRest__nonCuAndAlAlloys
+- parent: WEEEComponentRest__AlAndAlAlloys
+  children:
+  - WEEEComponentRest__AlAndAlAlloys__Al
+  - WEEEComponentRest__AlAndAlAlloys__Fe
+  - WEEEComponentRest__AlAndAlAlloys__Mg
+  - WEEEComponentRest__AlAndAlAlloys__Si
+  - WEEEComponentRest__AlAndAlAlloys__WEEEElementRest
+- parent: WEEEComponentRest__CuAndCuAlloys
+  children:
+  - WEEEComponentRest__CuAndCuAlloys__Cu
+  - WEEEComponentRest__CuAndCuAlloys__Sn
+  - WEEEComponentRest__CuAndCuAlloys__WEEEElementRest
+- parent: WEEEComponentRest__WEEEMaterialRest
+  children:
+  - WEEEComponentRest__WEEEMaterialRest__Ag
+  - WEEEComponentRest__WEEEMaterialRest__Al
+  - WEEEComponentRest__WEEEMaterialRest__Au
+  - WEEEComponentRest__WEEEMaterialRest__Co
+  - WEEEComponentRest__WEEEMaterialRest__Cu
+  - WEEEComponentRest__WEEEMaterialRest__Eu
+  - WEEEComponentRest__WEEEMaterialRest__Fe
+  - WEEEComponentRest__WEEEMaterialRest__Ga
+  - WEEEComponentRest__WEEEMaterialRest__In
+  - WEEEComponentRest__WEEEMaterialRest__Mg
+  - WEEEComponentRest__WEEEMaterialRest__Ni
+  - WEEEComponentRest__WEEEMaterialRest__Pd
+  - WEEEComponentRest__WEEEMaterialRest__Sb
+  - WEEEComponentRest__WEEEMaterialRest__Si
+  - WEEEComponentRest__WEEEMaterialRest__Sn
+  - WEEEComponentRest__WEEEMaterialRest__W
+  - WEEEComponentRest__WEEEMaterialRest__WEEEElementRest
+- parent: WEEEComponentRest__ferrousMetals
+  children:
+  - WEEEComponentRest__ferrousMetals__Fe
+  - WEEEComponentRest__ferrousMetals__Ni
+  - WEEEComponentRest__ferrousMetals__Si
+  - WEEEComponentRest__ferrousMetals__WEEEElementRest
+- parent: WEEEComponentRest__glassAndCeramics
+  children:
+  - WEEEComponentRest__glassAndCeramics__Al
+  - WEEEComponentRest__glassAndCeramics__Si
+  - WEEEComponentRest__glassAndCeramics__WEEEElementRest
+- parent: WEEEComponentRest__nonCuAndAlAlloys
+  children:
+  - WEEEComponentRest__nonCuAndAlAlloys__Ag
+  - WEEEComponentRest__nonCuAndAlAlloys__Al
+  - WEEEComponentRest__nonCuAndAlAlloys__Cu
+  - WEEEComponentRest__nonCuAndAlAlloys__Fe
+  - WEEEComponentRest__nonCuAndAlAlloys__Ni
+  - WEEEComponentRest__nonCuAndAlAlloys__Si
+  - WEEEComponentRest__nonCuAndAlAlloys__W
+  - WEEEComponentRest__nonCuAndAlAlloys__WEEEElementRest
+- parent: cables
+  children:
+  - cables__WEEEMaterialRest
+- parent: cables__WEEEMaterialRest
+  children:
+  - cables__WEEEMaterialRest__Al
+  - cables__WEEEMaterialRest__Cu
+  - cables__WEEEMaterialRest__Fe
+  - cables__WEEEMaterialRest__Si
+  - cables__WEEEMaterialRest__Sn
+  - cables__WEEEMaterialRest__WEEEElementRest
+- parent: displayLCD
+  children:
+  - displayLCD__WEEEMaterialRest
+- parent: displayLCD__WEEEMaterialRest
+  children:
+  - displayLCD__WEEEMaterialRest__Ag
+  - displayLCD__WEEEMaterialRest__Al
+  - displayLCD__WEEEMaterialRest__Au
+  - displayLCD__WEEEMaterialRest__Cu
+  - displayLCD__WEEEMaterialRest__Fe
+  - displayLCD__WEEEMaterialRest__Ga
+  - displayLCD__WEEEMaterialRest__In
+  - displayLCD__WEEEMaterialRest__Mg
+  - displayLCD__WEEEMaterialRest__Ni
+  - displayLCD__WEEEMaterialRest__Pd
+  - displayLCD__WEEEMaterialRest__Sn
+  - displayLCD__WEEEMaterialRest__WEEEElementRest
+- parent: displayOther
+  children:
+  - displayOther__WEEEMaterialRest
+- parent: displayOther__WEEEMaterialRest
+  children:
+  - displayOther__WEEEMaterialRest__WEEEElementRest
+- parent: driveHDD
+  children:
+  - driveHDD__WEEEMaterialRest
+- parent: driveHDD__WEEEMaterialRest
+  children:
+  - driveHDD__WEEEMaterialRest__Ag
+  - driveHDD__WEEEMaterialRest__Al
+  - driveHDD__WEEEMaterialRest__Cu
+  - driveHDD__WEEEMaterialRest__Fe
+  - driveHDD__WEEEMaterialRest__Ni
+  - driveHDD__WEEEMaterialRest__Pd
+  - driveHDD__WEEEMaterialRest__Sb
+  - driveHDD__WEEEMaterialRest__Sn
+  - driveHDD__WEEEMaterialRest__WEEEElementRest
+- parent: driveOther
+  children:
+  - driveOther__CuAndCuAlloys
+  - driveOther__WEEEMaterialRest
+  - driveOther__ferrousMetals
+- parent: driveOther__CuAndCuAlloys
+  children:
+  - driveOther__CuAndCuAlloys__Cu
+  - driveOther__CuAndCuAlloys__Sn
+  - driveOther__CuAndCuAlloys__WEEEElementRest
+- parent: driveOther__WEEEMaterialRest
+  children:
+  - driveOther__WEEEMaterialRest__Ag
+  - driveOther__WEEEMaterialRest__Al
+  - driveOther__WEEEMaterialRest__Cu
+  - driveOther__WEEEMaterialRest__Fe
+  - driveOther__WEEEMaterialRest__Ni
+  - driveOther__WEEEMaterialRest__Pd
+  - driveOther__WEEEMaterialRest__Sb
+  - driveOther__WEEEMaterialRest__Sn
+  - driveOther__WEEEMaterialRest__WEEEElementRest
+- parent: driveOther__ferrousMetals
+  children:
+  - driveOther__ferrousMetals__Fe
+  - driveOther__ferrousMetals__Si
+  - driveOther__ferrousMetals__WEEEElementRest
+- parent: gasDischargeLamp
+  children:
+  - gasDischargeLamp__WEEEMaterialRest
+- parent: gasDischargeLamp__WEEEMaterialRest
+  children:
+  - gasDischargeLamp__WEEEMaterialRest__WEEEElementRest
+- parent: magnetPermanent
+  children:
+  - magnetPermanent__WEEEMaterialRest
+- parent: magnetPermanent__WEEEMaterialRest
+  children:
+  - magnetPermanent__WEEEMaterialRest__Ag
+  - magnetPermanent__WEEEMaterialRest__Al
+  - magnetPermanent__WEEEMaterialRest__Co
+  - magnetPermanent__WEEEMaterialRest__Cu
+  - magnetPermanent__WEEEMaterialRest__Dy
+  - magnetPermanent__WEEEMaterialRest__Fe
+  - magnetPermanent__WEEEMaterialRest__Ga
+  - magnetPermanent__WEEEMaterialRest__Nd
+  - magnetPermanent__WEEEMaterialRest__Ni
+  - magnetPermanent__WEEEMaterialRest__Pr
+  - magnetPermanent__WEEEMaterialRest__Sb
+  - magnetPermanent__WEEEMaterialRest__Sm
+  - magnetPermanent__WEEEMaterialRest__Sn
+  - magnetPermanent__WEEEMaterialRest__Ta
+  - magnetPermanent__WEEEMaterialRest__W
+  - magnetPermanent__WEEEMaterialRest__WEEEElementRest
+flow_compositions:
+- ref: UMPWEEE
+  refs:
+  - UMPWEEE
+  flow_id: F_00_01
+  values:
+    material: 1.0
+    PCB: 0.0829992739
+    PCB__WEEEMaterialRest: 0.999999993252953
+    PCB__WEEEMaterialRest__Ag: 0.001065123732443511
+    PCB__WEEEMaterialRest__Al: 0.04313809733409408
+    PCB__WEEEMaterialRest__Au: 0.0002771871189252029
+    PCB__WEEEMaterialRest__Co: 4.588884036849087e-05
+    PCB__WEEEMaterialRest__Cu: 0.15722415419884206
+    PCB__WEEEMaterialRest__Fe: 0.0532904632776873
+    PCB__WEEEMaterialRest__Ga: 3.670258279878092e-05
+    PCB__WEEEMaterialRest__In: 6.089806633962514e-05
+    PCB__WEEEMaterialRest__Mg: 0.001078794558877761
+    PCB__WEEEMaterialRest__Nd: 7.037358530927109e-05
+    PCB__WEEEMaterialRest__Ni: 0.010659035395116388
+    PCB__WEEEMaterialRest__Pd: 4.59297361843626e-05
+    PCB__WEEEMaterialRest__Sb: 0.0011517269507699524
+    PCB__WEEEMaterialRest__Sc: 6.297019491472093e-06
+    PCB__WEEEMaterialRest__Si: 0.06537200254481168
+    PCB__WEEEMaterialRest__Sn: 0.021830156254233055
+    PCB__WEEEMaterialRest__Ta: 0.00030071465153383957
+    PCB__WEEEMaterialRest__W: 0.00015479581570996921
+    PCB__WEEEMaterialRest__WEEEElementRest: 0.6441916582928966
+    WEEEComponentRest: 0.8279952649
+    WEEEComponentRest__AlAndAlAlloys: 0.017821621240529877
+    WEEEComponentRest__AlAndAlAlloys__Al: 0.9699000001219825
+    WEEEComponentRest__AlAndAlAlloys__Fe: 0.001
+    WEEEComponentRest__AlAndAlAlloys__Mg: 0.024799999999999996
+    WEEEComponentRest__AlAndAlAlloys__Si: 0.0003
+    WEEEComponentRest__AlAndAlAlloys__WEEEElementRest: 0.003999999999322319
+    WEEEComponentRest__CuAndCuAlloys: 0.006752992576201869
+    WEEEComponentRest__CuAndCuAlloys__Cu: 0.8621856893635098
+    WEEEComponentRest__CuAndCuAlloys__Sn: 0.009171327860105119
+    WEEEComponentRest__CuAndCuAlloys__WEEEElementRest: 0.128642982892634
+    WEEEComponentRest__WEEEMaterialRest: 0.5746784562318336
+    WEEEComponentRest__WEEEMaterialRest__Ag: 1.0803019205132537e-06
+    WEEEComponentRest__WEEEMaterialRest__Al: 0.00034516797872812
+    WEEEComponentRest__WEEEMaterialRest__Au: 3.7390474521304275e-07
+    WEEEComponentRest__WEEEMaterialRest__Co: 7.427174140517809e-10
+    WEEEComponentRest__WEEEMaterialRest__Cu: 0.002332312802881906
+    WEEEComponentRest__WEEEMaterialRest__Eu: 2.691624107550919e-07
+    WEEEComponentRest__WEEEMaterialRest__Fe: 0.009917433709346788
+    WEEEComponentRest__WEEEMaterialRest__Ga: 8.15133223572216e-08
+    WEEEComponentRest__WEEEMaterialRest__In: 4.164335301668002e-09
+    WEEEComponentRest__WEEEMaterialRest__Mg: 1.3775709843844097e-06
+    WEEEComponentRest__WEEEMaterialRest__Ni: 0.0029209606444493903
+    WEEEComponentRest__WEEEMaterialRest__Pd: 5.7398474814843764e-08
+    WEEEComponentRest__WEEEMaterialRest__Sb: 1.3849926046627906e-05
+    WEEEComponentRest__WEEEMaterialRest__Si: 2.0710519106894934e-05
+    WEEEComponentRest__WEEEMaterialRest__Sn: 3.80785660959673e-05
+    WEEEComponentRest__WEEEMaterialRest__W: 1.076283924970993e-08
+    WEEEComponentRest__WEEEMaterialRest__WEEEElementRest: 0.9844082303024095
+    WEEEComponentRest__ferrousMetals: 0.37484221209584356
+    WEEEComponentRest__ferrousMetals__Fe: 0.9718371700003675
+    WEEEComponentRest__ferrousMetals__Ni: 0.004642770260737742
+    WEEEComponentRest__ferrousMetals__Si: 0.00311119334360547
+    WEEEComponentRest__ferrousMetals__WEEEElementRest: 0.020408866416876593
+    WEEEComponentRest__glassAndCeramics: 0.023401042761204808
+    WEEEComponentRest__glassAndCeramics__Al: 0.00574049690852361
+    WEEEComponentRest__glassAndCeramics__Si: 0.1805371975879008
+    WEEEComponentRest__glassAndCeramics__WEEEElementRest: 0.8137223054519652
+    WEEEComponentRest__nonCuAndAlAlloys: 0.0025036765436700506
+    WEEEComponentRest__nonCuAndAlAlloys__Ag: 0.00019991378446056196
+    WEEEComponentRest__nonCuAndAlAlloys__Al: 0.008180909671228509
+    WEEEComponentRest__nonCuAndAlAlloys__Cu: 0.00033994249398879245
+    WEEEComponentRest__nonCuAndAlAlloys__Fe: 0.00047659477714762094
+    WEEEComponentRest__nonCuAndAlAlloys__Ni: 0.157276276391181
+    WEEEComponentRest__nonCuAndAlAlloys__Si: 0.0003177298514317473
+    WEEEComponentRest__nonCuAndAlAlloys__W: 0.010438737365505131
+    WEEEComponentRest__nonCuAndAlAlloys__WEEEElementRest: 0.8227698960967913
+    cables: 0.04786710926
+    cables__WEEEMaterialRest: 0.999999993314825
+    cables__WEEEMaterialRest__Al: 0.047172784381658964
+    cables__WEEEMaterialRest__Cu: 0.297501286485676
+    cables__WEEEMaterialRest__Fe: 0.05289983997516939
+    cables__WEEEMaterialRest__Si: 0.0005505087504455413
+    cables__WEEEMaterialRest__Sn: 0.0033030525030910713
+    cables__WEEEMaterialRest__WEEEElementRest: 0.5985725278690708
+    displayLCD: 0.0033978767549999998
+    displayLCD__WEEEMaterialRest: 0.9999999932310671
+    displayLCD__WEEEMaterialRest__Ag: 0.0008745516183722464
+    displayLCD__WEEEMaterialRest__Al: 0.028751062759271397
+    displayLCD__WEEEMaterialRest__Au: 0.00022430382592231128
+    displayLCD__WEEEMaterialRest__Cu: 1.4903039454934528e-05
+    displayLCD__WEEEMaterialRest__Fe: 0.0012728325572465176
+    displayLCD__WEEEMaterialRest__Ga: 6.999079388616267e-06
+    displayLCD__WEEEMaterialRest__In: 0.000172770605087389
+    displayLCD__WEEEMaterialRest__Mg: 0.0026776477519962014
+    displayLCD__WEEEMaterialRest__Ni: 0.00015258278474829614
+    displayLCD__WEEEMaterialRest__Pd: 3.956479519516602e-05
+    displayLCD__WEEEMaterialRest__Sn: 0.0006469148975590324
+    displayLCD__WEEEMaterialRest__WEEEElementRest: 0.9651658664114245
+    displayOther: 0.0008050592569000001
+    displayOther__WEEEMaterialRest: 0.9999999931682048
+    displayOther__WEEEMaterialRest__WEEEElementRest: 1.0
+    driveHDD: 0.0057513803
+    driveHDD__WEEEMaterialRest: 0.9999999932190192
+    driveHDD__WEEEMaterialRest__Ag: 0.0002648323052691299
+    driveHDD__WEEEMaterialRest__Al: 0.07942715266066808
+    driveHDD__WEEEMaterialRest__Cu: 0.03205973488665489
+    driveHDD__WEEEMaterialRest__Fe: 0.07275938894835665
+    driveHDD__WEEEMaterialRest__Ni: 0.00459793959709457
+    driveHDD__WEEEMaterialRest__Pd: 2.441716294647901e-05
+    driveHDD__WEEEMaterialRest__Sb: 0.0004545348784754957
+    driveHDD__WEEEMaterialRest__Sn: 0.0018951474890142026
+    driveHDD__WEEEMaterialRest__WEEEElementRest: 0.8085168519515492
+    driveOther: 0.0170089652
+    driveOther__CuAndCuAlloys: 0.0010068624868489944
+    driveOther__CuAndCuAlloys__Cu: 0.9674349995495072
+    driveOther__CuAndCuAlloys__Sn: 0.007393000013021373
+    driveOther__CuAndCuAlloys__WEEEElementRest: 0.02517199997033696
+    driveOther__WEEEMaterialRest: 0.9893954577554195
+    driveOther__WEEEMaterialRest__Ag: 0.00015304050378862007
+    driveOther__WEEEMaterialRest__Al: 0.003574275727132079
+    driveOther__WEEEMaterialRest__Cu: 0.012098464862086917
+    driveOther__WEEEMaterialRest__Fe: 0.030814318497885632
+    driveOther__WEEEMaterialRest__Ni: 0.00023266009600086048
+    driveOther__WEEEMaterialRest__Pd: 5.2222950231196724e-06
+    driveOther__WEEEMaterialRest__Sb: 0.00014521393226809003
+    driveOther__WEEEMaterialRest__Sn: 0.0008102770696828271
+    driveOther__WEEEMaterialRest__WEEEElementRest: 0.9521665266784328
+    driveOther__ferrousMetals: 0.00959767306126301
+    driveOther__ferrousMetals__Fe: 0.9869999995852897
+    driveOther__ferrousMetals__Si: 0.0029999999981622882
+    driveOther__ferrousMetals__WEEEElementRest: 0.01
+    gasDischargeLamp: 0.0003314880722
+    gasDischargeLamp__WEEEMaterialRest: 0.9999999933632605
+    gasDischargeLamp__WEEEMaterialRest__WEEEElementRest: 1.0
+    magnetPermanent: 0.01384358234
+    magnetPermanent__WEEEMaterialRest: 0.9999999934987925
+    magnetPermanent__WEEEMaterialRest__Ag: 9.793023333971234e-06
+    magnetPermanent__WEEEMaterialRest__Al: 0.005448125685820952
+    magnetPermanent__WEEEMaterialRest__Co: 0.022226996737062042
+    magnetPermanent__WEEEMaterialRest__Cu: 0.0018099984554214644
+    magnetPermanent__WEEEMaterialRest__Dy: 0.002252787895994189
+    magnetPermanent__WEEEMaterialRest__Fe: 0.6578685808725556
+    magnetPermanent__WEEEMaterialRest__Ga: 4.825942577110054e-05
+    magnetPermanent__WEEEMaterialRest__Nd: 0.021582160043871593
+    magnetPermanent__WEEEMaterialRest__Ni: 0.009155956443282591
+    magnetPermanent__WEEEMaterialRest__Pr: 0.004385501114785518
+    magnetPermanent__WEEEMaterialRest__Sb: 1.718112593292101e-06
+    magnetPermanent__WEEEMaterialRest__Sm: 0.0013068368427543386
+    magnetPermanent__WEEEMaterialRest__Sn: 1.2300945226803562e-05
+    magnetPermanent__WEEEMaterialRest__Ta: 8.667950811647758e-07
+    magnetPermanent__WEEEMaterialRest__W: 0.0004431508085994143
+    magnetPermanent__WEEEMaterialRest__WEEEElementRest: 0.27344696687882214
+flow_data:
+- ref: UMPWEEE
+  refs:
+  - UMPWEEE
+  flow_id: F_00_01
+  element: material
+  values:
+    '2025': 1000000.0
+    '2026': 1000000.0
+bom_assembly: []
+scenarios:
+- name: Scenario 1
+  modifications: []
+mc_parameters: []
+initial_stocks: []
+references:
+- cite_key: UMPWEEE
+  title: 'Urban Mine Platform, WEEE data (FutuRaM): consolidated composition v14.2'
+  authors: FutuRaM consortium
+  year: '2025'
+  item_type: dataset
+  doi: ''
+  note: WEEE_Cat6, BAU, 2025; values in ppm of the product (CC BY 4.0).

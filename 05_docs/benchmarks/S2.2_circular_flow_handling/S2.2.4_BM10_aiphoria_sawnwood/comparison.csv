@@ -1,0 +1,261 @@
+series,year,bioDYM,aiphoria_1.1.1,relative_difference
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2021,0.0,0.0,0.0
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2022,0.0,0.0,0.0
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2023,1.2789769243681805e-15,1.4210854715202e-15,4.1467894961918e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2024,2.764508622021822e-12,2.76436651347467e-12,4.1467894961998283e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2025,2.1310297526611068e-09,2.131029575025423e-09,5.18348686299852e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2026,6.191673954347722e-07,6.19167395399245e-07,1.03669947497523e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2027,6.840988235953917e-05,6.840988235943258e-05,3.1103610408352485e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2028,0.002915779748320944,0.002915779748321,1.6324946441917235e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2029,0.04914028500806702,0.0491402850080671,2.429759470424891e-16
+Baseline | flow_recycled_construction_to_sawmilling_carbon,2030,0.34269534849194727,0.3426953484919473,1.6198396469499272e-16
+Baseline | flow_recycled_construction_to_sawmilling_material,2021,0.0,0.0,0.0
+Baseline | flow_recycled_construction_to_sawmilling_material,2022,0.0,0.0,0.0
+Baseline | flow_recycled_construction_to_sawmilling_material,2023,5.684341886080802e-15,5.684341886080802e-15,0.0
+Baseline | flow_recycled_construction_to_sawmilling_material,2024,1.2286704986763653e-11,1.228670498676365e-11,2.121459230336673e-27
+Baseline | flow_recycled_construction_to_sawmilling_material,2025,9.471243345160474e-09,9.47124334516047e-09,2.172374251864753e-24
+Baseline | flow_recycled_construction_to_sawmilling_material,2026,2.7518550908212092e-06,2.751855090821209e-06,2.780639042386884e-22
+Baseline | flow_recycled_construction_to_sawmilling_material,2027,0.0003040439215979518,0.0003040439215978,9.965810327914592e-17
+Baseline | flow_recycled_construction_to_sawmilling_material,2028,0.01295902110364864,0.0129590211036486,2.6195844290518357e-17
+Baseline | flow_recycled_construction_to_sawmilling_material,2029,0.21840126670252005,0.2184012667025201,3.6446392056373367e-17
+Baseline | flow_recycled_construction_to_sawmilling_material,2030,1.5230904377419876,1.523090437741988,2.9157113645098693e-16
+Baseline | flow_sawmill_residues_material,2021,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2022,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2023,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2024,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2025,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2026,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2027,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2028,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2029,10.0,10.0,0.0
+Baseline | flow_sawmill_residues_material,2030,10.0,10.0,0.0
+Baseline | incineration_inflow_carbon,2021,1.0319456589247267e-06,1.0319456591467713e-06,5.397381742551102e-17
+Baseline | incineration_inflow_carbon,2022,0.00011401647059923192,0.000114016470599,5.637536240251283e-17
+Baseline | incineration_inflow_carbon,2023,0.004859632913870291,0.0048596329138706,7.505733985735126e-17
+Baseline | incineration_inflow_carbon,2024,0.08190047501759191,0.0819004750175915,1.0120090767283317e-16
+Baseline | incineration_inflow_carbon,2025,0.5711589173497905,0.5711589173497899,1.6192145227653307e-16
+Baseline | incineration_inflow_carbon,2026,1.8000009287511924,1.8000009287511922,5.397381742551102e-17
+Baseline | incineration_inflow_carbon,2027,3.0289437006870576,3.028943700687058,1.0794763485102204e-16
+Baseline | incineration_inflow_carbon,2028,3.5224731961470415,3.522473196147043,3.2384290455306614e-16
+Baseline | incineration_inflow_carbon,2029,3.668850878325161,3.668850878325161,0.0
+Baseline | incineration_inflow_carbon,2030,4.113931819469206,4.113931819469206,0.0
+Baseline | incineration_inflow_material,2021,4.586425150776563e-06,4.586425150776563e-06,0.0
+Baseline | incineration_inflow_material,2022,0.0005067398693299197,0.0005067398693299,1.0732830637958673e-18
+Baseline | incineration_inflow_material,2023,0.021598368506090183,0.0215983685060901,4.554040845277493e-18
+Baseline | incineration_inflow_material,2024,0.3640021111892974,0.3640021111892973,3.0360272301849947e-18
+Baseline | incineration_inflow_material,2025,2.53848407711018,2.53848407711018,0.0
+Baseline | incineration_inflow_material,2026,8.000004127783079,8.00000412778308,9.715287136591983e-17
+Baseline | incineration_inflow_material,2027,13.461972003053587,13.461972003053589,9.715287136591983e-17
+Baseline | incineration_inflow_material,2028,15.655436427320184,15.655436427320184,0.0
+Baseline | incineration_inflow_material,2029,16.306003903667378,16.306003903667378,0.0
+Baseline | incineration_inflow_material,2030,18.28414141986314,18.28414141986314,0.0
+Baseline | stock_construction_carbon,2021,5.4,5.4,0.0
+Baseline | stock_construction_carbon,2022,10.8,10.8,0.0
+Baseline | stock_construction_carbon,2023,16.2,16.2,0.0
+Baseline | stock_construction_carbon,2024,21.599999999994743,21.59999999999475,1.33435653579532e-16
+Baseline | stock_construction_carbon,2025,26.99999999594579,26.99999999594579,0.0
+Baseline | stock_construction_carbon,2026,32.39999881952774,32.39999881952774,0.0
+Baseline | stock_construction_carbon,2027,37.79986884075126,37.79986884075126,0.0
+Baseline | stock_construction_carbon,2028,43.19432885922945,43.19432885922944,2.66871307159064e-16
+Baseline | stock_construction_carbon,2029,48.50096231771412,48.50096231771413,1.33435653579532e-16
+Baseline | stock_construction_carbon,2030,53.24984115557941,53.24984115557943,4.003069607385959e-16
+Baseline | stock_construction_material,2021,24.0,24.0,0.0
+Baseline | stock_construction_material,2022,48.0,48.0,0.0
+Baseline | stock_construction_material,2023,71.99999999999999,71.99999999999999,0.0
+Baseline | stock_construction_material,2024,95.99999999997665,95.99999999997664,6.004604411078941e-17
+Baseline | stock_construction_material,2025,119.99999998198129,119.9999999819813,6.004604411078941e-17
+Baseline | stock_construction_material,2026,143.9999947534566,143.9999947534566,0.0
+Baseline | stock_construction_material,2027,167.99941707000556,167.9994170700056,1.2009208822157882e-16
+Baseline | stock_construction_material,2028,191.97479492990863,191.9747949299086,1.2009208822157882e-16
+Baseline | stock_construction_material,2029,215.55983252317387,215.5598325231738,2.4018417644315765e-16
+Baseline | stock_construction_material,2030,236.66596069146408,236.66596069146408,0.0
+Baseline | stock_furniture_carbon,2021,3.599998968054341,3.599998968054341,0.0
+Baseline | stock_furniture_carbon,2022,7.199884951583742,7.199884951583742,0.0
+Baseline | stock_furniture_carbon,2023,10.795025318669875,10.79502531866988,2.670152693314337e-16
+Baseline | stock_furniture_carbon,2024,14.313124843657535,14.31312484365753,2.670152693314337e-16
+Baseline | stock_furniture_carbon,2025,17.3419659303567,17.3419659303567,0.0
+Baseline | stock_furniture_carbon,2026,19.14196617802356,19.14196617802356,0.0
+Baseline | stock_furniture_carbon,2027,19.713152456112986,19.71315245611299,1.7801017955428913e-16
+Baseline | stock_furniture_carbon,2028,19.79621924148775,19.79621924148775,0.0
+Baseline | stock_furniture_carbon,2029,19.82073490467792,19.82073490467792,0.0
+Baseline | stock_furniture_carbon,2030,19.95792424734341,19.95792424734341,0.0
+Baseline | stock_furniture_material,2021,15.99999541357485,15.999995413574847,2.0026145199857522e-17
+Baseline | stock_furniture_material,2022,31.99948867370552,31.99948867370552,0.0
+Baseline | stock_furniture_material,2023,47.97789030519944,47.97789030519944,0.0
+Baseline | stock_furniture_material,2024,63.613888194033485,63.613888194033485,0.0
+Baseline | stock_furniture_material,2025,77.07540413491867,77.07540413491867,0.0
+Baseline | stock_furniture_material,2026,85.07540523566026,85.07540523566026,0.0
+Baseline | stock_furniture_material,2027,87.61401091605772,87.6140109160577,3.2041832319772035e-16
+Baseline | stock_furniture_material,2028,87.98319662883446,87.98319662883445,1.6020916159886017e-16
+Baseline | stock_furniture_material,2029,88.09215513190186,88.09215513190186,0.0
+Baseline | stock_furniture_material,2030,88.70188554374849,88.7018855437485,1.6020916159886017e-16
+Baseline | stock_outflow_construction_carbon,2021,0.0,0.0,0.0
+Baseline | stock_outflow_construction_carbon,2022,0.0,0.0,0.0
+Baseline | stock_outflow_construction_carbon,2023,3.1974423109204513e-15,3.552713678800501e-15,4.14678949619181e-16
+Baseline | stock_outflow_construction_carbon,2024,6.911271555054555e-12,6.910916283686674e-12,4.1467894962069014e-16
+Baseline | stock_outflow_construction_carbon,2025,5.3275743816527665e-09,5.327573937563557e-09,5.183486870239769e-16
+Baseline | stock_outflow_construction_carbon,2026,1.5479184885869303e-06,1.547918488498112e-06,1.036701328734592e-16
+Baseline | stock_outflow_construction_carbon,2027,0.0001710247058988479,0.0001710247058985,4.0606722399613916e-16
+Baseline | stock_outflow_construction_carbon,2028,0.007289449370802359,0.0072894493708027,3.978731132820761e-16
+Baseline | stock_outflow_construction_carbon,2029,0.12285071252016755,0.1228507125201679,4.04959911737482e-16
+Baseline | stock_outflow_construction_carbon,2030,0.8567383712298682,0.856738371229868,2.5917434351198847e-16
+Baseline | stock_outflow_construction_material,2021,0.0,0.0,0.0
+Baseline | stock_outflow_construction_material,2022,0.0,0.0,0.0
+Baseline | stock_outflow_construction_material,2023,1.4210854715202004e-14,1.4210854715201999e-14,1.2430425177753947e-30
+Baseline | stock_outflow_construction_material,2024,3.071676246690913e-11,3.0716762466909125e-11,1.697167384269339e-27
+Baseline | stock_outflow_construction_material,2025,2.3678108362901185e-08,2.367810836290118e-08,8.689497007459016e-25
+Baseline | stock_outflow_construction_material,2026,6.879637727053023e-06,6.879637727053023e-06,0.0
+Baseline | stock_outflow_construction_material,2027,0.0007601098039948795,0.0007601098039948,2.0871254201032566e-17
+Baseline | stock_outflow_construction_material,2028,0.032397552759121595,0.0323975527591216,1.822319602818669e-18
+Baseline | stock_outflow_construction_material,2029,0.5460031667563001,0.5460031667563001,0.0
+Baseline | stock_outflow_construction_material,2030,3.807726094354969,3.807726094354969,0.0
+Baseline | stock_outflow_furniture_carbon,2021,1.0319456589247267e-06,1.0319456591467713e-06,6.168096223601372e-17
+Baseline | stock_outflow_furniture_carbon,2022,0.00011401647059923192,0.000114016470599,6.442543376128557e-17
+Baseline | stock_outflow_furniture_carbon,2023,0.0048596329138683725,0.0048596329138685,3.5418365033961e-17
+Baseline | stock_outflow_furniture_carbon,2024,0.08190047501344515,0.0819004750134451,1.1565180419252572e-17
+Baseline | stock_outflow_furniture_carbon,2025,0.5711589141532459,0.5711589141532456,9.252144335402058e-17
+Baseline | stock_outflow_furniture_carbon,2026,1.8000000000000993,1.8000000000000993,0.0
+Baseline | stock_outflow_furniture_carbon,2027,3.0288410858635184,3.028841085863519,1.2336192447202745e-16
+Baseline | stock_outflow_furniture_carbon,2028,3.5180995265245603,3.5180995265245607,1.2336192447202745e-16
+Baseline | stock_outflow_furniture_carbon,2029,3.5951404508130604,3.59514045081306,1.2336192447202745e-16
+Baseline | stock_outflow_furniture_carbon,2030,3.599888796731286,3.599888796731286,0.0
+Baseline | stock_outflow_furniture_material,2021,4.586425150776563e-06,4.586425150776563e-06,0.0
+Baseline | stock_outflow_furniture_material,2022,0.0005067398693299197,0.0005067398693299,1.2265415952449506e-18
+Baseline | stock_outflow_furniture_material,2023,0.021598368506081655,0.0215983685060816,3.4695541257757714e-18
+Baseline | stock_outflow_furniture_material,2024,0.36400211117086734,0.3640021111708672,6.939108251551543e-18
+Baseline | stock_outflow_furniture_material,2025,2.538484062903315,2.538484062903315,0.0
+Baseline | stock_outflow_furniture_material,2026,8.000000000000442,8.000000000000442,0.0
+Baseline | stock_outflow_furniture_material,2027,13.46151593717119,13.461515937171193,1.1102573202482468e-16
+Baseline | stock_outflow_furniture_material,2028,15.635997895664712,15.63599789566471,1.1102573202482468e-16
+Baseline | stock_outflow_furniture_material,2029,15.9784020036136,15.9784020036136,0.0
+Baseline | stock_outflow_furniture_material,2030,15.99950576325016,15.99950576325016,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2021,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2022,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2023,1.2789769243681805e-15,1.4210854715202e-15,4.1467894955462985e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2024,2.764508622021822e-12,2.76436651347467e-12,4.1467894955543266e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2025,2.1310297526611068e-09,2.131029575025423e-09,5.183486862191643e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2026,6.191673954347722e-07,6.19167395399245e-07,1.0366994748138542e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2027,6.840988235953917e-05,6.840988235943258e-05,3.11036104035108e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2028,0.002915779748320944,0.002915779748321,1.6324946439376046e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2029,0.04914028500813608,0.0491402850081364,9.314077968512225e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_carbon,2030,0.34269534854529216,0.3426953485452923,4.859518940093335e-16
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2021,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2022,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2023,5.684341886080802e-15,5.684341886080802e-15,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2024,1.2286704986763653e-11,1.228670498676365e-11,2.1214592300064415e-27
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2025,9.471243345160474e-09,9.47124334516047e-09,2.172374251526596e-24
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2026,2.7518550908212092e-06,2.751855090821209e-06,2.780639041954043e-22
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2027,0.0003040439215979518,0.0003040439215978,9.965810326363291e-17
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2028,0.01295902110364864,0.0129590211036486,2.619584428644065e-17
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2029,0.218401266702827,0.218401266702827,0.0
+Reduce sawmilling residues by 50% | flow_recycled_construction_to_sawmilling_material,2030,1.523090437979076,1.523090437979076,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2021,10.0,10.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2022,10.0,10.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2023,10.0,10.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2024,10.0,10.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2025,10.0,10.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2026,9.0,9.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2027,8.0,8.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2028,7.0,7.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2029,6.0,6.0,0.0
+Reduce sawmilling residues by 50% | flow_sawmill_residues_material,2030,5.0,5.0,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2021,1.0319456589247267e-06,1.0319456591467713e-06,5.3758845752303823e-17
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2022,0.00011401647059923192,0.000114016470599,5.615082564448092e-17
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2023,0.004859632913870291,0.0048596329138706,7.47583948742975e-17
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2024,0.08190047501759191,0.0819004750175915,1.0079783578556967e-16
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2025,0.5711589173497905,0.5711589173497899,1.6127653725691146e-16
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2026,1.8000009545498337,1.800000954549834,1.0751769150460765e-16
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2027,3.0289465768974653,3.0289465768974653,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2028,3.5225975631802946,3.5225975631802946,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2029,3.671022757233854,3.671022757233856,4.300707660184306e-16
+Reduce sawmilling residues by 50% | incineration_inflow_carbon,2030,4.130382671311644,4.1303826713116445,2.150353830092153e-16
+Reduce sawmilling residues by 50% | incineration_inflow_material,2021,4.586425150776563e-06,4.586425150776563e-06,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_material,2022,0.0005067398693299197,0.0005067398693299,1.0690082974914912e-18
+Reduce sawmilling residues by 50% | incineration_inflow_material,2023,0.021598368506090183,0.0215983685060901,4.535902610350637e-18
+Reduce sawmilling residues by 50% | incineration_inflow_material,2024,0.3640021111892974,0.3640021111892973,3.023935073567091e-18
+Reduce sawmilling residues by 50% | incineration_inflow_material,2025,2.53848407711018,2.53848407711018,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_material,2026,8.000004242443707,8.000004242443705,9.676592235414692e-17
+Reduce sawmilling residues by 50% | incineration_inflow_material,2027,13.461984786210953,13.461984786210955,9.676592235414692e-17
+Reduce sawmilling residues by 50% | incineration_inflow_material,2028,15.655989169690196,15.655989169690192,1.9353184470829383e-16
+Reduce sawmilling residues by 50% | incineration_inflow_material,2029,16.31565669881713,16.31565669881713,0.0
+Reduce sawmilling residues by 50% | incineration_inflow_material,2030,18.35725631694064,18.357256316940635,1.9353184470829383e-16
+Reduce sawmilling residues by 50% | stock_construction_carbon,2021,5.4,5.4,0.0
+Reduce sawmilling residues by 50% | stock_construction_carbon,2022,10.8,10.8,0.0
+Reduce sawmilling residues by 50% | stock_construction_carbon,2023,16.2,16.2,0.0
+Reduce sawmilling residues by 50% | stock_construction_carbon,2024,21.599999999994743,21.59999999999475,1.2854722345768024e-16
+Reduce sawmilling residues by 50% | stock_construction_carbon,2025,26.99999999594579,26.99999999594579,0.0
+Reduce sawmilling residues by 50% | stock_construction_carbon,2026,32.534998819527736,32.53499881952774,1.2854722345768024e-16
+Reduce sawmilling residues by 50% | stock_construction_carbon,2027,38.20486884075125,38.20486884075126,1.2854722345768024e-16
+Reduce sawmilling residues by 50% | stock_construction_carbon,2028,44.004328859229446,44.004328859229446,0.0
+Reduce sawmilling residues by 50% | stock_construction_carbon,2029,49.850962317713986,49.85096231771399,1.2854722345768024e-16
+Reduce sawmilling residues by 50% | stock_construction_carbon,2030,55.27484115547793,55.27484115547793,0.0
+Reduce sawmilling residues by 50% | stock_construction_material,2021,24.0,24.0,0.0
+Reduce sawmilling residues by 50% | stock_construction_material,2022,48.0,48.0,0.0
+Reduce sawmilling residues by 50% | stock_construction_material,2023,71.99999999999999,71.99999999999999,0.0
+Reduce sawmilling residues by 50% | stock_construction_material,2024,95.99999999997665,95.99999999997664,5.784625055595609e-17
+Reduce sawmilling residues by 50% | stock_construction_material,2025,119.99999998198129,119.9999999819813,5.784625055595609e-17
+Reduce sawmilling residues by 50% | stock_construction_material,2026,144.5999947534566,144.5999947534566,0.0
+Reduce sawmilling residues by 50% | stock_construction_material,2027,169.79941707000557,169.7994170700056,1.1569250111191217e-16
+Reduce sawmilling residues by 50% | stock_construction_material,2028,195.57479492990865,195.57479492990856,3.470775033357365e-16
+Reduce sawmilling residues by 50% | stock_construction_material,2029,221.55983252317327,221.5598325231733,1.1569250111191217e-16
+Reduce sawmilling residues by 50% | stock_construction_material,2030,245.665960691013,245.6659606910131,4.627700044476487e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2021,3.599998968054341,3.599998968054341,0.0
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2022,7.199884951583742,7.199884951583742,0.0
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2023,10.795025318669875,10.79502531866988,2.5031832875286987e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2024,14.313124843657535,14.31312484365753,2.5031832875286987e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2025,17.3419659303567,17.3419659303567,0.0
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2026,19.231966152224917,19.23196615222492,1.6687888583524656e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2027,19.98314955410394,19.98314955410393,3.337577716704931e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2028,20.336091972445452,20.33609197244545,1.6687888583524656e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2029,20.718435756727057,20.71843575672706,1.6687888583524656e-16
+Reduce sawmilling residues by 50% | stock_furniture_carbon,2030,21.28917424765147,21.28917424765147,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2021,15.99999541357485,15.999995413574847,1.877387465646524e-17
+Reduce sawmilling residues by 50% | stock_furniture_material,2022,31.99948867370552,31.99948867370552,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2023,47.97789030519944,47.97789030519944,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2024,63.613888194033485,63.613888194033485,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2025,77.07540413491867,77.07540413491867,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2026,85.47540512099964,85.47540512099961,3.0038199450344386e-16
+Reduce sawmilling residues by 50% | stock_furniture_material,2027,88.81399801823972,88.81399801823972,0.0
+Reduce sawmilling residues by 50% | stock_furniture_material,2028,90.38263098864645,90.38263098864641,4.505729917551658e-16
+Reduce sawmilling residues by 50% | stock_furniture_material,2029,92.0819366965647,92.08193669656467,3.0038199450344386e-16
+Reduce sawmilling residues by 50% | stock_furniture_material,2030,94.6185522117843,94.6185522117843,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2021,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2022,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2023,3.1974423109204513e-15,3.552713678800501e-15,4.1467894955463064e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2024,6.911271555054555e-12,6.910916283686674e-12,4.146789495561398e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2025,5.3275743816527665e-09,5.327573937563557e-09,5.18348686943289e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2026,1.5479184885869303e-06,1.547918488498112e-06,1.0367013285732154e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2027,0.0001710247058988479,0.0001710247058985,4.0606722393292937e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2028,0.007289449370802359,0.0072894493708027,3.978731132201418e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2029,0.12285071252034019,0.1228507125203411,1.0690941668205336e-15
+Reduce sawmilling residues by 50% | stock_outflow_construction_carbon,2030,0.8567383713632303,0.8567383713632308,6.479358586791113e-16
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2021,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2022,0.0,0.0,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2023,1.4210854715202004e-14,1.4210854715201999e-14,1.2430425175818996e-30
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2024,3.071676246690913e-11,3.0716762466909125e-11,1.6971673840051538e-27
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2025,2.3678108362901185e-08,2.367810836290118e-08,8.689497006106387e-25
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2026,6.879637727053023e-06,6.879637727053023e-06,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2027,0.0007601098039948795,0.0007601098039948,2.0871254197783698e-17
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2028,0.032397552759121595,0.0323975527591216,1.8223196025350023e-18
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2029,0.5460031667570675,0.5460031667570675,0.0
+Reduce sawmilling residues by 50% | stock_outflow_construction_material,2030,3.8077260949476894,3.807726094947689,1.1662845456224015e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2021,1.0319456589247267e-06,1.0319456591467713e-06,6.14003734459838e-17
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2022,0.00011401647059923192,0.000114016470599,6.4132360277168e-17
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2023,0.0048596329138683725,0.0048596329138685,3.525724568968601e-17
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2024,0.08190047501344515,0.0819004750134451,1.1512570021121961e-17
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2025,0.5711589141532459,0.5711589141532456,9.210056016897569e-17
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2026,1.8000000257987405,1.800000025798741,1.228007468919676e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2027,3.028843962073926,3.028843962073926,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2028,3.5182238935578134,3.518223893557813,1.228007468919676e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2029,3.59731232972165,3.59731232972165,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_carbon,2030,3.616339648493706,3.616339648493706,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2021,4.586425150776563e-06,4.586425150776563e-06,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2022,0.0005067398693299197,0.0005067398693299,1.2209620159119584e-18
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2023,0.021598368506081655,0.0215983685060816,3.4537710063365895e-18
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2024,0.36400211117086734,0.3640021111708672,6.907542012673179e-18
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2025,2.538484062903315,2.538484062903315,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2026,8.00000011466107,8.00000011466107,0.0
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2027,13.461528720328557,13.46152872032856,2.2104134440554173e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2028,15.636550638034723,15.63655063803472,2.2104134440554173e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2029,15.988054798762889,15.98805479876289,1.1052067220277086e-16
+Reduce sawmilling residues by 50% | stock_outflow_furniture_material,2030,16.072620659972024,16.07262065997202,2.2104134440554173e-16

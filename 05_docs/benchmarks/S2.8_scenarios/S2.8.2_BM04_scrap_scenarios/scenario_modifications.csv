@@ -1,0 +1,4 @@
+scenario,parameter_name,parameter_type,operation,new_value
+a: Cu shredder yield -25%,TC_E3_01_03,TC,replace,0.075
+a: Cu shredder yield -25%,TC_E3_01_00,TC,replace,0.925
+b: EoL buildings +25%,F_00_02,Flow,multiply,1.25

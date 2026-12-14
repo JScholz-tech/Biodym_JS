@@ -1,0 +1,145 @@
+level,node,ppm_of_product
+component,PCB,82999.2739
+material,PCB / WEEEMaterialRest,82999.27334
+element,PCB / WEEEMaterialRest / Ag,88.40449581
+element,PCB / WEEEMaterialRest / Al,3580.430732
+element,PCB / WEEEMaterialRest / Au,23.00632945
+element,PCB / WEEEMaterialRest / Co,3.808740405
+element,PCB / WEEEMaterialRest / Cu,13049.49055
+element,PCB / WEEEMaterialRest / Fe,4423.069728
+element,PCB / WEEEMaterialRest / Ga,3.046287702
+element,PCB / WEEEMaterialRest / In,5.054495254
+element,PCB / WEEEMaterialRest / Mg,89.53916447
+element,PCB / WEEEMaterialRest / Nd,5.840956443
+element,PCB / WEEEMaterialRest / Ni,884.6921923
+element,PCB / WEEEMaterialRest / Pd,3.812134728
+element,PCB / WEEEMaterialRest / Sb,95.5925
+element,PCB / WEEEMaterialRest / Sc,0.522648042
+element,PCB / WEEEMaterialRest / Si,5425.828708
+element,PCB / WEEEMaterialRest / Sn,1811.887106
+element,PCB / WEEEMaterialRest / Ta,24.95909756
+element,PCB / WEEEMaterialRest / W,12.84794022
+element,PCB / WEEEMaterialRest / WEEEElementRest,53467.43953
+component,WEEEComponentRest,827995.2649
+material,WEEEComponentRest / AlAndAlAlloys,14756.218
+element,WEEEComponentRest / AlAndAlAlloys / Al,14312.05584
+element,WEEEComponentRest / AlAndAlAlloys / Fe,14.756218
+element,WEEEComponentRest / AlAndAlAlloys / Mg,365.9542064
+element,WEEEComponentRest / AlAndAlAlloys / Si,4.4268654
+element,WEEEComponentRest / AlAndAlAlloys / WEEEElementRest,59.02487199
+material,WEEEComponentRest / CuAndCuAlloys,5591.445877
+element,WEEEComponentRest / CuAndCuAlloys / Cu,4820.864618
+element,WEEEComponentRest / CuAndCuAlloys / Sn,51.28098335
+element,WEEEComponentRest / CuAndCuAlloys / WEEEElementRest,719.3002763
+material,WEEEComponentRest / WEEEMaterialRest,475831.0406
+element,WEEEComponentRest / WEEEMaterialRest / Ag,0.514041187
+element,WEEEComponentRest / WEEEMaterialRest / Al,164.2416385
+element,WEEEComponentRest / WEEEMaterialRest / Au,0.177915484
+element,WEEEComponentRest / WEEEMaterialRest / Co,0.000353408
+element,WEEEComponentRest / WEEEMaterialRest / Cu,1109.786828
+element,WEEEComponentRest / WEEEMaterialRest / Eu,0.12807583
+element,WEEEComponentRest / WEEEMaterialRest / Fe,4719.022802
+element,WEEEComponentRest / WEEEMaterialRest / Ga,0.038786569
+element,WEEEComponentRest / WEEEMaterialRest / In,0.00198152
+element,WEEEComponentRest / WEEEMaterialRest / Mg,0.655491035
+element,WEEEComponentRest / WEEEMaterialRest / Ni,1389.883743
+element,WEEEComponentRest / WEEEMaterialRest / Pd,0.027311976
+element,WEEEComponentRest / WEEEMaterialRest / Sb,6.590224723
+element,WEEEComponentRest / WEEEMaterialRest / Si,9.854707858
+element,WEEEComponentRest / WEEEMaterialRest / Sn,18.11896373
+element,WEEEComponentRest / WEEEMaterialRest / W,0.005121293
+element,WEEEComponentRest / WEEEMaterialRest / WEEEElementRest,468411.9926
+material,WEEEComponentRest / ferrousMetals,310367.5767
+element,WEEEComponentRest / ferrousMetals / Fe,301626.7474
+element,WEEEComponentRest / ferrousMetals / Ni,1440.965355
+element,WEEEComponentRest / ferrousMetals / Si,965.6135387
+element,WEEEComponentRest / ferrousMetals / WEEEElementRest,6334.250413
+material,WEEEComponentRest / glassAndCeramics,19375.9526
+element,WEEEComponentRest / glassAndCeramics / Al,111.227596
+element,WEEEComponentRest / glassAndCeramics / Si,3498.080183
+element,WEEEComponentRest / glassAndCeramics / WEEEElementRest,15766.64482
+material,WEEEComponentRest / nonCuAndAlAlloys,2073.032323
+element,WEEEComponentRest / nonCuAndAlAlloys / Ag,0.414427737
+element,WEEEComponentRest / nonCuAndAlAlloys / Al,16.95929018
+element,WEEEComponentRest / nonCuAndAlAlloys / Cu,0.704711778
+element,WEEEComponentRest / nonCuAndAlAlloys / Fe,0.987996378
+element,WEEEComponentRest / nonCuAndAlAlloys / Ni,326.0388046
+element,WEEEComponentRest / nonCuAndAlAlloys / Si,0.658664252
+element,WEEEComponentRest / nonCuAndAlAlloys / W,21.63983997
+element,WEEEComponentRest / nonCuAndAlAlloys / WEEEElementRest,1705.628589
+component,cables,47867.10926
+material,cables / WEEEMaterialRest,47867.10894
+element,cables / WEEEMaterialRest / Al,2258.024809
+element,cables / WEEEMaterialRest / Cu,14240.52649
+element,cables / WEEEMaterialRest / Fe,2532.162403
+element,cables / WEEEMaterialRest / Si,26.35126233
+element,cables / WEEEMaterialRest / Sn,158.107574
+element,cables / WEEEMaterialRest / WEEEElementRest,28651.9364
+component,displayLCD,3397.876755
+material,displayLCD / WEEEMaterialRest,3397.876732
+element,displayLCD / WEEEMaterialRest / Ag,2.971618595
+element,displayLCD / WEEEMaterialRest / Al,97.69256717
+element,displayLCD / WEEEMaterialRest / Au,0.762156751
+element,displayLCD / WEEEMaterialRest / Cu,0.050638691
+element,displayLCD / WEEEMaterialRest / Fe,4.32492813
+element,displayLCD / WEEEMaterialRest / Ga,0.023782009
+element,displayLCD / WEEEMaterialRest / In,0.587053219
+element,displayLCD / WEEEMaterialRest / Mg,9.098316993
+element,displayLCD / WEEEMaterialRest / Ni,0.518457494
+element,displayLCD / WEEEMaterialRest / Pd,0.134436297
+element,displayLCD / WEEEMaterialRest / Sn,2.198137078
+element,displayLCD / WEEEMaterialRest / WEEEElementRest,3279.51464
+component,displayOther,805.0592569
+material,displayOther / WEEEMaterialRest,805.0592514
+element,displayOther / WEEEMaterialRest / WEEEElementRest,805.0592514
+component,driveHDD,5751.3803
+material,driveHDD / WEEEMaterialRest,5751.380261
+element,driveHDD / WEEEMaterialRest / Ag,1.523151293
+element,driveHDD / WEEEMaterialRest / Al,456.815758
+element,driveHDD / WEEEMaterialRest / Cu,184.3877264
+element,driveHDD / WEEEMaterialRest / Fe,418.4669134
+element,driveHDD / WEEEMaterialRest / Ni,26.44449904
+element,driveHDD / WEEEMaterialRest / Pd,0.140432389
+element,driveHDD / WEEEMaterialRest / Sb,2.614202928
+element,driveHDD / WEEEMaterialRest / Sn,10.89971386
+element,driveHDD / WEEEMaterialRest / WEEEElementRest,4650.087863
+component,driveOther,17008.9652
+material,driveOther / CuAndCuAlloys,17.125689
+element,driveOther / CuAndCuAlloys / Cu,16.56799093
+element,driveOther / CuAndCuAlloys / Sn,0.126610219
+element,driveOther / CuAndCuAlloys / WEEEElementRest,0.431087843
+material,driveOther / WEEEMaterialRest,16828.59291
+element,driveOther / WEEEMaterialRest / Ag,2.575456337
+element,driveOther / WEEEMaterialRest / Al,60.15003116
+element,driveOther / WEEEMaterialRest / Cu,203.60014
+element,driveOther / WEEEMaterialRest / Fe,518.5616218
+element,driveOther / WEEEMaterialRest / Ni,3.915342042
+element,driveOther / WEEEMaterialRest / Pd,0.087883877
+element,driveOther / WEEEMaterialRest / Sb,2.443746151
+element,driveOther / WEEEMaterialRest / Sn,13.63582295
+element,driveOther / WEEEMaterialRest / WEEEElementRest,16023.62286
+material,driveOther / ferrousMetals,163.2464871
+element,driveOther / ferrousMetals / Fe,161.1242827
+element,driveOther / ferrousMetals / Si,0.489739461
+element,driveOther / ferrousMetals / WEEEElementRest,1.632464871
+component,gasDischargeLamp,331.4880722
+material,gasDischargeLamp / WEEEMaterialRest,331.48807
+element,gasDischargeLamp / WEEEMaterialRest / WEEEElementRest,331.48807
+component,magnetPermanent,13843.58234
+material,magnetPermanent / WEEEMaterialRest,13843.58225
+element,magnetPermanent / WEEEMaterialRest / Ag,0.135570524
+element,magnetPermanent / WEEEMaterialRest / Al,75.42157604
+element,magnetPermanent / WEEEMaterialRest / Co,307.7012575
+element,magnetPermanent / WEEEMaterialRest / Cu,25.05686249
+element,magnetPermanent / WEEEMaterialRest / Dy,31.18665453
+element,magnetPermanent / WEEEMaterialRest / Fe,9107.257809
+element,magnetPermanent / WEEEMaterialRest / Ga,0.66808333
+element,magnetPermanent / WEEEMaterialRest / Nd,298.7744077
+element,magnetPermanent / WEEEMaterialRest / Ni,126.7512361
+element,magnetPermanent / WEEEMaterialRest / Pr,60.71104539
+element,magnetPermanent / WEEEMaterialRest / Sb,0.023784833
+element,magnetPermanent / WEEEMaterialRest / Sm,18.09130332
+element,magnetPermanent / WEEEMaterialRest / Sn,0.170289147
+element,magnetPermanent / WEEEMaterialRest / Ta,0.011999549
+element,magnetPermanent / WEEEMaterialRest / W,6.134794668
+element,magnetPermanent / WEEEMaterialRest / WEEEElementRest,3785.485577
