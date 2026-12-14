@@ -3,131 +3,118 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![CI](https://github.com/JScholz-tech/Biodym_JS/actions/workflows/ci.yml/badge.svg)](https://github.com/JScholz-tech/Biodym_JS/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20825809.svg)](https://doi.org/10.5281/zenodo.20825809)
 
-BioDYM is a comprehensive Material Flow Analysis (MFA) tool designed for analyzing bio-based material systems. Built on the [ODYM framework](https://github.com/IndEcol/ODYM), it tracks material flows, stocks, and transformations through time with special features for organic waste management and biomass cascading.
+bioDYM is open-source software for dynamic material flow analysis (MFA) of biogenic carbon.
+It is built on the [ODYM framework](https://github.com/IndEcol/ODYM). You define processes,
+flows and stocks in a web interface without programming, then check and explore the results
+in a dashboard. It follows carbon from biomass through processing, use, storage and decay, for
+example in carbon dioxide removal methods.
 
-## ⚡ Quick Start (5 minutes)
+![bioDYM dashboard showing the Sankey diagram of total carbon in 2030 for benchmark study BM10](05_docs/img/dashboard_sankey_bm10.png)
 
-1. **Install**: `uv sync` (or `conda env create -f environment.yml && conda activate biodym_env`)
+*Dashboard view of benchmark study BM10: total carbon in 2030, from roundwood through sawmilling
+to construction and furniture stocks. 40 % of the construction wood that leaves use is sawn again.*
 
-2. **Start bioDYM**: `uv run biodym` — starts the **SystemDefiner** and the **Dashboard**
-   together and opens the SystemDefiner in your browser (Ctrl+C stops both). On Windows you can
-   double-click **`Start_BioDYM.cmd`** instead. The tutorial studies are pre-loaded.
+What sets bioDYM apart:
 
-3. **Run the analysis** — choose one:
-   - **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the SystemDefiner, or
-     `uv run voila 01_BioDYM_Dashboard.ipynb` on its own
-   - **Notebook** *(full control)*: `uv run jupyter lab` → open `00_BioDYM_Workflow.ipynb`
+1. **Loops solved within each year.** A fixed-point solver resolves recycling loops inside each
+   time step, including loops that run through dynamic stocks.
+2. **Constituent hierarchy.** Total mass, water, dry matter and carbon are tracked together in
+   every flow and in every stock cohort.
+3. **Decay inside the mass balance.** First-order decay of organic matter (FOMP), for example
+   straw carbon in soil, is a process of the system, so the carbon it releases stays in the balance.
 
-   Each app also starts on its own: `uv run python -m systemdefiner` (port 8001),
-   `uv run voila 01_BioDYM_Dashboard.ipynb` (port 8866).
+Monte Carlo uncertainty, global sensitivity and paired scenario comparison come out of the same run.
 
-4. **Explore**: Interactive visualizations and exports appear automatically.
+## ⚡ Quick Start
 
-> New to BioDYM? Read [GETTING_STARTED_FROM_ZERO.md](GETTING_STARTED_FROM_ZERO.md) first.
+### 1. Install
 
-**Need help?** See [Getting Help](#-getting-help) section below.
-
-## 🎯 Key Features
-
-### Core Analysis Capabilities
-- **Material Flow Analysis (MFA)** - Track materials through complex systems
-- **Multi-Element Analysis** - Simultaneously track material, carbon, nitrogen, and other elements
-- **Time-Series Analysis** - Dynamic modeling over multiple years with temporal resolution
-- **Dynamic Stock Modeling (DSM)** - Model material aging and product lifetimes
-- **First-Order Mineralization (FOMP)** - Simulate organic matter decomposition (e.g., carbon in soil)
-
-### Process Logic & Configuration
-- **bioDYM SystemDefiner** - Visual web app for defining case studies and exporting YAML configs
-  (`uv run biodym` starts it together with the dashboard)
-- **One model file** - The SystemDefiner stores the whole model in one `config.yaml`, which the engine reads directly
-- **Excel input (deprecated)** - Excel Systemmanager workbooks still load in v1.6 with a warning and are removed in v1.7.0; import an existing workbook once in the SystemDefiner
-- **Interactive Jupyter Notebook** - Step-by-step analysis workflow with guided execution
-- **Process Logic Types** - Splitter, Transformer, DSM, FOMP, LFG, BOM, FlowCap, and more
-- **Initial Stocks** - Processes can start with a pre-existing stock; how it leaves follows the process logic (DSM lifetimes or age cohorts, FOMP pools)
-
-### Analysis & Visualization
-- **Interactive Visualizations** - Sankey diagrams, stock plots, and dashboards
-- **Scenario Manager** - Compare multiple scenarios and analyze sensitivity
-- **Monte Carlo Simulation** - Quantify uncertainty in results
-- **Mass Balance Validation** - Automatic system consistency checks
-
-### Quality Assurance
-- **Comprehensive Test Suite** - Validated calculations with extensive testing
-- **Structured Workflow** - Organized analysis pipeline from data loading to export
-
-## 🚀 Quick Start
-
-### 1. Install BioDYM
-
-Choose either **UV** (recommended, faster) or **Anaconda** (more traditional):
-
-#### Option A: UV Installation (Recommended)
+With [uv](https://docs.astral.sh/uv/) (recommended):
 
 ```bash
-# Clone the repository
 git clone https://github.com/JScholz-tech/Biodym_JS.git
 cd Biodym_JS
-
-# Install uv if you don't have it
-# On macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
-# On Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-
-# Create virtual environment and install dependencies
 uv sync
 ```
 
-#### Option B: Anaconda Installation
+If you do not have uv yet, install it first. On macOS/Linux:
+`curl -LsSf https://astral.sh/uv/install.sh | sh`. On Windows:
+`powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+
+With Anaconda instead of uv:
 
 ```bash
-# Clone the repository
-git clone https://github.com/JScholz-tech/Biodym_JS.git
-cd Biodym_JS
-
-# Create conda environment from environment.yml
 conda env create -f environment.yml
-
-# Activate the environment
 conda activate biodym_env
 ```
 
-### 2. Define Your System
-
-Start the SystemDefiner and the dashboard together:
+### 2. Start bioDYM
 
 ```bash
 uv run biodym
 ```
 
-The SystemDefiner opens in the browser with the tutorial studies (T01, T02, …), each
-a complete, runnable example. Create a new study or copy a tutorial; everything you
-enter is saved to `01_data/01_input/case_studies/<study>/config.yaml`.
+This starts the **SystemDefiner** and the **Dashboard** together and opens the SystemDefiner in
+your browser (Ctrl+C stops both). On Windows you can double-click **`Start_BioDYM.cmd`** instead.
+The tutorial and benchmark studies are pre-loaded, each a complete, runnable example. Create a new
+study or copy a tutorial. Everything you enter is saved to
+`01_data/01_input/case_studies/<study>/config.yaml`.
+
+Each app also starts on its own: `uv run python -m systemdefiner` (port 8001) and
+`uv run voila 01_BioDYM_Dashboard.ipynb` (port 8866).
 
 > **Excel workbooks** from earlier versions still load in v1.6 but are deprecated
 > (removed in v1.7.0). Import a workbook once in the SystemDefiner to get a `config.yaml`.
 
-### 3. Run Your Analysis
+### 3. Run the analysis
 
-**🎯 Option A: Voilà Dashboard (recommended for users)**
+- **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the SystemDefiner, or
+  `uv run voila 01_BioDYM_Dashboard.ipynb` on its own. Pick a study and click Run. Exports go to
+  `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM
+  version, seed).
+- **Notebook** *(full control)*: `uv run jupyter lab` (Anaconda: `jupyter lab`), open
+  `00_BioDYM_Workflow.ipynb` and set `input_file` in Section 1.2 to your study's `config.yaml`
+  (default: tutorial T01).
 
-```bash
-uv run voila 01_BioDYM_Dashboard.ipynb
-```
+> New to bioDYM? Read [GETTING_STARTED_FROM_ZERO.md](GETTING_STARTED_FROM_ZERO.md) first.
+> Need help? See [Getting Help](#-getting-help) below.
 
-A clean browser interface opens: pick a study and click Run. No coding required. Exports go to `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM version, seed).
+## 🎯 Key Features
 
-**🔬 Option B: Jupyter Notebook (recommended for developers)**
+### Core Analysis Capabilities
+- **Dynamic MFA**: flows and stocks of a system over a series of years
+- **Constituent hierarchy**: total mass, water, dry matter and carbon tracked together per flow and
+  per stock cohort (`material = WC + DM`, carbon as part of the dry matter)
+- **Fixed-point solver**: loops are resolved within each year, also when they run through a stock
+- **Dynamic Stock Modeling (DSM)**: product lifetimes and the aging of stocks, tracked by cohort
+- **First-order decay (FOMP)**: two-pool decay of organic matter (labile and recalcitrant), for
+  example carbon in soil, inside the mass balance
 
-```bash
-# UV users:
-uv run jupyter lab
+### Process Logic & Configuration
+- **bioDYM SystemDefiner**: web app for defining case studies, no programming needed
+  (`uv run biodym` starts it together with the dashboard)
+- **One model file**: the SystemDefiner stores the whole model in one `config.yaml`, which the engine reads directly
+- **Excel input (deprecated)**: Excel Systemmanager workbooks still load in v1.6 with a warning and are removed in v1.7.0. Import an existing workbook once in the SystemDefiner
+- **Interactive Jupyter Notebook**: step-by-step analysis workflow
+- **Process Logic Types**: Splitter, Transformer, DSM, FOMP, LFG, BOM, FlowCap and more
+- **Initial Stocks**: processes can start with an existing stock. How it leaves follows the process logic (DSM lifetimes or age cohorts, FOMP pools)
 
-# Anaconda users:
-jupyter lab
+### Analysis & Visualization
+- **Interactive Visualizations**: Sankey diagrams, stock plots and the dashboard
+- **Scenario Manager**: compare scenarios, also paired with Monte Carlo (same draws in every scenario)
+- **Monte Carlo Simulation**: uncertainty of every flow and stock, with global sensitivity (PRCC, rank R²)
+- **Mass Balance Validation**: automatic consistency checks of every run
 
-# Then open 00_BioDYM_Workflow.ipynb
-# Set input_file in Section 1.2 to your study's config.yaml (default: tutorial T01)
-```
+### Quality Assurance
+- **Test suite**: unit, integration and golden regression tests in [`04_tests/`](04_tests/)
+- **Benchmark studies**: ten studies, `BM01` to `BM10`, rebuild published references or models with
+  a known answer (ODYM and flodym tutorials, STAN uncertainty cases, the IPCC harvested wood
+  products spreadsheet, Urban Mine Platform composition data, the aiphoria sawnwood example) and
+  are compared with them. The studies are in
+  [`01_data/01_input/case_studies/`](01_data/01_input/case_studies/), the comparisons in
+  [`04_tests/benchmarks/`](04_tests/benchmarks/)
 
 ## 📖 Getting Started
 
@@ -290,7 +277,7 @@ graph LR
 
 ## 🧪 Testing
 
-BioDYM includes a comprehensive test suite to ensure code quality and reliability:
+Run the test suite:
 
 ```bash
 # UV users:
@@ -306,7 +293,7 @@ pytest -v
 pytest 04_tests/test_solver.py
 ```
 
-**Master Integration Test**: The main workflow notebook `00_BioDYM_Workflow.ipynb` serves as the comprehensive integration test. It should run successfully from start to finish after any code changes (Kernel → Restart & Run All).
+**Master Integration Test**: The main workflow notebook `00_BioDYM_Workflow.ipynb` serves as an integration test. It should run successfully from start to finish after any code changes (Kernel → Restart & Run All).
 
 ## 📑 Cite This Software
 
