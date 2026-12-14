@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-14
+
 ### Added
 - Benchmark study `BM10_aiphoria_Sawnwood`: the illustrative sawnwood example of
   aiphoria 1.1.1 (Orfanidou and Järvikylä 2026, JOSS) with a construction stock
@@ -1103,7 +1105,8 @@ and a plotting theme system. Not formally announced — superseded by v1.2.0.
 
 ---
 
-[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/JScholz-tech/Biodym_JS/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.2
 [1.6.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.1
 [1.6.0]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.6.0
 [1.5.1]: https://github.com/JScholz-tech/Biodym_JS/releases/tag/v1.5.1
