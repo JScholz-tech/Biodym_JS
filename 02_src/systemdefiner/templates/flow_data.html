@@ -97,12 +97,12 @@
                   <input type="number" name="fd_{{ j }}_y_{{ i }}"
                          value="{{ year }}"
                          min="{{ cfg.model.start_year }}" max="{{ cfg.model.end_year }}"
-                         style="width:100%;min-width:6.5em">
+                         style="width:100%;min-width:5em">
                 </td>
                 <td>
                   <input type="number" step="any" name="fd_{{ j }}_v_{{ i }}"
                          value="{{ fd[year] }}"
-                         min="0" style="width:100%">
+                         min="0" style="width:100%;min-width:7.5em">
                 </td>
                 <td>
                   <button type="button" class="btn btn-danger"
@@ -285,9 +285,9 @@ function addRow(j) {
     const tr = document.createElement('tr');
     tr.innerHTML =
         `<td><input type="number" name="fd_${j}_y_${i}" value="${start}" ` +
-        `min="${start}" max="${end}" style="width:100%;min-width:6.5em"></td>` +
+        `min="${start}" max="${end}" style="width:100%;min-width:5em"></td>` +
         `<td><input type="number" step="any" name="fd_${j}_v_${i}" value="0" ` +
-        `min="0" style="width:100%"></td>` +
+        `min="0" style="width:100%;min-width:7.5em"></td>` +
         `<td><button type="button" class="btn btn-danger" onclick="removeRow(this)">×</button></td>`;
     tbody.appendChild(tr);
     refreshChart(j);
@@ -380,9 +380,9 @@ function setRows(j, points) {
         const tr = document.createElement('tr');
         tr.innerHTML =
             `<td><input type="number" name="fd_${j}_y_${i}" value="${p.year}" ` +
-            `min="${start}" max="${end}" style="width:100%;min-width:6.5em"></td>` +
+            `min="${start}" max="${end}" style="width:100%;min-width:5em"></td>` +
             `<td><input type="number" step="any" name="fd_${j}_v_${i}" value="${p.value}" ` +
-            `min="0" style="width:100%"></td>` +
+            `min="0" style="width:100%;min-width:7.5em"></td>` +
             `<td><button type="button" class="btn btn-danger" onclick="removeRow(this)">×</button></td>`;
         tbody.appendChild(tr);
     });

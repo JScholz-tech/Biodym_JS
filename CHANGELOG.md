@@ -56,10 +56,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   expected inflow composition when there is one. Before, an upstream mix of a
   pure-carbon and a carbon-free input made it assume C/DM up to 1.0 and warn
   about a char with more carbon than dry matter.
-- SystemDefiner: year fields of Input Data and the name, shape and scale fields of
+- SystemDefiner: year and value fields of Input Data and the name, shape and scale fields of
   DSM categories were too narrow and cut off their values ("202…", "67.6…"). The
   MC Parameters page uses up to 1400 px, so parameter names and distributions are
   no longer cut off. The year axis of the Input Data chart shows 2025, not 2,025.
+- Dashboard: tab labels take the width of their text, so "Flows & Processes" and
+  "Process Models" are no longer cut off.
 - Monte Carlo on a `Splitter_Remainder` (or `Transformer_Remainder`) share
   with a year window (`start_year`/`end_year`) no longer trims the sampled
   distribution. The check that the shares of a role process leave a
