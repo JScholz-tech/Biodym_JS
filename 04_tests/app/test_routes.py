@@ -552,6 +552,33 @@ class TestCreateFromExcel:
         assert r.status_code == 422
         assert b"Import failed" in r.content
 
+    def test_create_from_yaml_loads_the_study_under_the_new_name(self, client):
+        import yaml
+        study = {
+            "name": "SomethingElse",
+            "model": {"start_year": 2020, "end_year": 2030, "elements": ["material", "WC", "DM", "TC"]},
+            "processes": [{"id": 0, "name": "Env", "logic": "Input", "stock": "No_Stock"},
+                          {"id": 1, "name": "Use", "logic": "Splitter", "stock": "No_Stock"}],
+        }
+        r = client.post("/create-from-excel",
+                        data={"name": "FromYaml"},
+                        files={"file": ("config.yaml", yaml.safe_dump(study).encode(), "application/x-yaml")},
+                        follow_redirects=False)
+        assert r.status_code == 303
+        assert r.headers["location"] == "/FromYaml"
+        from systemdefiner import storage
+        cfg = storage.load_case_study("FromYaml")
+        assert cfg.model.start_year == 2020
+        assert [p.name for p in cfg.processes] == ["Env", "Use"]
+
+    def test_create_from_yaml_invalid_returns_error_page(self, client):
+        r = client.post("/create-from-excel",
+                        data={"name": "BadYaml"},
+                        files={"file": ("config.yaml", b"model: [not, a, mapping", "application/x-yaml")},
+                        follow_redirects=True)
+        assert r.status_code == 422
+        assert b"Import failed" in r.content
+
     def test_create_from_excel_with_all_logic_types(self, client):
         xlsx = make_excel_bytes(processes=[
             {"id": 0, "name": "Input", "logic": "Input"},

@@ -97,7 +97,7 @@
                   <input type="number" name="fd_{{ j }}_y_{{ i }}"
                          value="{{ year }}"
                          min="{{ cfg.model.start_year }}" max="{{ cfg.model.end_year }}"
-                         style="width:100%">
+                         style="width:100%;min-width:6.5em">
                 </td>
                 <td>
                   <input type="number" step="any" name="fd_{{ j }}_v_{{ i }}"
@@ -241,7 +241,7 @@ function buildChart(j) {
                     min: start,
                     max: end,
                     title: {display: true, text: 'Year', color: '#6c757d'},
-                    ticks: {maxTicksLimit: 8},
+                    ticks: {maxTicksLimit: 8, callback: v => String(v)},  // years: no thousands separator
                 },
                 y: {
                     min: 0,
@@ -285,7 +285,7 @@ function addRow(j) {
     const tr = document.createElement('tr');
     tr.innerHTML =
         `<td><input type="number" name="fd_${j}_y_${i}" value="${start}" ` +
-        `min="${start}" max="${end}" style="width:100%"></td>` +
+        `min="${start}" max="${end}" style="width:100%;min-width:6.5em"></td>` +
         `<td><input type="number" step="any" name="fd_${j}_v_${i}" value="0" ` +
         `min="0" style="width:100%"></td>` +
         `<td><button type="button" class="btn btn-danger" onclick="removeRow(this)">×</button></td>`;
@@ -380,7 +380,7 @@ function setRows(j, points) {
         const tr = document.createElement('tr');
         tr.innerHTML =
             `<td><input type="number" name="fd_${j}_y_${i}" value="${p.year}" ` +
-            `min="${start}" max="${end}" style="width:100%"></td>` +
+            `min="${start}" max="${end}" style="width:100%;min-width:6.5em"></td>` +
             `<td><input type="number" step="any" name="fd_${j}_v_${i}" value="${p.value}" ` +
             `min="0" style="width:100%"></td>` +
             `<td><button type="button" class="btn btn-danger" onclick="removeRow(this)">×</button></td>`;

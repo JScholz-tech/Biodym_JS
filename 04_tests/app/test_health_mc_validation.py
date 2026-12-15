@@ -156,6 +156,20 @@ def test_pure_carbon_stream_passing_through_is_not_flagged():
     assert transformer_ratio_issues(cfg) == []
 
 
+def test_declared_feedstock_composition_replaces_the_worst_case_mix():
+    """Wheat straw case: water (C/DM 0) and pure carbon (C/DM 1) mix upstream, so
+    the derived inflow range reaches 1.0 and a char at 1.4 x the feedstock ratio
+    looks like "more TC than DM". The pyrolysis' declared feedstock (C/DM 0.45)
+    settles it: 0.45 x 1.4 = 0.63."""
+    cfg = _pyrolysis(gas_tc=0.5146, gas_dm=0.2316, inflow_c_dm=1.0)
+    assert [i["level"] for i in transformer_ratio_issues(cfg)] == ["error"]
+    pyro = next(p for p in cfg.processes if p.id == 3)
+    pyro.expected_inflow_composition = {"WC": 0.14, "DM": 0.86, "TC": 0.30}
+    assert transformer_ratio_issues(cfg) == []
+    pyro.expected_inflow_composition = {"WC": 0.14, "DM": 0.86, "TC": 0.4861}
+    assert [i["level"] for i in transformer_ratio_issues(cfg)] == ["error"]
+
+
 def test_dynamic_tc_checks_every_breakpoint():
     from systemdefiner.models.config_schema import DynamicTCPoint
 

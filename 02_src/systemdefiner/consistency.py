@@ -1108,7 +1108,8 @@ def transformer_ratio_issues(cfg) -> list[dict]:
     inflow). ``JIE_Wheat_Straw_AD`` P9 pyrolysis gas sits at C/DM 0.99987 —
     right by luck of its inflow (C/DM 0.45); a feedstock at 0.486 gives 1.08.
 
-    The inflow composition comes from the study itself: explicit flow
+    The inflow composition comes from the study itself: a Transformer's
+    declared expected inflow composition if it has one, else explicit flow
     compositions, carried unchanged through splitter-like processes and
     transformed through upstream Transformers. With several inflows the
     mixture's ratio lies between theirs, so the check uses the highest (worst
@@ -1156,6 +1157,12 @@ def transformer_ratio_issues(cfg) -> list[dict]:
             explicit.add(fc.flow_id)
 
     def _inflow_interval(pid, child, only=None):
+        # A declared feedstock composition (TC editor, "expected inflow
+        # composition") is taken as it is: it is the study's own statement of
+        # what enters, where the inflows alone give only a worst-case mix.
+        declared = getattr(proc_by_id.get(pid), "expected_inflow_composition", None) or {}
+        if child in declared:
+            return (float(declared[child]),) * 2
         ivs = []
         for f in inflows.get(pid, []):
             if only is not None and f.id not in only:

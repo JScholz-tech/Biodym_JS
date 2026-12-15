@@ -56,11 +56,39 @@ async def glossary(request: Request):
     )
 
 
+async def _create_from_yaml(request: Request, slug: str, file: UploadFile):
+    """New study from a study YAML: validated as a whole, saved under ``slug``."""
+    import yaml as _yaml
+
+    from systemdefiner.routers.io import _duplicate_id_errors
+
+    try:
+        raw = _yaml.safe_load((await file.read()).decode("utf-8")) or {}
+        raw["name"] = slug
+        cfg = CaseStudyConfig.model_validate(raw)
+        if dups := _duplicate_id_errors(cfg):
+            raise ValueError("; ".join(dups))
+    except Exception as exc:
+        studies = storage.list_case_studies()
+        return templates.TemplateResponse(
+            request,
+            "index.html",
+            _ctx(studies=studies, import_error=f"Import failed: {exc}"),
+            status_code=422,
+        )
+    storage.save_case_study(cfg)
+    return RedirectResponse(f"/{slug}", status_code=303)
+
+
 @router.post("/create-from-excel")
 async def create_from_excel(
     request: Request, name: str = Form(...), file: UploadFile = None
 ):
-    """Create a new case study and populate it from an Excel file in one step."""
+    """Create a new case study from a file in one step: a study YAML or an Excel file.
+
+    YAML is the study format (validated as it is, under the new name). Excel
+    is deprecated and removed in v1.7.0.
+    """
     import tempfile
 
     import pandas as pd
@@ -83,6 +111,9 @@ async def create_from_excel(
             _ctx(studies=studies, import_error=f"Case study '{slug}' already exists."),
             status_code=400,
         )
+
+    if Path(file.filename or "").suffix.lower() in (".yaml", ".yml"):
+        return await _create_from_yaml(request, slug, file)
 
     tmp_path: Optional[str] = None
     try:

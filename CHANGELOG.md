@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   costs one solver pass. Variants document where the tools part: a loop without
   a stock (bioDYM solves it within the year, aiphoria stops) and a stock that
   releases wood in its entry year (aiphoria sends that part to a virtual flow).
+- Benchmark data `05_docs/benchmarks/`: per test of the article's SI2 the study,
+  the reference values, the point-by-point comparison, figure data and the
+  scripts for benchmarks computed outside bioDYM (SALib, R). Third-party input
+  files are linked, not shipped.
+- Dashboard: the Stock Analysis table (Indicators tab, KPI export) has a column
+  `Net_Stock_Change` (final minus opening stock, the ΔS of a stock figure), and
+  the Scenarios tab a table "Net stock change by scenario" (processes x runs,
+  one constituent).
+- SystemDefiner start page: "From a file" creates a study from a study YAML
+  (validated as it is, saved under the new name) as well as from Excel.
 
 ### Changed
 - README: a new opening says in a few lines what bioDYM does, with a dashboard
@@ -28,8 +38,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   solved within each year, constituent hierarchy, first-order decay inside the mass
   balance). The two Quick Start sections are merged into one, and Key Features names
   the constituent hierarchy and the ten benchmark studies BM01 to BM10.
+- Creating a study from an Excel Systemmanager is deprecated (removed in
+  v1.7.0); the start page says so.
 
 ### Fixed
+- Flow Compositions editor: a child set below the top level may be partial,
+  as in the engine (DM -> TC leaves "remaining DM"). A child sum under 100 %
+  is shown as "remaining <parent>" instead of an error; only a sum above
+  100 % is flagged. Studies with `TC` under `DM` no longer show a false issue
+  on water and nutrient inputs.
+- Dashboard status line and Checks tab: the constituent hierarchy warns only
+  where a complete child set drifts from its parent (as
+  `validate_exhaustive_hierarchy`). The remainder of a partial set (DM -> TC,
+  "remaining DM") is reported as expected, not as "⚠ ... untracked remainder"
+  on almost every flow-year.
+- The Transformer ratio check (TC/DM on outflows) uses a Transformer's declared
+  expected inflow composition when there is one. Before, an upstream mix of a
+  pure-carbon and a carbon-free input made it assume C/DM up to 1.0 and warn
+  about a char with more carbon than dry matter.
+- SystemDefiner: year fields of Input Data and the name, shape and scale fields of
+  DSM categories were too narrow and cut off their values ("202…", "67.6…"). The
+  MC Parameters page uses up to 1400 px, so parameter names and distributions are
+  no longer cut off. The year axis of the Input Data chart shows 2025, not 2,025.
 - Monte Carlo on a `Splitter_Remainder` (or `Transformer_Remainder`) share
   with a year window (`start_year`/`end_year`) no longer trims the sampled
   distribution. The check that the shares of a role process leave a

@@ -3,6 +3,8 @@
 {% block title %}MC Parameters · {{ cfg.name }}{% endblock %}
 
 {% block content %}
+{# The parameter table has nine columns: give it the window width, not 1000 px. #}
+<style>main{max-width:1400px}</style>
 <h1>Monte Carlo Parameters</h1>
 
 <div class="what-you-get">
@@ -50,12 +52,12 @@
   <form method="post" action="/{{ cfg.name }}/mc_parameters" id="mc-form">
 
     <div style="overflow-x:auto">
-      <table id="mc-table" style="min-width:1100px">
+      <table id="mc-table" style="min-width:1250px">
         <thead>
           <tr>
             <th style="width:28px">On</th>
-            <th style="min-width:220px">Parameter</th>
-            <th style="min-width:120px">Distribution</th>
+            <th style="min-width:340px">Parameter</th>
+            <th style="min-width:140px">Distribution</th>
             <th style="min-width:90px">Mean</th>
             <th style="min-width:90px">Std Dev (σ)</th>
             <th style="min-width:90px">Min</th>

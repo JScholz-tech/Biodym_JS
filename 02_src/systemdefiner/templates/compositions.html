@@ -146,8 +146,10 @@ function pct(fid, e) { return (LIVE[fid] && LIVE[fid][e]) || 0; }
 const COMPACT = {}; FLOW_LIST.forEach(f => { COMPACT[f.id] = true; });
 
 // ── Status / health ─────────────────────────────────────────────────────────────
-// A branch is checked ONLY when its parent carries mass (>0 %). An inactive
-// branch (parent = 0 %) is fine with empty children — no false "gap" warning.
+// The top level (children of the root) must sum to 100 %. Below it a child set
+// may be partial, as in the engine (element_utils.validate_exhaustive_hierarchy):
+// DM -> {TC} leaves "remaining DM" undeclared, which is no error. Only a child
+// sum above 100 % is. An inactive branch (parent = 0 %) is not checked at all.
 function branchIssues(fid) {
   const issues = [];
   const topSum = TOP_LEVELS.reduce((s, c) => s + pct(fid, c), 0);
@@ -156,7 +158,7 @@ function branchIssues(fid) {
     if (e === ROOT_ELEM || !isParent(e)) return;
     if (pct(fid, e) <= EPS) return;  // inactive branch
     const cs = (PARENT_CHILDREN[e] || []).reduce((s, c) => s + pct(fid, c), 0);
-    if (Math.abs(100 - cs) > EPS) issues.push(e);
+    if (cs > 100 + EPS) issues.push(e);
   });
   return issues;
 }
@@ -310,9 +312,14 @@ function updateIndicators(fid) {
     if (!el) return;
     if (pct(fid, e) <= EPS) { el.innerHTML = `<div class="gap-line inactive">· inactive ·</div>`; return; }
     const cs = (PARENT_CHILDREN[e] || []).reduce((s, c) => s + pct(fid, c), 0);
-    const gap = 100 - cs, ok = Math.abs(gap) < EPS;
-    el.innerHTML = `<div class="gap-line ${ok ? 'ok' : 'bad'}">${ok ? '✓ balanced'
-      : '✗ gap ' + (gap > 0 ? '+' : '') + gap.toFixed(2) + ' %'}</div>`;
+    const gap = 100 - cs;
+    if (Math.abs(gap) < EPS) {
+      el.innerHTML = `<div class="gap-line ok">✓ balanced</div>`;
+    } else if (gap > 0) {  // partial child set: the rest is "remaining <parent>"
+      el.innerHTML = `<div class="gap-line inactive">remaining ${e} ${gap.toFixed(2)} %</div>`;
+    } else {
+      el.innerHTML = `<div class="gap-line bad">✗ over by ${(-gap).toFixed(2)} %</div>`;
+    }
   });
   const tot = document.getElementById(`total_${safe}`);
   if (tot && TOP_LEVELS.length) {

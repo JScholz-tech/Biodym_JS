@@ -134,7 +134,7 @@
             {% if process.dsm and process.dsm.categories %}
             {% for cat in process.dsm.categories %}
             <tr>
-              <td><input type="text"   name="dsm_cat_{{ loop.index0 }}_name"           value="{{ cat.name }}"           style="width:120px"></td>
+              <td><input type="text"   name="dsm_cat_{{ loop.index0 }}_name"           value="{{ cat.name }}"           style="width:170px"></td>
               <td><input type="number" name="dsm_cat_{{ loop.index0 }}_inflow_split"   value="{{ (cat.inflow_split * 100) | round(4) }}"   step="any" min="0" max="100" style="width:70px"></td>
               <td>
                 <select name="dsm_cat_{{ loop.index0 }}_lifetime_type" style="width:110px" onchange="syncDsmRow(this.closest('tr'))">
@@ -143,10 +143,10 @@
                   {% endfor %}
                 </select>
               </td>
-              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_mean"  value="{{ cat.lifetime_mean  if cat.lifetime_mean  is not none else '' }}" step="any" min="0" style="width:75px" placeholder="—"></td>
-              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_std"   value="{{ cat.lifetime_std   if cat.lifetime_std   is not none else '' }}" step="any" min="0" style="width:75px" placeholder="—"></td>
-              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_shape" value="{{ cat.lifetime_shape if cat.lifetime_shape is not none else '' }}" step="any" min="0" style="width:70px" placeholder="—"></td>
-              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_scale" value="{{ cat.lifetime_scale if cat.lifetime_scale is not none else '' }}" step="any"  min="0" style="width:70px" placeholder="—"></td>
+              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_mean"  value="{{ cat.lifetime_mean  if cat.lifetime_mean  is not none else '' }}" step="any" min="0" style="width:90px" placeholder="—"></td>
+              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_std"   value="{{ cat.lifetime_std   if cat.lifetime_std   is not none else '' }}" step="any" min="0" style="width:90px" placeholder="—"></td>
+              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_shape" value="{{ cat.lifetime_shape if cat.lifetime_shape is not none else '' }}" step="any" min="0" style="width:90px" placeholder="—"></td>
+              <td><input type="number" name="dsm_cat_{{ loop.index0 }}_lifetime_scale" value="{{ cat.lifetime_scale if cat.lifetime_scale is not none else '' }}" step="any"  min="0" style="width:90px" placeholder="—"></td>
               <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove(); reindexDsmCats()">✕</button></td>
             </tr>
             {% endfor %}
@@ -197,7 +197,7 @@
             {% for cat in process.dsm.categories %}
             {% set cat_idx = loop.index0 %}
             <tr>
-              <td><input type="text"   name="dsmc_cat_{{ cat_idx }}_name"           value="{{ cat.name }}"           style="width:120px"></td>
+              <td><input type="text"   name="dsmc_cat_{{ cat_idx }}_name"           value="{{ cat.name }}"           style="width:170px"></td>
               <td><input type="number" name="dsmc_cat_{{ cat_idx }}_inflow_split"   value="{{ (cat.inflow_split * 100) | round(4) }}"   step="any" min="0" max="100" style="width:70px"></td>
               <td>
                 <select name="dsmc_cat_{{ cat_idx }}_lifetime_type" style="width:110px" onchange="syncDsmcRow(this.closest('tr'))">

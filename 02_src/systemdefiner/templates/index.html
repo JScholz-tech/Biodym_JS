@@ -139,19 +139,21 @@
     </form>
 
     <form class="card" method="post" action="/create-from-excel" enctype="multipart/form-data">
-      <h3 class="card-title">From an Excel file</h3>
+      <h3 class="card-title">From a file</h3>
       <p class="muted" style="margin-bottom:0.75rem">
-        Reads constituents, years, processes and flows from a bioDYM <code>.xlsx</code> / <code>.xlsm</code> Systemmanager.
+        A study file <code>config.yaml</code> (for example from a publication or another computer) is loaded as it is.
+        An Excel Systemmanager <code>.xlsx</code> / <code>.xlsm</code> is still read (constituents, years, processes and
+        flows) but is deprecated and will be removed in v1.7.0.
       </p>
       <div class="field">
         <label for="xl-name">Name</label>
         <input id="xl-name" type="text" name="name" required placeholder="my_case_study">
       </div>
       <div class="field">
-        <label for="xl-file">Excel file</label>
-        <input id="xl-file" type="file" name="file" accept=".xlsx,.xlsm" required>
+        <label for="xl-file">Study file (YAML) or Excel file</label>
+        <input id="xl-file" type="file" name="file" accept=".yaml,.yml,.xlsx,.xlsm" required>
       </div>
-      <button type="submit" class="btn btn-primary">Create from Excel</button>
+      <button type="submit" class="btn btn-primary">Create from file</button>
     </form>
   </div>
 </section>
