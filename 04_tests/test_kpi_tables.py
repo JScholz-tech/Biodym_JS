@@ -6,7 +6,12 @@ import io
 
 import pandas as pd
 import pytest
-from reporting.kpi_dashboard import _format_value, calculate_stock_analysis, kpi_table_style
+from reporting.kpi_dashboard import (
+    _format_value,
+    calculate_scenario_stock_changes,
+    calculate_stock_analysis,
+    kpi_table_style,
+)
 
 import plot_harness
 
@@ -27,6 +32,35 @@ def test_initial_stock_is_the_opening_stock_not_the_first_year_end(t07):
     # The old value (stock at the end of the first year) stays available.
     assert mat.loc[2, "First_Year_End_Stock"] > 0
     assert mat.loc[1, "First_Year_End_Stock"] < 1000.0
+
+
+def test_net_stock_change_is_final_minus_opening_stock(t07):
+    df = calculate_stock_analysis(t07)
+    cols = list(df.columns)
+    assert cols.index("Net_Stock_Change") == cols.index("Final_Stock") + 1
+    diff = df["Final_Stock"] - df["Initial_Stock"]
+    assert (df["Net_Stock_Change"] - diff).abs().max() == pytest.approx(0.0, abs=1e-9)
+    # It is also the sum of the annual changes dS_<id> over the horizon.
+    for _, row in df[df["Element"] == "material"].iterrows():
+        ds = t07.StockDict.get(f"dS_{int(row['Process_ID'])}")
+        if ds is not None:
+            e = list(t07.Elements).index("material")
+            assert ds.Values[:, e].sum() == pytest.approx(row["Net_Stock_Change"], rel=1e-9, abs=1e-6)
+
+
+def test_scenario_table_matches_stock_analysis(t07):
+    """Baseline column = the Net_Stock_Change of the stock analysis; one column per run."""
+    df = calculate_scenario_stock_changes(t07, {"Same": t07, "Baseline": t07}, "material")
+    assert list(df.columns) == [
+        "Process_ID", "Process_Name", "Element", "Baseline (no scenario)", "Same", "Baseline"
+    ]
+    ref = calculate_stock_analysis(t07)
+    ref = ref[ref["Element"] == "material"].set_index("Process_ID")["Net_Stock_Change"]
+    got = df.set_index("Process_ID")
+    for pid, value in ref.items():
+        assert got.loc[pid, "Baseline (no scenario)"] == pytest.approx(value, abs=1e-9)
+        assert got.loc[pid, "Same"] == pytest.approx(value, abs=1e-9)
+    assert calculate_scenario_stock_changes(t07, {}, "no_such_constituent").empty
 
 
 @pytest.mark.parametrize("value, decimals, shown", [

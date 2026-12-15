@@ -308,6 +308,8 @@ def calculate_stock_analysis(mfa_results):
                     "Initial_Stock": initial_stock,
                     "First_Year_End_Stock": end_first_year,
                     "Final_Stock": final_stock,
+                    # Change over the whole horizon (= the ΔS of the figures).
+                    "Net_Stock_Change": final_stock - initial_stock,
                     "Peak_Stock": peak_stock,
                     "Peak_Year": peak_year,
                     "Average_Stock": avg_stock,
@@ -317,6 +319,53 @@ def calculate_stock_analysis(mfa_results):
             )
 
     return pd.DataFrame(stock_data)
+
+
+def _net_stock_changes(mfa_results, element_name):
+    """{process_id: final stock - opening stock} for one constituent.
+
+    The opening stock is the end of the first year minus that year's change
+    (dS_<id>), as in `calculate_stock_analysis`.
+    """
+    elements = list(mfa_results.Elements)
+    if element_name not in elements:
+        return {}
+    e = elements.index(element_name)
+    out = {}
+    for key, stock in mfa_results.StockDict.items():
+        if not key.startswith("S_"):
+            continue
+        pid = int(key.split("_")[1])
+        values = stock.Values[:, e]
+        ds = mfa_results.StockDict.get(f"dS_{pid}")
+        opening = values[0] - ds.Values[0, e] if ds is not None else values[0]
+        out[pid] = float(values[-1] - opening)
+    return out
+
+
+def calculate_scenario_stock_changes(baseline_results, scenario_results, element_name):
+    """Net stock change per process (rows) and scenario (columns), one constituent.
+
+    The first value column is the baseline, then one column per scenario in
+    the order of ``scenario_results``. A process is listed when any of these
+    runs changes its stock by more than 1e-6. No difference to a reference and
+    no sum: a reference scenario is a choice of the study, and a sum over
+    processes would include the boundary stocks with the opposite sign.
+    """
+    scenario_results = scenario_results or {}
+    base = "Baseline" if "Baseline" not in scenario_results else "Baseline (no scenario)"
+    runs = {base: baseline_results, **scenario_results}
+    changes = {name: _net_stock_changes(res, element_name) for name, res in runs.items()}
+    names = {p.ID: p.Name for p in baseline_results.ProcessList}
+    pids = sorted({pid for c in changes.values() for pid in c})
+    rows = []
+    for pid in pids:
+        values = {name: changes[name].get(pid, np.nan) for name in runs}
+        if all(np.isnan(v) or abs(v) <= 1e-6 for v in values.values()):
+            continue
+        rows.append({"Process_ID": pid, "Process_Name": names.get(pid, f"Process_{pid}"),
+                     "Element": element_name, **values})
+    return pd.DataFrame(rows)
 
 
 def generate_kpi_dashboard(mfa_results, process_logic_map, output_path):
