@@ -11,10 +11,10 @@ flows and stocks in a web interface without programming, then check and explore 
 in a dashboard. It follows carbon from biomass through processing, use, storage and decay, for
 example in carbon dioxide removal methods.
 
-![bioDYM dashboard showing the Sankey diagram of total carbon in 2030 for benchmark study BM10](05_docs/img/dashboard_sankey_bm10.png)
+![bioDYM dashboard showing the Sankey diagram of total carbon in 2075 for tutorial T30](05_docs/img/dashboard_sankey_t30.png)
 
-*Dashboard view of benchmark study BM10: total carbon in 2030, from roundwood through sawmilling
-to construction and furniture stocks. 40 % of the construction wood that leaves use is sawn again.*
+*Dashboard view of tutorial T30: total carbon in 2075. Collected residues go to long-lived material
+use or to a landfill, where they decay (FOMP) and the mineralized carbon goes to the atmosphere.*
 
 What sets bioDYM apart:
 

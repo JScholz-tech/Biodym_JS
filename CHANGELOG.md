@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - README: a new opening says in a few lines what bioDYM does, with a dashboard
-  screenshot (benchmark BM10, `05_docs/img/`) and the three main features (loops
+  screenshot (tutorial T30, `05_docs/img/`) and the three main features (loops
   solved within each year, constituent hierarchy, first-order decay inside the mass
   balance). The two Quick Start sections are merged into one, and Key Features names
   the constituent hierarchy and the ten benchmark studies BM01 to BM10.
