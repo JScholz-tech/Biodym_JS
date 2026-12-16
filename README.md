@@ -56,7 +56,7 @@ conda activate biodym_env
 uv run biodym
 ```
 
-This starts the **SystemDefiner** and the **Dashboard** together and opens the SystemDefiner in
+This starts the **System Definer** and the **Dashboard** together and opens the System Definer in
 your browser (Ctrl+C stops both). On Windows you can double-click **`Start_BioDYM.cmd`** instead.
 The tutorial and benchmark studies are pre-loaded, each a complete, runnable example. Create a new
 study or copy a tutorial. Everything you enter is saved to
@@ -66,11 +66,11 @@ Each app also starts on its own: `uv run python -m systemdefiner` (port 8001) an
 `uv run voila 01_BioDYM_Dashboard.ipynb` (port 8866).
 
 > **Excel workbooks** from earlier versions still load in v1.6 but are deprecated
-> (removed in v1.7.0). Import a workbook once in the SystemDefiner to get a `config.yaml`.
+> (removed in v1.7.0). Import a workbook once in the System Definer to get a `config.yaml`.
 
 ### 3. Run the analysis
 
-- **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the SystemDefiner, or
+- **Dashboard** *(no code)*: *Study ▾ → Open in Dashboard* in the System Definer, or
   `uv run voila 01_BioDYM_Dashboard.ipynb` on its own. Pick a study and click Run. Exports go to
   `01_data/02_output/<study>/`, together with `run_info.yaml` (configuration fingerprint, bioDYM
   version, seed).
@@ -83,44 +83,41 @@ Each app also starts on its own: `uv run python -m systemdefiner` (port 8001) an
 
 ## 🎯 Key Features
 
-### Core Analysis Capabilities
-- **Dynamic MFA**: flows and stocks of a system over a series of years
-- **Constituent hierarchy**: total mass, water, dry matter and carbon tracked together per flow and
-  per stock cohort (`material = WC + DM`, carbon as part of the dry matter)
-- **Fixed-point solver**: loops are resolved within each year, also when they run through a stock
-- **Dynamic Stock Modeling (DSM)**: product lifetimes and the aging of stocks, tracked by cohort
-- **First-order decay (FOMP)**: two-pool decay of organic matter (labile and recalcitrant), for
-  example carbon in soil, inside the mass balance
+### Core analysis
+- **Dynamic MFA (dMFA)**: flows and stocks in annual steps, with a mass balance check per process, constituent and year
+- **Multi-level constituent hierarchy**: constituents and the depth of their tree are defined freely, in the shipped studies total mass, water, dry matter and carbon. A child never exceeds its parent, and the part of a parent not covered by its children stays an unspecified remainder. Nutrients such as nitrogen can be added as constituents
+- **Fixed-point system solver**: combines all process logics and resolves recycling loops within each year, also through dynamic stocks, without hand-derived solutions or a one-year lag
+- **Dynamic stock modeling (DSM)**: ODYM's DSM as a process logic, with product categories, annual age cohorts and five lifetime distributions (fixed, normal, folded normal, lognormal, Weibull). Each cohort keeps the composition it had when it entered
+- **First-order mineralization process (FOMP)**: two-pool first-order decay (labile and recalcitrant) of organic matter, for example straw or biochar in soil. Decayed carbon and non-carbon dry matter leave as separate outflows, water passes through
 
-### Process Logic & Configuration
-- **bioDYM SystemDefiner**: web app for defining case studies, no programming needed
-  (`uv run biodym` starts it together with the dashboard)
-- **One model file**: the SystemDefiner stores the whole model in one `config.yaml`, which the engine reads directly
-- **Excel input (deprecated)**: Excel Systemmanager workbooks still load in v1.6 with a warning and are removed in v1.7.0. Import an existing workbook once in the SystemDefiner
-- **Interactive Jupyter Notebook**: step-by-step analysis workflow
-- **Process Logic Types**: Splitter, Transformer, DSM, FOMP, LFG, BOM, FlowCap and more
-- **Initial Stocks**: processes can start with an existing stock. How it leaves follows the process logic (DSM lifetimes or age cohorts, FOMP pools)
+### System definition
+- **bioDYM System Definer**: web app that guides you through six sections (system configuration, calculation settings, processes, flows, scenarios and uncertainty, references), with a health check while you define the system. `uv run biodym` starts it together with the dashboard
+- **One model file**: the whole study is one `config.yaml`, which the engine reads directly
+- **Process logics**: Splitter, Transformer (both also with a remainder flow for Monte Carlo), DSM, FOMP, LFG, BOM_Assembler, FlowCap, Input_Substitution and more
+- **Initial stocks**: with an age structure (DSM) or a pool split (FOMP)
+- **Reference Manager**: every parameter can cite its source (Zotero cite keys)
+- **Excel input (deprecated)**: Excel Systemmanager workbooks still load in v1.6 with a warning and are removed in v1.7.0. Import a workbook once in the System Definer
 
-### Analysis & Visualization
-- **Interactive Visualizations**: Sankey diagrams, stock plots and the dashboard
-- **Scenario Manager**: compare scenarios, also paired with Monte Carlo (same draws in every scenario)
-- **Monte Carlo Simulation**: uncertainty of every flow and stock, with global sensitivity (PRCC, rank R²)
-- **Mass Balance Validation**: automatic consistency checks of every run
+### Uncertainty, sensitivity and scenarios
+- **Monte Carlo simulation**: TCs, flows, DSM and FOMP parameters with normal, lognormal, uniform or triangular distributions, optionally within time windows and grouped to share one draw. Every run solves the full system and checks its mass balance
+- **Global sensitivity**: PRCC from the same runs, Spearman as a cross-check, Bonferroni-corrected p-values and rank R²
+- **Scenario Manager**: replace, multiply or add to most parameters, optionally within a time window. Each scenario is one continuous run, compared deterministically or with paired Monte Carlo (the same draws for baseline and scenario)
 
-### Quality Assurance
+### Results
+- **bioDYM Dashboard**: browser app with a system flow chart, mass balance and constituent checks, more than 20 interactive plots and a Sankey diagram of every constituent for any year
+- **Workflow notebook**: the same functions in Jupyter, with detailed diagnostics
+- **Reproducible exports**: structured Excel files, and every export folder records the configuration, the bioDYM version and the Monte Carlo seed
+
+### Quality assurance
+- **Benchmarks**: ten studies, BM01 to BM10, compared with STAN, ODYM, flodym, the R package sensitivity, SALib, analytical solutions and published methods (IPCC harvested wood products, Urban Mine Platform, aiphoria). Results are identical to a relative difference below 1e-10, Monte Carlo agrees within the sampling error. The studies are in [`01_data/01_input/case_studies/`](01_data/01_input/case_studies/), the comparisons in [`04_tests/benchmarks/`](04_tests/benchmarks/)
+- **22 tutorials** with reference results, from a first MFA to paired Monte Carlo
 - **Test suite**: unit, integration and golden regression tests in [`04_tests/`](04_tests/)
-- **Benchmark studies**: ten studies, `BM01` to `BM10`, rebuild published references or models with
-  a known answer (ODYM and flodym tutorials, STAN uncertainty cases, the IPCC harvested wood
-  products spreadsheet, Urban Mine Platform composition data, the aiphoria sawnwood example) and
-  are compared with them. The studies are in
-  [`01_data/01_input/case_studies/`](01_data/01_input/case_studies/), the comparisons in
-  [`04_tests/benchmarks/`](04_tests/benchmarks/)
 
 ## 📖 Getting Started
 
-### The SystemDefiner Sections
+### The System Definer Sections
 
-A study is defined in six numbered sections of the SystemDefiner, stored together in
+A study is defined in six numbered sections of the System Definer, stored together in
 its `config.yaml`:
 
 1. **General System Configuration** - time range, unit, elements and their hierarchy
@@ -157,14 +154,14 @@ from the repository root.
   - `engine/` - MFA calculation engine, DSM, FOMP, LFG, Monte Carlo
   - `plotting/` - Visualization modules and interactive charts
   - `reporting/` - KPI dashboards and reports
-  - `systemdefiner/` - bioDYM SystemDefiner web app
+  - `systemdefiner/` - bioDYM System Definer web app
 - **`06_framework/`** - Vendored copy of the ODYM framework (MIT; `LICENSE` and `PROVENANCE.md` inside)
 - **`04_tests/`** - Test suite: unit and integration tests, golden regression references, analytical benchmarks
 
 ### Data & Configuration
 - **`01_data/`** - Input/output data and examples
   - `01_input/template/` - Excel Systemmanager template (deprecated input, removed in v1.7.0)
-  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM10` (pre-loaded in the SystemDefiner); your own studies are saved here too
+  - `01_input/case_studies/` - Tutorial studies `T01`–`T34` and benchmark studies `BM01`–`BM10` (pre-loaded in the System Definer); your own studies are saved here too
   - `02_output/<study>/` - Results and exports, one folder per study (layout in `02_output/README.md`)
 - **`03_studies/`** - Published case studies with input, figures and citation (see `03_studies/README.md`)
 
@@ -180,7 +177,7 @@ from the repository root.
 
 ### Tutorial Studies
 
-Tutorial studies T01–T17 and T30–T34 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM SystemDefiner. They cover all major process types, from a simple first MFA (T01, the workflow notebook's default input) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31), circular flows (T32), Transformer flow roles (T33) and Splitter_Remainder (T34). Numbers T18–T29 are reserved for tutorials that are not released yet. The benchmark studies `BM01`–`BM10` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases, Urban Mine Platform composition data and the aiphoria sawnwood example, and are compared with those references.
+Tutorial studies T01–T17 and T30–T34 (plus variants such as T02b–T02e, T03b, T05b) are included in `01_data/01_input/case_studies/` and open automatically in the bioDYM System Definer. They cover all major process types, from a simple first MFA (T01, the workflow notebook's default input) to Input_Substitution (T17), Monte Carlo inside scenarios (T30), input-specific TCs (T31), circular flows (T32), Transformer flow roles (T33) and Splitter_Remainder (T34). Numbers T18–T29 are reserved for tutorials that are not released yet. The benchmark studies `BM01`–`BM10` (group "Benchmarks") rebuild published ODYM tutorials, the IPCC harvested-wood-products spreadsheet, STAN uncertainty cases, Urban Mine Platform composition data and the aiphoria sawnwood example, and are compared with those references.
 
 ### Published Case Study
 
@@ -265,7 +262,7 @@ The workflow and the dashboard write each study's results to its own folder,
 
 ```mermaid
 graph LR
-    B[SystemDefiner + config.yaml] --> C[BioDYM Engine]
+    B[System Definer + config.yaml] --> C[BioDYM Engine]
     C --> D[Mass Balance]
     C --> E[Flow & Stock Dynamics]
     C --> F[Monte Carlo / Scenarios]

@@ -36,8 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: a new opening says in a few lines what bioDYM does, with a dashboard
   screenshot (tutorial T30, `05_docs/img/`) and the three main features (loops
   solved within each year, constituent hierarchy, first-order decay inside the mass
-  balance). The two Quick Start sections are merged into one, and Key Features names
-  the constituent hierarchy and the ten benchmark studies BM01 to BM10.
+  balance). The two Quick Start sections are merged into one. Key Features follow the
+  terms of the JIE article (multi-level constituent hierarchy, fixed-point system
+  solver, first-order mineralization process) and name the ten benchmark studies
+  BM01 to BM10. The README spells the System Definer as in the article.
 - Creating a study from an Excel Systemmanager is deprecated (removed in
   v1.7.0); the start page says so.
 
