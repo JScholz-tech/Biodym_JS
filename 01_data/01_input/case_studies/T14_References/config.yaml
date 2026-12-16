@@ -107,7 +107,10 @@ processes:
 - id: 3
   name: Soil (FOMP)
   logic: FOMP
-  stock: No_Stock
+  # A FOMP process needs a stock: the engine writes its decay pools only into
+  # an existing S_3, so with No_Stock the retained carbon was booked nowhere
+  # and the dashboard reported a 633 Mg mass-balance failure.
+  stock: Stock
   tc_config: No TC
   fomp:
     ref: Mustermann2025
