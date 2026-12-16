@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Tutorial `T14_References`: the FOMP process "Soil (FOMP)" had no stock, so
+  the carbon its decay pools retain was booked nowhere and the dashboard
+  reported a failed mass balance (633 Mg over 101 years). It now has
+  `stock: Stock`; flows are unchanged, the pool stock appears as `S_3`.
+- Dashboard Checks tab: a process inside a recycling loop no longer fails the
+  mass balance when its residual is the one the fixed-point solver's stop rule
+  allows. Such processes show `PASS (solver tolerance)` and the status line
+  reads "✓ Mass balance (within solver tolerance)"; a smaller `solver_rtol`
+  shrinks the residual. The bound is Σ over years and over the process's flows
+  of `atol + rtol·|F|` (`engine.convergence.process_balance_bound`), granted only
+  for a converged run; anything above it still fails. Tutorial
+  `T32_Circular_Flows` (rtol 1e-5, 17 passes) was affected. The verdict now
+  lives in `reporting.validation_summary.mass_balance_table`.
+
 ## [1.6.1] - 2026-11-05
 
 ### Fixed

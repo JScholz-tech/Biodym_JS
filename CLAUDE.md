@@ -63,7 +63,7 @@ tools/                   — WIP/experimental, gitignored (local-only): marimo_d
     initial_stock_engine.py — opening stocks (_opening_stocks register)
     bom_assembler.py, flow_cap.py, input_substitution.py — BOM_Assembler / FlowCap / Input_Substitution logics
     element_utils.py   — element hierarchy, composition checks, BOUNDARY_LOGICS
-    convergence.py     — fixed-point convergence diagnostics
+    convergence.py     — fixed-point convergence diagnostics + process_balance_bound() (residual the stop rule allows)
     mc_simulation.py   — Monte Carlo sampling + run_mc_simulation()
     scenario_engine.py — scenarios + paired MC × scenario (run_paired_mc_analysis)
   plotting/
@@ -75,7 +75,7 @@ tools/                   — WIP/experimental, gitignored (local-only): marimo_d
     dynamics.py, monte_carlo.py, scenario.py, validation.py, graphviz_flow_charts.py — plot families
     dynamic_colors.py, sankey_config.py, export_publication.py, composition_export.py — helpers
   reporting/
-    validation_summary.py — display_system_summary() for workflow 2.2 section
+    validation_summary.py — display_system_summary() for workflow 2.2 section; mass_balance_table() = dashboard mass-balance verdict
     kpi_dashboard.py   — KPI calculation functions
     mc_dashboard.py, mc_views.py — MC result display
     parameter_export.py — parameter overview workbook

@@ -68,6 +68,40 @@ def pass_residual(old, new, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL):
     return ratio, absolute
 
 
+def process_balance_bound(mfa_system, rtol=DEFAULT_RTOL, atol=DEFAULT_ATOL):
+    """Largest mass-balance residual the solver's stop rule allows, per process.
+
+    The solver stops once no flow cell moved by more than ``atol + rtol·|F|``
+    in a pass. A process inside a loop has its outflows computed from inflows
+    that the same pass may still move, so after convergence it can be out of
+    balance by up to that allowance on each of its flows. Summing it over the
+    flows into and out of the process, and over all years, gives a bound
+    in the same terms as the mass-balance check (Σ_t |in − out − ΔS|). The
+    loops of tutorial T32 converged at rtol 1e-5 stay several times below it.
+
+    Mathematical notation (see bioDYM_mathematical_formulas.md §4.1):
+        B_p^e = Σ_t Σ_{f into or out of p} (ε_abs + ε_rel · |F_f^e(t)|)
+
+    Returns
+    -------
+    dict
+        ``{process_id: ndarray (n_elements,)}`` for every process in
+        ``mfa_system.ProcessList``; zeros for a process without flows.
+    """
+    n_elements = len(mfa_system.Elements)
+    bound = {p.ID: np.zeros(n_elements) for p in mfa_system.ProcessList}
+    for flow in mfa_system.FlowDict.values():
+        values = getattr(flow, "Values", None)
+        if values is None:
+            continue
+        values = np.abs(np.asarray(values, dtype=float))
+        allowance = (atol + rtol * values).reshape(-1, n_elements).sum(axis=0)
+        for pid in {flow.P_Start, flow.P_End}:
+            if pid in bound:
+                bound[pid] += allowance
+    return bound
+
+
 def _coerce(value, default, name):
     if value is None or (isinstance(value, str) and not value.strip()):
         return default

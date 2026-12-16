@@ -80,3 +80,73 @@ def display_system_summary(
         print("  ✅ Analysis can proceed (warnings are non-critical)")
 
     print()
+
+
+# ── Mass-balance verdict (dashboard Checks tab) ──────────────────────────────
+
+#: Status labels of :func:`mass_balance_table`.
+MB_PASS = "PASS"
+MB_WITHIN_SOLVER_TOL = "PASS (solver tolerance)"
+MB_FAIL = "FAIL"
+
+#: Absolute limit per year and constituent (display unit) for a plain PASS.
+MB_ABSOLUTE_TOL_PER_YEAR = 1e-6
+
+
+def mass_balance_table(fig, mfa_system, solver_info=None):
+    """Per-process × constituent mass-balance table with a status per process.
+
+    ``fig`` is the figure of ``plotting.plot_total_mass_balance_error``: it
+    already holds Σ_t |inflow − outflow − ΔS| per process (x, in
+    ``ProcessList`` order) and constituent (one trace each), boundary and
+    Input_Substitution processes set to zero. The table reuses those numbers.
+
+    Status per process:
+
+    * ``MB_PASS``: every constituent below ``1e-6 × n_years``.
+    * ``MB_WITHIN_SOLVER_TOL``: above that, but no larger than the residual the
+      fixed-point solver's stop rule allows
+      (:func:`engine.convergence.process_balance_bound` with the run's
+      ``rtol``/``atol``). Typical for recycling loops at the default
+      tolerance; a smaller ``solver_rtol`` shrinks it. Only granted when
+      ``solver_info`` reports a converged run.
+    * ``MB_FAIL``: anything larger.
+
+    Returns
+    -------
+    (pandas.DataFrame, float)
+        The table (index = process label, one column per constituent, plus
+        ``Status``) and the absolute tolerance ``1e-6 × n_years``.
+    """
+    import pandas as pd
+
+    from engine import convergence
+
+    n_years = len(mfa_system.IndexTable.Classification["Time"].Items)
+    data = {tr.name: [float(v) for v in tr.y] for tr in fig.data}
+    df = pd.DataFrame(data, index=list(fig.data[0].x))
+    df.index.name = "Process"
+    tol = MB_ABSOLUTE_TOL_PER_YEAR * max(n_years, 1)
+
+    bound = None
+    info = solver_info or {}
+    if info.get("converged"):
+        bound = convergence.process_balance_bound(
+            mfa_system,
+            rtol=info.get("rtol", convergence.DEFAULT_RTOL),
+            atol=info.get("atol", convergence.DEFAULT_ATOL),
+        )
+
+    status = []
+    for pos, (_, row) in enumerate(df.iterrows()):
+        errors = row.to_numpy(dtype=float)
+        if errors.max() < tol:
+            status.append(MB_PASS)
+            continue
+        pid = mfa_system.ProcessList[pos].ID
+        if bound is not None and np.all(errors <= np.maximum(bound[pid], tol)):
+            status.append(MB_WITHIN_SOLVER_TOL)
+        else:
+            status.append(MB_FAIL)
+    df["Status"] = status
+    return df, tol
