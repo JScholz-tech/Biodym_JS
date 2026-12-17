@@ -1,11 +1,3 @@
-from .cuf import (
-    classify_carbon_fate,
-    calculate_cuf_cascade,
-    calculate_cuf_temporal,
-    calculate_buf,
-    compute_cuf,
-    print_cuf_summary,
-)
 from .sensitivity import (
     compute_sensitivity,
     sensitivity_matrix,
@@ -22,10 +14,4 @@ __all__ = [
     "pairwise_differences",
     "ranking_probability",
     "export_sensitivity_excel",
-    "classify_carbon_fate",
-    "calculate_cuf_cascade",
-    "calculate_cuf_temporal",
-    "calculate_buf",
-    "compute_cuf",
-    "print_cuf_summary",
 ]

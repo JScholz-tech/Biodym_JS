@@ -29,7 +29,10 @@ import pandas as pd
 
 from utils import BOUNDARY_PROCESS_LOGICS
 
-NOTATION_REF = "Writing project/Monographie/bioDYM_mathematical_formulas.md"
+# Written into the export: the "Ref." column cites sections (§) of the bioDYM
+# formula reference, which is not part of the shipped package.
+NOTATION_REF = ("Ref. column: sections (§) of the bioDYM formula reference "
+                "(bioDYM_mathematical_formulas.md, not yet published)")
 
 _COLUMNS = ["Symbol", "Code variable", "Process", "Flow", "Value",
             "Unit", "Description", "Ref."]

@@ -52,7 +52,6 @@ tools/                   — WIP/experimental, gitignored (local-only): marimo_d
     yaml_schema.py     — model_to_yaml(): Excel workbook → YAML config converter (used by Excel import)
     nav.py, overview.py, deps.py, tutorials.py, tc_names.py, terms.py, sensitivity_groups.py — UI helpers
   analysis/
-    cuf.py             — CUF (Carbon Utilization Factor) post-processing (under development)
     sensitivity.py     — global sensitivity on MC results (PRCC, rank R²)
   engine/
     solver.py          — run_mfa_calculation() → (mfa_system, dsm_details, solver_info)

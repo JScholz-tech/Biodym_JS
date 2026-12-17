@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Creating a study from an Excel Systemmanager is deprecated (removed in
   v1.7.0); the start page says so.
 
+### Removed
+- `analysis/cuf.py` and its exports from `analysis`: an early draft of a carbon
+  utilization indicator that no bioDYM code used.
+
 ### Fixed
 - Flow Compositions editor: a child set below the top level may be partial,
   as in the engine (DM -> TC leaves "remaining DM"). A child sum under 100 %
@@ -89,6 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for a converged run; anything above it still fails. Tutorial
   `T32_Circular_Flows` (rtol 1e-5, 17 passes) was affected. The verdict now
   lives in `reporting.validation_summary.mass_balance_table`.
+- The parameter overview export named a file outside bioDYM as its notation
+  reference. It now says that the § numbers of the Ref. column refer to the
+  bioDYM formula reference, which is not yet published.
 
 ## [1.6.1] - 2026-11-05
 
