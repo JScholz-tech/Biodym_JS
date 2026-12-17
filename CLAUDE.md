@@ -7,10 +7,6 @@
 - **Launch dashboard (Voilà — primary)**: `uv run voila 01_BioDYM_Dashboard.ipynb`
 - **Launch bioDYM SystemDefiner**: `uv run python -m systemdefiner` → opens at http://localhost:8001
 - **Execute notebook**: `uv run jupyter nbconvert --to notebook --execute <file>.ipynb`
-- **Launch dashboard (Marimo — WIP, local-only)**: `uv run marimo run tools/marimo_dashboard.py`
-- **Edit Marimo dashboard**: `uv run marimo edit tools/marimo_dashboard.py`
-- **Run explorer tools (local-only)**: `uv run marimo run tools/buf_explorer.py` (or `cuf_explorer.py`)
-- **NOTE**: `tools/` is gitignored (WIP/experimental, not part of the shipped package). The files exist locally but are not tracked — do NOT rely on them in `02_src/` code.
 
 ## Notebook workflow (Jupytext)
 - The `.py` file is the **source of truth** — always edit `.py`, never `.ipynb` directly
@@ -18,12 +14,10 @@
 - **After every edit to a `.py` notebook**, sync it: `uv run jupytext --to notebook <file>.py`
 - The workflow notebook enables `%autoreload 2`, so edited `02_src/` modules reload on the next cell run. The Voilà dashboard does not — restart its kernel. Restart the kernel too after changing class definitions or module-level state
 - Notebooks: `00_BioDYM_Workflow.py` (main analysis)
-- **IMPORTANT**: `tools/marimo_dashboard.py` uses `@app.cell` decorators (Marimo format) — it is NOT a Jupytext file. Do NOT run `jupytext` on it.
 
 ## Project structure
 ```
 01_BioDYM_Dashboard.ipynb — Voilà dashboard (primary); launch with `uv run voila 01_BioDYM_Dashboard.ipynb`
-tools/                   — WIP/experimental, gitignored (local-only): marimo_dashboard.py, buf_explorer.py, cuf_explorer.py
 02_src/
   bootstrap.py         — setup_paths() (sys.path for 02_src + ODYM), init_widgets()
   config.py            — load_configuration() + extract_workflow_dimensions() + study_label/output_dir/output_file
@@ -122,12 +116,12 @@ tools/                   — WIP/experimental, gitignored (local-only): marimo_d
 - Never commit `.xlsm` user data files from `01_data/01_input/` — they are gitignored (exception: `01_data/01_input/template/` and `03_studies/` published case study inputs ARE tracked)
 - Always commit `.py` and `.ipynb` together for `00_BioDYM_Workflow.py` changes
 - Voilà dashboard: `01_BioDYM_Dashboard.ipynb` is the primary dashboard — commit standalone (no paired `.py`)
-- Marimo dashboard: `tools/marimo_dashboard.py` is WIP — commit standalone (no `.ipynb` counterpart)
 
 ## Mathematical Notation Convention
 
 All equations in BioDYM documentation and code comments follow these rules.
-Full formula reference: `Writing project/Monographie/bioDYM_mathematical_formulas.md`
+The full formula reference (`bioDYM_mathematical_formulas.md`) is not yet published. Each engine
+module carries the code↔paper notation table for its own symbols (see "Code↔paper bridge" below).
 
 ### Position convention (Rule 3)
 In any physical quantity symbol, the **superscript** always identifies *what substance* (the element), and the **subscript** always identifies *where or which* (process, flow, pool, fraction, category). Time is always a function argument `(t)`, never a sub- or superscript.
@@ -177,4 +171,3 @@ Each engine module must contain a notation table in its module or function docst
 - `export_sankey_batch()` is in `02_src/plotting/sankey.py` — use this instead of the inline loop
 - `extract_workflow_dimensions()` is in `02_src/config.py` — the workflow uses it; the dashboard still re-implements it (known duplication)
 - `display_system_summary()` is in `02_src/reporting/validation_summary.py`
-- Marimo dashboard (`tools/marimo_dashboard.py`): uses `mo.state()` for result persistence; `mo.capture()` captures IPython `display()` calls for tab content
