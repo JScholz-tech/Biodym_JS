@@ -220,6 +220,13 @@ function updateGaps() {
     if (!gapEl) return;
     const childSum = (PARENT_CHILDREN[e] || []).reduce((s, c) => s + getPct(c), 0);
     const gap = 100 - childSum, ok = Math.abs(gap) < 0.01;
+    // Below the top level a child set may be partial, as in the flow compositions editor
+    // (element_utils.validate_exhaustive_hierarchy): DM -> {TC} leaves "remaining DM".
+    if (!ok && gap > 0 && e !== ROOT_ELEM) {
+      gapEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);margin-top:4px;white-space:nowrap">` +
+        `remaining ${e} ${gap.toFixed(2)}&thinsp;%</div>`;
+      return;
+    }
     const col = gap < -0.01 ? 'var(--danger)' : ok ? 'var(--primary)' : '#e07b20';
     const sign = gap > 0.005 ? '+' : '';
     gapEl.innerHTML = `<div style="font-size:0.78rem;color:${col};margin-top:4px;white-space:nowrap">` +
