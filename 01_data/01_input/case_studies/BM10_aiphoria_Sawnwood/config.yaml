@@ -58,7 +58,7 @@ model:
   - Reduce sawmilling residues by 50%
 processes:
 - id: 0
-  name: Environment (industrial roundwood and import sources)
+  name: Roundwood
   logic: Input
   stock: Stock
   tc_config: No TC
@@ -88,7 +88,7 @@ processes:
     cap_tc_id: ''
   expected_inflow_composition: null
 - id: 2
-  name: Residues (by-products)
+  name: By products
   logic: Output
   stock: Stock
   tc_config: No TC
@@ -98,7 +98,7 @@ processes:
   flowcap: null
   expected_inflow_composition: null
 - id: 3
-  name: Sawnwood (domestic)
+  name: Sawnwood
   logic: FlowCap
   stock: No_Stock
   tc_config: No TC
@@ -118,7 +118,7 @@ processes:
     cap_tc_id: ''
   expected_inflow_composition: null
 - id: 4
-  name: Sawnwood export
+  name: Export
   logic: Output
   stock: Stock
   tc_config: No TC
@@ -193,21 +193,31 @@ processes:
   lfg: null
   flowcap: null
   expected_inflow_composition: null
+- id: 9
+  name: Import
+  logic: Input
+  stock: Stock
+  tc_config: No TC
+  fomp: null
+  dsm: null
+  lfg: null
+  flowcap: null
+  expected_inflow_composition: null
 flows:
 - id: F_00_01
   name: Industrial roundwood (to Sawmilling)
   from_process: 0
   to_process: 1
-- id: F_00_03
-  name: Imported sawnwood (to Sawnwood domestic)
-  from_process: 0
+- id: F_09_03
+  name: Imported sawnwood (to Sawnwood)
+  from_process: 9
   to_process: 3
 - id: F_01_02
-  name: Sawmill residues (to Residues)
+  name: Sawmill residues (to By products)
   from_process: 1
   to_process: 2
 - id: F_01_03
-  name: Sawnwood (to Sawnwood domestic)
+  name: Sawnwood (to Sawnwood)
   from_process: 1
   to_process: 3
 - id: F_03_04
@@ -296,7 +306,7 @@ flow_compositions:
   refs:
   - aiphoriaExample
   - BM10Mapping
-  flow_id: F_00_03
+  flow_id: F_09_03
   values:
     material: 1.0
     TC: 0.225
@@ -320,7 +330,7 @@ flow_data:
 - ref: aiphoriaExample
   refs:
   - aiphoriaExample
-  flow_id: F_00_03
+  flow_id: F_09_03
   element: material
   values:
     '2021': 10.0
@@ -416,10 +426,11 @@ references:
   doi: ''
   note: 'aiphoria mixes absolute and relative outflows: absolute ones are served first, the
     relative ones share the rest. Sawmilling (absolute residues 10, sawnwood 100 % of the
-    rest) and Sawnwood domestic (absolute export 20, rest 60/40) are FlowCap processes: the
+    rest) and Sawnwood (absolute export 20, rest 60/40) are FlowCap processes: the
     capped flow takes the absolute value, the overflow takes the rest. The 60/40 split of
     the rest needs one extra Splitter (P5), which aiphoria does inside one process. Carbon:
     aiphoria''s indicator factor 0.225 Mt C per Mm3 is the TC fraction of material (material
     in Mm3 SWE, TC in Mt C), set on both boundary inflows and carried through the whole system.
     aiphoria assigns carbon only to flows with a factor (d, e) and to stock outflows, so flows
-    a, b, c, i, j carry no carbon there. Import and roundwood both come from P0.'
+    a, b, c, i, j carry no carbon there. Roundwood (P0) and Import (P9) are separate Input
+    processes, as the two source nodes of aiphoria.'
