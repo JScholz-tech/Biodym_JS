@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.6.2] - 2026-12-14
+## [1.6.2] - 2026-12-20
 
 ### Added
 - Benchmark study `BM10_aiphoria_Sawnwood`: the illustrative sawnwood example of
@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   costs one solver pass. Variants document where the tools part: a loop without
   a stock (bioDYM solves it within the year, aiphoria stops) and a stock that
   releases wood in its entry year (aiphoria sends that part to a virtual flow).
+  Processes carry aiphoria's node names, and the sawnwood import is an Input
+  process of its own, so the flow diagram shows the same nodes as aiphoria's.
 - Benchmark data `05_docs/benchmarks/`: per test of the article's SI2 the study,
   the reference values, the point-by-point comparison, figure data and the
   scripts for benchmarks computed outside bioDYM (SALib, R). Third-party input
@@ -48,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   utilization indicator that no bioDYM code used.
 
 ### Fixed
-- Flow Compositions editor: a child set below the top level may be partial,
+- Flow Compositions and Initial Stocks editors: a child set below the top level may be partial,
   as in the engine (DM -> TC leaves "remaining DM"). A child sum under 100 %
   is shown as "remaining <parent>" instead of an error; only a sum above
   100 % is flagged. Studies with `TC` under `DM` no longer show a false issue
